@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS Role-based Mockup — Unified Multibranch POS Platform</title>
+<style>
+  :root{
+    --bg:#F4F5F6;                    /* page background */
+    --surface:#FFFFFF;               /* surfaces / canvas */
+    --ink:#111111;                   /* dark charcoal — primary actions & active states */
+    --text:#1a1a1a;
+    --muted:#6b7280;
+    --faint:#9ca3af;
+    --line:#ECECEC;                  /* thin light border */
+    --line2:#EEEEEE;
+    --accent:#6366F1;                /* indigo — chart accent only */
+    --accent-soft:#DDDFFB;
+    --accent-deep:#4F46E5;
+    --ok:#16A34A;
+    --ok-bg:#E9F9F0;
+    --warn:#D97706;
+    --warn-bg:#FDF3E3;
+    --err:#DC2626;
+    --err-bg:#FDECEC;
+    --r-pill:12px;
+    --r-md:16px;
+    --r-lg:24px;
+    --r-shell:28px;
+    --shadow:0 1px 2px rgba(17,17,17,.04),0 10px 34px rgba(17,17,17,.05);
+    --shadow-sm:0 1px 2px rgba(17,17,17,.03);
+    --side-w:240px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;
+    display:flex;align-items:center;justify-content:center;padding:24px}
+  h1,h2,h3,h4{margin:0;line-height:1.25}
+  p{margin:.35em 0}
+  .mono{font-family:"SF Mono",Consolas,"Courier New",monospace}
+  .faint{color:var(--faint)}
+
+  /* ================= VIEW SWITCHING ================= */
+  .view{display:none}
+  .view.on{display:flex;justify-content:center;align-items:center;width:100%}
+
+  /* ================= LOGIN CARD (SC-AUTH-01) ================= */
+  .card{width:min(400px,100%);background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:32px}
+  .mono-tag{font-family:"SF Mono",Consolas,monospace;font-size:10.5px;color:var(--faint);background:#F6F6F7;border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-weight:600}
+  .card h1{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:16px}
+  .scenario{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:18px;background:#FBFBFC;border:1px solid var(--line2);border-radius:14px;padding:10px 12px}
+  .scenario .sc-label{font-size:11px;font-weight:600;color:var(--faint);margin-right:2px;flex-basis:100%;margin-bottom:4px}
+  .seg{font-size:11.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);cursor:pointer;user-select:none}
+  .seg.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .identity{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--bg)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:#ECEDF0;color:var(--text);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;flex:none}
+  .identity .nm{font-size:12.5px;font-weight:600;line-height:1.2}
+  .identity .rl{font-size:11px;color:var(--faint);margin-top:1px}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .badge.ok{background:var(--ok-bg);color:var(--ok)}
+  .badge.warn{background:var(--warn-bg);color:var(--warn)}
+  .badge.err{background:var(--err-bg);color:var(--err)}
+  .badge.violet{background:#EEF0FF;color:var(--accent-deep)}
+  .badge.gray{background:#F1F1F2;color:var(--muted)}
+  .badge.blue{background:#E8F2FD;color:#0B6BCB}
+  .b-dot{width:7px;height:7px;border-radius:50%}
+  .identity .badge{margin-left:auto}
+  .field{margin-top:18px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:7px}
+  .field input{width:100%;font:inherit;font-size:13.5px;color:var(--text);background:var(--surface);border:1px solid var(--line2);border-radius:12px;padding:10px 13px;outline:none}
+  .field input::placeholder{color:var(--faint)}
+  .field input:focus{border-color:var(--ink)}
+  .field input.err{border-color:var(--err);background:var(--err-bg)}
+  .optrow{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+  .check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);cursor:default;user-select:none}
+  .check input{width:15px;height:15px;accent-color:var(--ink);cursor:default}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:12px;cursor:default;white-space:nowrap;line-height:1}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.danger{border-color:var(--err);color:var(--err)}
+  .btn.sm{padding:6px 12px;font-size:12px}
+  .btn.full{grid-column:1/-1}
+  .card .btn{margin-top:22px;width:100%}
+  .errbox{display:none;align-items:flex-start;gap:10px;border-radius:12px;padding:12px 14px;font-size:12.5px;margin-top:16px;background:var(--err-bg);border:1px solid var(--line);color:var(--err)}
+  .errbox.on{display:flex}
+  .errbox .ic{width:18px;height:18px;border-radius:50%;background:var(--err);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none;margin-top:1px}
+  .card .foot-note{margin-top:26px}
+  .foot-note{font-size:11.5px;color:var(--faint);margin-top:2px}
+
+  /* ================= PIN MODAL (SC-AUTH-02) ================= */
+  .overlay{position:fixed;inset:0;background:rgba(17,17,17,.42);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:100;padding:24px}
+  .overlay.on{display:flex}
+  .modal{width:min(400px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:0 10px 40px rgba(17,17,17,.28);padding:28px}
+  .modal h1{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:16px}
+  .stepper{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .stepper .step{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--faint)}
+  .stepper .step.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .stepper .step.done{color:var(--ok);border-color:var(--ok-bg);background:var(--ok-bg)}
+  .stepper .sep{color:var(--faint);font-size:11px}
+  .note{display:flex;align-items:flex-start;gap:10px;font-size:12.5px;color:var(--muted);margin-top:18px}
+  .pinrow{display:flex;gap:10px}
+  .pinrow input{flex:1 1 0;min-width:0;height:56px;font:inherit;font-size:22px;font-weight:600;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--line2);border-radius:14px;outline:none;padding:0;letter-spacing:3px}
+  .pinrow input::placeholder{color:var(--faint);font-size:14px}
+  .pinrow input:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(17,17,17,.06)}
+  .pinrow input.err{border-color:var(--err);background:var(--err-bg)}
+  .pin-hint{font-size:11.5px;color:var(--faint);margin-top:7px}
+  .modal .btn{width:100%;margin-top:20px}
+  .back{display:flex;justify-content:center;margin-top:16px}
+  .back a{font-size:12px;color:var(--muted);text-decoration:none;cursor:pointer;font-weight:600}
+  .back a:hover{color:var(--ink)}
+  .modal-foot-note{font-size:11px;color:var(--faint);margin-top:22px;text-align:center}
+
+  /* ================= APP SHELL (canvas di tengah) ================= */
+  .app{width:min(1280px,100%);height:calc(100vh - 48px);min-height:680px;display:flex;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-shell);box-shadow:var(--shadow)}
+  .app.no-side .sidebar{display:none}
+
+  /* ================= SIDEBAR (terang) ================= */
+  .sidebar{width:var(--side-w);flex:none;display:flex;flex-direction:column;min-height:0;background:var(--surface);border-right:1px solid var(--line)}
+  .sidebar .brand{display:flex;align-items:center;gap:11px;padding:22px 20px;height:80px;flex:none}
+  .sidebar .logo{width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex:none}
+  .sidebar .brand .nm{font-weight:600;font-size:15px;letter-spacing:-.01em}
+  .sidebar .brand .sb{font-size:11px;color:var(--faint);font-weight:600}
+  nav.menu{flex:1;overflow-y:auto;padding:6px 12px 14px}
+  .grp{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);padding:16px 8px 6px}
+  nav.menu a{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:2px;font-size:13px;color:#4b4b4b;text-decoration:none;cursor:default;border-radius:var(--r-pill)}
+  nav.menu a:hover{background:#F4F5F6}
+  nav.menu a.on{background:var(--ink);color:#fff}
+  nav.menu a .ic{width:18px;text-align:center;flex:none;color:var(--faint)}
+  nav.menu a.on .ic{color:#fff}
+  nav.menu a .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  nav.menu a .cnt{font-size:10px;font-weight:600;background:#EFEFEF;color:var(--muted);border-radius:999px;padding:1px 8px;flex:none}
+  nav.menu a.on .cnt{background:rgba(255,255,255,.16);color:#fff}
+  .side-vers{margin:0 12px 16px;font-size:10.5px;color:var(--faint);text-align:center}
+
+  /* ================= MAIN ================= */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+
+  /* Topbar */
+  .topbar{height:68px;flex:none;display:flex;align-items:center;gap:16px;padding:0 28px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .search{display:flex;align-items:center;gap:9px;background:#F4F5F6;border:1px solid transparent;border-radius:14px;padding:9px 15px;width:100%;max-width:430px;color:var(--faint)}
+  .search input{border:none;background:transparent;outline:none;font:inherit;font-size:13px;color:var(--text);width:100%}
+  .search input::placeholder{color:var(--faint)}
+  .t-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+  .bell{position:relative;color:var(--muted);display:flex;align-items:center;cursor:default}
+  .bell .red{position:absolute;top:0;right:0;width:8px;height:8px;border-radius:50%;background:var(--err);border:2px solid #fff}
+  .vdiv{width:1px;height:26px;background:var(--line)}
+  .user{display:flex;align-items:center;gap:10px}
+  .avatar2{width:34px;height:34px;border-radius:50%;background:#ECEDF0;color:var(--text);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;flex:none}
+  .user .nm{font-size:12.5px;font-weight:600;line-height:1.2}
+  .user .rl{font-size:11px;color:var(--faint)}
+  .chev{color:var(--faint);display:flex;align-items:center}
+  .logout-link{font-size:12px;font-weight:600;color:var(--err);cursor:pointer}
+  .logout-link:hover{text-decoration:underline}
+
+  /* ================= CONTENT ================= */
+  .content{flex:1;overflow-y:auto;padding:26px 28px 30px}
+  .stack{display:flex;flex-direction:column;gap:26px}
+
+  /* Welcome */
+  .welcome{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .welcome h1{font-size:21px;font-weight:600;letter-spacing:-.02em}
+  .welcome p{color:var(--muted);font-size:13px;margin:5px 0 0}
+  .welcome .right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .welcome .cap{display:block;font-size:10.5px;color:var(--faint);margin-top:6px}
+
+  /* Chips & badges */
+  .chip{display:inline-flex;align-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:default;white-space:nowrap}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  /* Panels / cards */
+  .panel{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+  .panel .phd{display:flex;align-items:center;gap:10px;padding:20px 24px;border-bottom:1px solid var(--line)}
+  .panel .phd .t{font-size:14px;font-weight:600}
+  .panel .phd .s{font-size:11.5px;color:var(--faint)}
+  .panel .phd .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .panel .pbd{padding:24px}
+
+  /* Summary cards (dashboard) */
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .sum .card{display:flex;flex-direction:column;gap:6px;border-radius:var(--r-lg);padding:24px;min-height:148px}
+  .sum .card .l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .sum .card .v{font-size:30px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .sum .card .d{font-size:12px;display:flex;align-items:center;gap:6px}
+  .sum .dark{background:var(--ink);color:#fff}
+  .sum .dark .l{color:rgba(255,255,255,.55)}
+  .sum .dark .d{color:rgba(255,255,255,.75)}
+  .sum .dark .up{color:var(--ok)}
+  .sum .light{background:var(--surface);border:1px solid var(--line2)}
+  .sum .light .l{color:var(--faint)}
+  .sum .light .d{color:var(--muted)}
+  .sum .up{color:var(--ok);font-weight:600}
+  .sum .down{color:var(--err);font-weight:600}
+  .spark{display:flex;align-items:flex-end;gap:5px;height:34px;margin-top:auto;padding-top:10px}
+  .spark i{flex:1;border-radius:3px 3px 0 0;background:rgba(255,255,255,.22)}
+  .spark i.hi{background:#818CF8}
+  .spark-soft i{background:var(--accent-soft)}
+  .spark-soft i.hi{background:var(--accent)}
+  .sum.cols4{grid-template-columns:repeat(4,1fr)}
+
+  /* Metric strip */
+  .mstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .mtile{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow-sm)}
+  .mtile .l{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--faint)}
+  .mtile .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+  .mtile .d{font-size:11px;color:var(--muted);margin-top:1px}
+
+  /* Readiness progress */
+  .rdy{margin-bottom:14px}
+  .rdy .tl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}
+  .rdy .tl b{font-weight:600}
+  .prog{height:8px;border-radius:999px;background:#F1F1F2;overflow:hidden}
+  .prog i{display:block;height:100%;border-radius:999px}
+
+  /* Analytics */
+  .ana{display:grid;grid-template-columns:1.5fr 1fr;gap:24px}
+  .bars{display:flex;align-items:flex-end;gap:16px;height:220px;padding-top:22px}
+  .bars .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+  .bars .bar{width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--accent-soft);position:relative}
+  .bars .bar.hi{background:var(--accent)}
+  .bars .bar b{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--faint);font-weight:600;font-variant-numeric:tabular-nums}
+  .bars .col small{font-size:11px;color:var(--faint);font-weight:600}
+  .donut-wrap{display:flex;align-items:center;gap:24px}
+  .donut{width:132px;height:132px;border-radius:50%;position:relative;flex:none;background:conic-gradient(var(--accent) 0 42%,#3B82F6 42% 66%,var(--ok) 66% 85%,#9CA3AF 85% 100%)}
+  .donut::after{content:"";position:absolute;inset:28px;background:var(--surface);border-radius:50%}
+  .donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1}
+  .donut .c b{font-size:14px;font-weight:600}
+  .donut .c small{font-size:10px;color:var(--faint);font-weight:600}
+  .dl{flex:1;min-width:0}
+  .dl .row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:12px}
+  .dl .row .sw{width:9px;height:9px;border-radius:3px;flex:none}
+  .dl .row .nm{flex:1;color:var(--muted);font-weight:600}
+  .dl .row b{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600}
+
+  /* Table */
+  .tbl{width:100%;border-collapse:collapse}
+  .tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);font-weight:600;padding:12px 24px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:15px 24px;border-bottom:1px solid var(--line2);vertical-align:middle;font-size:13px}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+  .tbl tbody tr:hover{background:#FBFAFA}
+
+  /* Attention / alert list */
+  .attention{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .al{display:flex;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line2);align-items:flex-start}
+  .al:last-child{border-bottom:none;padding-bottom:4px}
+  .al .tt{font-size:12.5px;font-weight:600}
+  .al .mm{font-size:11px;color:var(--faint);margin-top:2px}
+
+  /* Banner */
+  .banner{display:flex;align-items:flex-start;gap:12px;border-radius:16px;padding:14px 18px;font-size:13px}
+  .banner .ic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+  .banner.ok{background:var(--ok-bg);border:1px solid #CBEBD6;color:#14532D}
+  .banner.ok .ic{background:#fff;color:var(--ok)}
+  .banner.warn{background:var(--warn-bg);border:1px solid #F3E0BE;color:#7A4A0B}
+  .banner.warn .ic{background:#fff;color:var(--warn)}
+  .banner b{font-weight:600}
+  .banner .right{margin-left:auto;align-self:center}
+
+  /* ================= POS LAYOUT ================= */
+
+  /* Konteks read-only header (FR-POS-01) */
+  .ctx{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#FBFBFC;border:1px solid var(--line);border-radius:16px;padding:12px 18px;font-size:12.5px;color:var(--muted)}
+  .ctx .org{font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+  .ctx .logo{width:26px;height:26px;border-radius:8px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none}
+  .ctx b{color:var(--text);font-weight:600}
+  .ctx .right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+  /* Order type tabs (SC-POS-04) */
+  .orderbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow-sm)}
+  .tab{font-size:13px;font-weight:600;padding:8px 16px;border-radius:10px;color:var(--muted);cursor:default}
+  .tab.on{background:var(--accent-soft);color:var(--accent-deep)}
+  .orderbar .sp{flex:1}
+  .input{display:flex;align-items:center;gap:8px;background:#F4F5F6;border-radius:12px;padding:8px 13px;width:220px;color:var(--faint)}
+  .input input{border:none;background:transparent;outline:none;font:inherit;font-size:13px;color:var(--text);width:100%}
+  .input input::placeholder{color:var(--faint)}
+
+  /* POS body: produk + cart */
+  .pos-body{display:flex;gap:24px;align-items:stretch}
+  .catalog{flex:1.5;min-width:0;display:flex;flex-direction:column;gap:16px}
+  .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}
+  .prod{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-md);padding:12px;text-align:center;cursor:default;box-shadow:var(--shadow-sm)}
+  .prod:hover{background:#FBFAFA}
+  .prod .ph{height:54px;background:linear-gradient(135deg,#F2F3F7,#E8EAF0);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--faint);margin-bottom:10px}
+  .prod b{display:block;font-size:12.5px;line-height:1.3;min-height:32px}
+  .prod small{color:var(--faint);font-weight:600;font-size:11.5px;font-variant-numeric:tabular-nums}
+
+  /* Cart */
+  .cart{width:340px;flex:none;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;overflow:hidden}
+  .cart .chd{display:flex;align-items:center;gap:8px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .cart .chd .t{font-weight:700;font-size:14px}
+  .cart .chd .right{margin-left:auto}
+  .cart .items{flex:1;overflow-y:auto;padding:2px 18px}
+  .line-item{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line2)}
+  .line-item .nm{flex:1;min-width:0}
+  .line-item .nm b{font-size:13px;display:block}
+  .line-item .nm small{color:var(--faint);font-size:11px}
+  .line-item .pr{font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .qty{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:9px;overflow:hidden;margin-top:6px}
+  .qty b,.qty span{width:28px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .qty span{background:#F7F7F8;font-weight:600}
+  .qty b{color:var(--muted);font-weight:600}
+  .qty b:hover{background:#EFEFF0}
+  .cart .sum{display:flex;flex-direction:column;gap:0;padding:14px 18px;border-top:1px solid var(--line);background:#FBFBFC}
+  .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:var(--muted)}
+  .kv b{color:var(--text);font-weight:600}
+  .kv.total{font-weight:800;font-size:16px;color:var(--text);border-top:1px dashed var(--line2);margin-top:6px;padding-top:10px}
+  .cart .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 18px;border-top:1px solid var(--line)}
+  .cart .actions .btn.full{grid-column:1/-1}
+
+  /* Toast */
+  .toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:300;display:none;align-items:center;gap:9px;background:var(--ok);color:#fff;font-size:12.5px;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:var(--shadow);max-width:340px}
+  .toast.on{display:flex}
+  .toast i{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:11px;font-style:normal}
+
+  /* ================= PAGE SWITCHING ================= */
+  .page{display:none}
+  .page.on{display:block}
+  nav.menu a.cat{cursor:pointer}
+  .hmenu a.pg{cursor:pointer}
+
+  /* ================= SHIFT VIEW (SC-SHF-01/02) ================= */
+  .shift-wrap{max-width:600px;margin:0 auto;width:100%}
+  .shift-card{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:26px}
+  .shift-card .ctx{margin-top:18px}
+  .shift-note{display:flex;align-items:flex-start;gap:9px;font-size:12px;color:var(--muted);margin-top:18px}
+  .shift-note .ic{width:18px;height:18px;border-radius:50%;background:var(--accent-soft);color:var(--accent-deep);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex:none;margin-top:1px}
+  .ok-state{display:none;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;font-size:12.5px;margin-top:18px;background:var(--ok-bg);border:1px solid var(--line);color:var(--ok)}
+  .ok-state.on{display:flex}
+  .ok-state .ic{width:18px;height:18px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none;margin-top:1px}
+  .shift-actions{display:flex;gap:10px;margin-top:22px}
+  .shift-actions .btn{flex:1}
+  .shift-actions .btn.mt0{margin-top:0}
+  .shift-actions .btn.plain{margin-top:0}
+
+  /* ================= SHIFT & KAS PAGE ================= */
+  .kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px dashed var(--line2);margin-top:18px;padding-top:16px}
+  .kv-l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);margin-bottom:4px}
+  .cm-toggle{display:flex;gap:8px;flex-wrap:wrap}
+  .reason{width:100%;border:1px solid var(--line2);border-radius:12px;padding:10px 14px;font:inherit;font-size:13px;color:var(--text);outline:none;resize:vertical;min-height:70px}
+  .reason:focus{border-color:var(--ink)}
+  .flabel{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .cashin{width:100%;border:1px solid var(--line2);border-radius:12px;padding:10px 14px;font:inherit;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);outline:none}
+  .cashin:focus{border-color:var(--ink)}
+
+  /* ================= FLOOR / TABLE (SC-FNB-01..06) ================= */
+  .floor{display:flex;flex-direction:column;gap:18px}
+  .area-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .area-hd b{font-size:14px;font-weight:600}
+  .area-hd small{font-size:11px;color:var(--faint);font-weight:600}
+  .tbl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+  .tcard{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:14px 10px;box-shadow:var(--shadow-sm);text-align:center;cursor:pointer;user-select:none;transition:box-shadow .12s}
+  .tcard .tnum{font-size:15px;font-weight:700}
+  .tcard .tcap{font-size:10.5px;color:var(--faint);font-weight:600;margin-top:3px}
+  .tcard.occupied{background:var(--ink);color:#fff}
+  .tcard.occupied .tcap{color:rgba(255,255,255,.6)}
+  .tcard.reserved{background:var(--warn-bg);border-color:#F3E0BE}
+  .tcard.reserved .tnum{color:#7A4A0B}
+  .tcard.selected{box-shadow:0 0 0 2px var(--accent)}
+  .tcard.sold{opacity:.5}
+  .actbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .actbar .sp{flex:1}
+
+  /* ================= KDS (SC-FNB-08/09) ================= */
+  .kds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .ticket{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:var(--shadow-sm);padding:14px;cursor:pointer}
+  .ticket .th{display:flex;align-items:center;gap:8px;border-bottom:1px dashed var(--line2);padding-bottom:10px}
+  .ticket .th b{font-size:13px;flex:1}
+  .ticket .timer{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+  .ticket .timer.warn{color:var(--warn)}
+  .ticket .timer.err{color:var(--err)}
+  .ticket .items{font-size:12px;color:var(--muted);padding:10px 0;min-height:44px}
+  .ticket .items b{color:var(--text)}
+  .ticket .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px dashed var(--line2)}
+
+  /* ================= APPROVAL (SC-AUD-01..03) ================= */
+  .appr{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px dashed var(--line2)}
+  .appr:last-child{border-bottom:none;padding-bottom:4px}
+  .appr .aic{width:38px;height:38px;border-radius:12px;background:#F4F5F6;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+  .appr .ax{flex:1;min-width:0}
+  .appr .ax b{font-size:13px;display:block}
+  .appr .ax small{font-size:11px;color:var(--faint);display:block}
+  .appr .amt{font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* ================= Toggle switch (SC-FNB-10) ================= */
+  .switch{position:relative;width:40px;height:22px;background:#E5E5E6;border-radius:999px;display:inline-flex;cursor:pointer;flex:none;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(17,17,17,.25);transition:left .15s}
+  .switch.on{background:var(--ok)}
+  .switch.on::after{left:21px}
+
+  /* ================= PAYMENT MODAL (SC-PAY-01..07) ================= */
+  .paymodal{width:min(760px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);display:flex;flex-direction:column}
+  .paymodal .phd{display:flex;align-items:flex-start;gap:12px;padding:22px 26px;border-bottom:1px solid var(--line)}
+  .paymodal .phd .t{font-size:16px;font-weight:600;letter-spacing:-.01em}
+  .paymodal .phd .s{font-size:11.5px;color:var(--faint);margin-top:3px}
+  .paymodal .phd .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .paymodal .pbd{padding:22px 26px}
+  .pay-bill{display:flex;align-items:baseline;gap:8px;background:#FBFBFC;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:20px}
+  .pay-bill .bd{flex:1;font-size:12.5px;color:var(--muted)}
+  .pay-bill .bd .kv{font-size:12px}
+  .pay-bill .tot{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+  .pay-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .pmeth{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--text)}
+  .pmeth:hover{border-color:var(--line);background:#FBFAFA}
+  .pmeth .pi{width:34px;height:34px;border-radius:10px;background:#F4F5F6;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .pmeth b{font-size:12.5px;font-weight:600;line-height:1.2}
+  .pmeth small{font-size:10.5px;color:var(--faint);font-weight:600}
+  .pmeth.on{background:var(--ink);border-color:var(--ink)}
+  .pmeth.on b{color:#fff}
+  .pmeth.on small{color:rgba(255,255,255,.6)}
+  .pmeth.on .pi{background:rgba(255,255,255,.16)}
+  .pay-sub{border:1px solid var(--line2);border-radius:16px;padding:18px;margin-top:18px}
+  .pay-sub .ps-t{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);margin-bottom:12px}
+  .pay-sub .pn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pay-sub .pn .money{flex:1;min-width:200px}
+  .pay-sub .change{font-size:13px;color:var(--muted)}
+  .pay-sub .change b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ok)}
+  .pay-sub .change b.err{color:var(--err)}
+  .pay-msg{font-size:12px;color:var(--muted);margin-top:10px}
+  .pay-msg.err{color:var(--err);font-weight:600}
+  .split-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line2);font-size:13px}
+  .split-row:last-of-type{border-bottom:none}
+  .split-row .sm{width:30px;height:30px;border-radius:9px;background:#F4F5F6;display:flex;align-items:center;justify-content:center;flex:none}
+  .split-row .sx{flex:1;min-width:0}
+  .split-row .sx b{display:block;font-size:12.5px;font-weight:600}
+  .split-row .sx span{font-size:11px;color:var(--faint);font-weight:600}
+  .split-row .amt{width:110px;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;outline:none}
+  .split-remaining{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;font-weight:600;color:var(--muted)}
+  .split-remaining b{font-size:16px;font-variant-numeric:tabular-nums}
+  .split-remaining b.ok{color:var(--ok)}
+  .split-remaining b.err{color:var(--err)}
+  .paymodal .pfoot{display:flex;align-items:center;gap:10px;padding:16px 26px;border-top:1px solid var(--line);background:#FBFBFC;border-radius:0 0 var(--r-lg) var(--r-lg)}
+  .paymodal .pfoot .sp{flex:1}
+
+  /* POS FLOW EXTRAS */
+  .ok-check{width:64px;height:64px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:inline-flex;align-items:center;justify-content:center}
+  .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--accent-soft);border-top-color:var(--accent);display:inline-block;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .receipt{background:#FBFBFC;border:1px dashed var(--line2);border-radius:14px;padding:18px;font-size:12.5px;max-height:340px;overflow-y:auto}
+  .receipt .rh{text-align:center;border-bottom:1px dashed var(--line2);padding-bottom:12px;margin-bottom:10px}
+  .receipt .rh b{font-size:13px;display:block}
+  .receipt .rh small{color:var(--faint);font-size:11px;line-height:1.6;display:block;margin-top:3px}
+  .receipt .row{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0}
+  .receipt .row b{font-weight:600}
+  .receipt .row.muted{color:var(--muted)}
+  .receipt .tot{border-top:1px dashed var(--line2);margin-top:8px;padding-top:8px;font-size:13.5px;font-weight:700;display:flex;justify-content:space-between}
+  .rqty{flex:none;margin:6px 8px 0 0}
+  .rqty .amt{width:64px;border:1px solid var(--line2);border-radius:9px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;outline:none}
+  .disabled{opacity:.4;pointer-events:none}
+
+  /* ================= HAMBURGER MENU (HEADER) ================= */
+  .hamburger{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);cursor:pointer;flex:none}
+  .hamburger:hover{background:#F4F5F6}
+  .hmenu{position:absolute;top:76px;left:28px;z-index:200;width:min(340px,calc(100vw - 56px));max-height:calc(100vh - 110px);overflow-y:auto;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:10px;display:none;flex-direction:column}
+  .hmenu.on{display:flex}
+  .hmenu .hm-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .hmenu .hm-hd .logo{width:32px;height:32px;border-radius:10px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:none}
+  .hmenu .hm-hd b{display:block;font-size:13px}
+  .hmenu .hm-hd small{font-size:10.5px;color:var(--faint);font-weight:600}
+  .hmenu .grp{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);padding:14px 10px 6px}
+  .hmenu a{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:2px;font-size:13px;color:#4b4b4b;text-decoration:none;cursor:pointer;border-radius:var(--r-pill)}
+  .hmenu a:hover{background:#F4F5F6}
+  .hmenu a.on{background:var(--ink);color:#fff}
+  .hmenu a .ic{width:18px;text-align:center;flex:none;color:var(--faint)}
+  .hmenu a.on .ic{color:#fff}
+  .hmenu a .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hmenu a .cnt{font-size:10px;font-weight:600;background:#EFEFEF;color:var(--muted);border-radius:999px;padding:1px 8px;flex:none}
+  .hmenu a.on .cnt{background:rgba(255,255,255,.16);color:#fff}
+  .hmenu .hm-ft{border-top:1px solid var(--line);margin-top:8px;padding:10px 8px 4px}
+  .hmenu .hm-ft .st{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:6px}
+  .hmenu .hm-ft .st .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+  .hmenu .hm-ft .u{display:flex;align-items:center;gap:10px;padding:8px 6px}
+  .hmenu .hm-ft .avatar{width:30px;height:30px;border-radius:50%;background:#ECEDF0;color:var(--text);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+  .hmenu .hm-ft .u .nm{font-size:12.5px;font-weight:600;line-height:1.2}
+  .hmenu .hm-ft .u .rl{font-size:11px;color:var(--faint)}
+  .hmenu .hm-ft .logout{display:flex;align-items:center;gap:8px;color:var(--err);font-size:12.5px;font-weight:600;padding:9px 10px;border-radius:var(--r-pill);margin-bottom:2px}
+  .hmenu .hm-ft .logout:hover{background:var(--err-bg)}
+  .hbackdrop{position:fixed;inset:0;z-index:150;background:rgba(17,17,17,.2);display:none}
+  .hbackdrop.on{display:block}
+
+  /* Scrollbar subtle */
+  nav.menu::-webkit-scrollbar,.content::-webkit-scrollbar,.cart .items::-webkit-scrollbar{width:8px;height:8px}
+  nav.menu::-webkit-scrollbar-thumb,.content::-webkit-scrollbar-thumb,.cart .items::-webkit-scrollbar-thumb{background:#E5E5E6;border-radius:4px}
+  nav.menu::-webkit-scrollbar-track,.content::-webkit-scrollbar-track{background:transparent}
+
+  @media (max-width:1080px){ .ana{grid-template-columns:1fr} }
+  @media (max-width:960px){ .pos-body{flex-direction:column} .cart{width:100%} .prod-grid{grid-template-columns:repeat(3,1fr)} .sum{grid-template-columns:1fr} .sum.cols4{grid-template-columns:repeat(2,1fr)} .mstrip{grid-template-columns:repeat(2,1fr)} .attention{grid-template-columns:1fr} .kv-grid{grid-template-columns:1fr} }
+  @media (max-width:860px){ body{padding:12px} .app{height:calc(100vh - 24px)} .app{flex-direction:column} .sidebar{width:100%;height:auto;border-right:none;border-bottom:1px solid var(--line)} nav.menu{display:flex;flex-wrap:wrap} nav.menu .grp{display:none} nav.menu a{width:auto} .side-vers{display:none} .topbar{flex-wrap:wrap;height:auto;padding:14px 20px} .input{width:100%} .prod-grid{grid-template-columns:repeat(2,1fr)} }
+</style>
+</head>
+<body>
+
+  <!-- ================= STEP 1: LOGIN (SC-AUTH-01) ================= -->
+  <div class="view on" id="view-login">
+    <div class="card">
+      <span class="mono-tag">SC-AUTH-01</span>
+      <h1>Masuk</h1>
+      <p style="color:var(--muted);font-size:12.5px">Silakan masukkan identifier pengguna dan password Anda.</p>
+
+      <div class="scenario">
+        <span class="sc-label">Skenario demo — pilih role POS</span>
+        <span class="seg on" data-sc="kasir">Kasir</span>
+        <span class="seg" data-sc="waiter">Waiter</span>
+        <span class="seg" data-sc="kitchen">Kitchen</span>
+        <span class="seg" data-sc="manager">Manager</span>
+      </div>
+
+      <div class="identity">
+        <span class="avatar" data-p-avatar>DP</span>
+        <div>
+          <div class="nm" data-p-name>Dina Pratiwi</div>
+          <div class="rl" data-p-role>Kasir · Outlet Senayan</div>
+        </div>
+        <span class="badge err" data-p-badge style="display:none">High-Risk</span>
+      </div>
+
+      <form id="login-form" onsubmit="return false">
+        <div class="field">
+          <label for="f-identifier">Identifier Pengguna</label>
+          <input id="f-identifier" type="text" placeholder="Identifier pengguna" required>
+        </div>
+        <div class="field">
+          <label for="f-password">Password</label>
+          <input id="f-password" type="password" placeholder="Password" required>
+        </div>
+        <div class="optrow">
+          <label class="check"><input type="checkbox"> Remember Login</label>
+        </div>
+        <button class="btn primary" type="submit" id="btn-login">Masuk</button>
+      </form>
+
+      <div class="errbox" id="errbox-login">
+        <span class="ic">!</span>
+        <span>Identifier atau password yang Anda masukkan tidak valid.</span>
+      </div>
+
+      <p class="foot-note">Data dummy untuk mockup · SC-AUTH-01 (FRD-01 · PRD-01) · Landing view &amp; menu mengikuti role terpilih (routing-halaman.md §2) · Role berisiko tinggi (Outlet Manager) melewati verifikasi PIN (SC-AUTH-02 · FR-AUTH-05).</p>
+    </div>
+  </div>
+
+  <!-- ================= STEP 2: PIN MODAL (SC-AUTH-02) ================= -->
+  <div class="overlay" id="pin-overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+      <span class="mono-tag">SC-AUTH-02</span>
+      <h1 id="pin-title">Verifikasi PIN</h1>
+
+      <div class="stepper">
+        <span class="step done">Login ✓</span>
+        <span class="sep">→</span>
+        <span class="step on">Verifikasi PIN</span>
+      </div>
+
+      <div class="identity">
+        <span class="avatar" data-p-avatar>SD</span>
+        <div>
+          <div class="nm" data-p-name>Sari Dewi</div>
+          <div class="rl" data-p-role>Outlet Manager · Outlet Senayan</div>
+        </div>
+        <span class="badge err">High-Risk</span>
+      </div>
+
+      <p class="note">Verifikasi tambahan diperlukan untuk melanjutkan.</p>
+
+      <form id="pin-form" onsubmit="return false">
+        <div class="field">
+          <label for="pin-1">PIN Verifikasi</label>
+          <div class="pinrow">
+            <input id="pin-1" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 1">
+            <input id="pin-2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 2">
+            <input id="pin-3" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 3">
+            <input id="pin-4" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 4">
+          </div>
+          <p class="pin-hint">Masukkan 4 digit PIN.</p>
+        </div>
+        <button class="btn primary" type="submit" id="btn-verify" disabled>Verifikasi</button>
+      </form>
+
+      <div class="errbox" id="errbox-pin">
+        <span class="ic">!</span>
+        <span>PIN yang Anda masukkan tidak valid.</span>
+      </div>
+
+      <div class="back"><a id="btn-cancel">Batal &amp; kembali ke Login</a></div>
+
+      <p class="modal-foot-note">Data dummy untuk mockup · SC-AUTH-02 (FRD-01 · FR-AUTH-05) · PIN 4 digit = keputusan UI mockup · Role berisiko tinggi di-flag via FRD-03 (FR-URP-09).</p>
+    </div>
+  </div>
+
+  <!-- ================= STEP 3: OPEN SHIFT (SC-SHF-01/02) — hanya Kasir ================= -->
+  <div class="view" id="view-shift">
+    <div class="app">
+      <div class="main">
+        <header class="topbar">
+          <div class="search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" placeholder="Cari…">
+          </div>
+          <div class="t-right">
+            <div class="vdiv"></div>
+            <div class="user">
+              <div>
+                <div class="nm" data-p-name>Dina Pratiwi</div>
+                <div class="rl" data-p-role>Kasir · Outlet Senayan</div>
+              </div>
+              <span class="avatar2" data-p-avatar>DP</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="content">
+          <div class="stack">
+            <div class="welcome">
+              <div>
+                <h1>Shift — Status &amp; Buka Shift</h1>
+                <p>Periksa status shift pada register ini sebelum operasional POS. <span class="mono-tag">SC-SHF-01/02</span></p>
+              </div>
+              <div class="right">
+                <span class="badge warn" id="shift-badge"><span class="b-dot" style="background:var(--warn)"></span> Belum ada shift aktif</span>
+              </div>
+            </div>
+
+            <div class="shift-wrap">
+              <div class="shift-card">
+                <div class="stepper">
+                  <span class="step done">Login ✓</span>
+                  <span class="sep">→</span>
+                  <span class="step on">Buka Shift</span>
+                  <span class="sep">→</span>
+                  <span class="step">POS Main</span>
+                </div>
+
+                <div class="ctx">
+                  <span class="org"><span class="logo">U</span> Outlet Senayan</span>
+                  <span><b>Unit 01</b></span>
+                  <span>|</span>
+                  <span>Register <b>REG-02</b></span>
+                  <span>|</span>
+                  <span>Business date <b>12-08-2026</b> <span class="badge gray">BRU-11</span></span>
+                  <span class="right">
+                    <span>Kasir <b data-p-name>Dina Pratiwi</b></span>
+                    <span class="avatar" data-p-avatar>DP</span>
+                  </span>
+                </div>
+
+                <div class="field">
+                  <label for="opening-cash">Saldo Awal (Opening Cash)</label>
+                  <input id="opening-cash" type="text" inputmode="numeric" placeholder="0" style="font-variant-numeric:tabular-nums">
+                </div>
+
+                <div class="shift-note">
+                  <span class="ic">i</span>
+                  <span>Satu register hanya dapat memiliki satu shift aktif. Konteks outlet/register mengikuti perangkat (PRD-19). Formula opening cash ditetapkan pada SRS (FRD-08).</span>
+                </div>
+
+                <div class="ok-state" id="shift-ok">
+                  <span class="ic">✓</span>
+                  <span>Shift berhasil dibuka. Shift aktif pada register REG-02.</span>
+                </div>
+
+                <div class="shift-actions">
+                  <button class="btn plain" type="button" id="btn-shift-cancel">Batal</button>
+                  <button class="btn primary" type="button" id="btn-open-shift">Buka Shift</button>
+                  <button class="btn primary" type="button" id="btn-to-pos" style="display:none">Lanjut ke POS Main →</button>
+                </div>
+              </div>
+
+              <p class="foot-note" style="margin-top:18px">Data dummy untuk mockup · SC-SHF-01/02 Shift Status &amp; Open Shift (FRD-08 · FR-SHF-01/02 · PRD-08) · Kasir membuka shift sebelum transaksi (alur-operasional-pos.md §1).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= STEP 4: APP SHELL (per role) ================= -->
+  <div class="view" id="view-app">
+    <div class="app" id="pos-app">
+
+      <!-- ============ SIDEBAR (kategori produk — hanya Kasir) ============ -->
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <span class="logo">U</span>
+          <div>
+            <div class="nm">UniPOS</div>
+            <div class="sb">Point of Sale</div>
+          </div>
+        </div>
+
+        <nav class="menu">
+          <div class="grp">Kategori Produk</div>
+          <a class="cat on" data-cat="all"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          </span><span class="lbl">Semua</span><span class="cnt">12</span></a>
+          <a class="cat" data-cat="makanan"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Z"/><path d="M21 15v7"/></svg>
+          </span><span class="lbl">Makanan</span><span class="cnt">6</span></a>
+          <a class="cat" data-cat="minuman"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 11H3l2 9h10l2-9Z"/><path d="M9 7l1-3h4l1 3"/><path d="M17 11l2-7"/></svg>
+          </span><span class="lbl">Minuman</span><span class="cnt">4</span></a>
+          <a class="cat" data-cat="snack"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-6 6c0 2 .9 3.8 2.3 5H15.7A7 7 0 0 0 18 9a6 6 0 0 0-6-6Z"/><path d="M9 14v7"/><path d="M15 14v7"/></svg>
+          </span><span class="lbl">Snack</span><span class="cnt">2</span></a>
+          <a class="cat" data-cat="paket"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+          </span><span class="lbl">Paket</span><span class="cnt">0</span></a>
+        </nav>
+
+        <div class="side-vers">v0.5 · POS role-based · SC-POS/PAY/SHF/FNB/RPT/AUD/INV · Data dummy</div>
+      </aside>
+
+      <!-- ============ MAIN ============ -->
+      <div class="main">
+
+        <!-- Topbar -->
+        <header class="topbar">
+          <button class="hamburger" id="btn-hamburger" title="Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+          </button>
+          <div class="search" id="top-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="search-input" placeholder="Cari menu, produk, transaksi…">
+          </div>
+          <div class="t-right">
+            <span class="bell">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span class="red"></span>
+            </span>
+            <span class="vdiv"></span>
+            <div class="user">
+              <span class="avatar2" data-p-avatar>DP</span>
+              <div>
+                <div class="nm" data-p-name>Dina Pratiwi</div>
+                <div class="rl" data-p-role>Kasir · Outlet Senayan</div>
+              </div>
+            </div>
+            <span class="chev">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </div>
+        </header>
+
+        <!-- Hamburger backdrop & dropdown (menu difilter per role) -->
+        <div class="hbackdrop" id="hbackdrop"></div>
+        <div class="hmenu" id="hmenu">
+          <div class="hm-hd">
+            <span class="logo">U</span>
+            <div>
+              <b>UniPOS</b>
+              <small>Outlet Senayan · Unit 01 · REG-02</small>
+            </div>
+          </div>
+
+          <div class="grp" data-role="kasir">Order &amp; Kasir</div>
+          <a class="pg on" data-page="pos" data-role="kasir"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </span><span class="lbl">POS — Buat Pesanan</span></a>
+          <a class="pg" data-page="held" data-role="kasir"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </span><span class="lbl">Held Orders</span><span class="cnt">2</span></a>
+          <a class="pg" data-page="refund" data-role="kasir"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </span><span class="lbl">Refund &amp; Void</span></a>
+
+          <div class="grp" data-role="kasir">Shift &amp; Kas</div>
+          <a class="pg" data-page="shift" data-role="kasir"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+          </span><span class="lbl">Shift &amp; Kas</span></a>
+
+          <div class="grp" data-role="waiter manager">Lantai &amp; Meja</div>
+          <a class="pg" data-page="tables" data-role="waiter"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+          </span><span class="lbl">Denah &amp; Meja</span></a>
+          <a class="pg" data-page="transfer" data-role="waiter"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+          </span><span class="lbl">Transfer &amp; Merge</span></a>
+          <a class="pg" data-page="queue" data-role="waiter"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          </span><span class="lbl">Antrian / Waiting List</span></a>
+          <a class="pg" data-page="floor" data-role="manager"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          </span><span class="lbl">Denah &amp; Meja — Setup</span></a>
+
+          <div class="grp" data-role="kitchen">Dapur (KDS)</div>
+          <a class="pg" data-page="kds" data-role="kitchen"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l4 4v16H6z"/><path d="M15 2v4h4M9 13h6M9 17h6"/></svg>
+          </span><span class="lbl">Tiket KDS</span></a>
+          <a class="pg" data-page="soldout" data-role="kitchen"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+          </span><span class="lbl">Menu Sold Out</span></a>
+
+          <div class="grp" data-role="manager">Operasional</div>
+          <a class="pg" data-page="dashboard" data-role="manager"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="1"/><rect x="12" y="6" width="3" height="12" rx="1"/><rect x="17" y="13" width="3" height="5" rx="1"/></svg>
+          </span><span class="lbl">Dashboard Outlet</span></a>
+          <a class="pg" data-page="approval" data-role="manager"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </span><span class="lbl">Approval Inbox</span><span class="cnt">3</span></a>
+
+          <div class="grp" data-role="manager">Inventory</div>
+          <a class="pg" data-page="stock" data-role="manager"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+          </span><span class="lbl">Stok &amp; Opname</span></a>
+
+          <div class="hm-ft">
+            <div class="st"><span class="dot"></span> Online · Sinkron 14:02 <span class="mono-tag">SC-SYN-01</span></div>
+            <div class="u">
+              <span class="avatar" data-p-avatar>DP</span>
+              <div><div class="nm" data-p-name>Dina Pratiwi</div><div class="rl" data-p-role>Kasir · Outlet Senayan</div></div>
+            </div>
+            <a class="logout" id="btn-logout">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+              Logout
+            </a>
+          </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+          <div class="stack">
+
+            <!-- ============ PAGE: POS (Kasir · SC-POS-01/02) ============ -->
+            <section class="page on" id="page-pos">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>POS — Buat Pesanan Baru</h1>
+                    <p>Dine-in · Meja 12 · konteks transaksi read-only (FR-POS-01) <span class="mono-tag">SC-POS-01/02</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">POS</span>
+                    <span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> Register online</span>
+                  </div>
+                </div>
+
+                <div class="ctx">
+                  <span class="org"><span class="logo">U</span> Outlet Senayan</span>
+                  <span><b>Unit 01</b></span>
+                  <span>|</span>
+                  <span>Register <b>REG-02</b></span>
+                  <span>|</span>
+                  <span>Business date <b>12-08-2026</b> <span class="badge gray">BRU-11</span></span>
+                  <span class="right">
+                    <span data-p-ctx-role>Kasir</span> <b data-p-name>Dina Pratiwi</b>
+                    <span class="avatar" data-p-avatar>DP</span>
+                  </span>
+                </div>
+
+                <div class="orderbar">
+                  <span class="tab on">Dine-in</span><span class="tab">Takeaway</span><span class="tab">Pickup</span><span class="tab">Delivery</span>
+                  <span class="chip">Meja 12</span>
+                  <span class="sp"></span>
+                  <span class="input">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" placeholder="Cari nama / kode / barcode…">
+                  </span>
+                  <span class="btn primary sm">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+                    Scan Barcode
+                  </span>
+                </div>
+
+                <div class="pos-body">
+                  <div class="catalog">
+                    <div class="prod-grid">
+                      <div class="prod" data-cat="makanan"><div class="ph">🍚</div><b>Nasi Goreng Spesial</b><small>Rp30.000</small></div>
+                      <div class="prod" data-cat="makanan"><div class="ph">🍗</div><b>Ayam Bakar Madu</b><small>Rp30.000</small></div>
+                      <div class="prod" data-cat="makanan"><div class="ph">🥘</div><b>Sop Buntut</b><small>Rp55.000</small></div>
+                      <div class="prod" data-cat="snack"><div class="ph">🍟</div><b>Kentang Goreng</b><small>Rp18.000</small></div>
+                      <div class="prod" data-cat="snack"><div class="ph">🥐</div><b>Croissant</b><small>Rp25.000</small></div>
+                      <div class="prod" data-cat="makanan"><div class="ph">🍔</div><b>Beef Burger</b><small>Rp45.000</small></div>
+                      <div class="prod" data-cat="makanan"><div class="ph">🍜</div><b>Mie Ayam Bakso</b><small>Rp22.000</small></div>
+                      <div class="prod" data-cat="makanan"><div class="ph">🥗</div><b>Caesar Salad</b><small>Rp28.000</small></div>
+                      <div class="prod" data-cat="minuman"><div class="ph">🍹</div><b>Es Teh Manis</b><small>Rp5.000</small></div>
+                      <div class="prod" data-cat="minuman"><div class="ph">🍊</div><b>Es Jeruk</b><small>Rp7.000</small></div>
+                      <div class="prod" data-cat="minuman"><div class="ph">☕</div><b>Kopi Hitam</b><small>Rp12.000</small></div>
+                      <div class="prod" data-cat="minuman"><div class="ph">🧋</div><b>Boba Milk</b><small>Rp20.000</small></div>
+                    </div>
+                    <p class="foot-note" style="margin-top:6px">Hasil pencarian hanya menampilkan produk aktif sesuai availability outlet/kanal (FR-POS-04/05).</p>
+                  </div>
+
+                  <div class="cart">
+                    <div class="chd">
+                      <div>
+                        <div class="t">Pesanan · T-042</div>
+                        <div class="s faint" style="font-size:11px;margin-top:2px">Dine-in · Meja 12 · FR-POS-03</div>
+                      </div>
+                      <div class="right"><span class="badge gray" id="badge-order">Draft</span></div>
+                    </div>
+                    <div class="items">
+                      <div class="line-item">
+                        <div class="nm">
+                          <b>Nasi Goreng Spesial</b>
+                          <small>Rp30.000</small>
+                          <div class="qty"><b>−</b><span>2</span><b>+</b></div>
+                        </div>
+                        <div class="pr">Rp60.000</div>
+                      </div>
+                      <div class="line-item">
+                        <div class="nm">
+                          <b>Ayam Bakar Madu</b>
+                          <small>Rp30.000</small>
+                          <div class="qty"><b>−</b><span>1</span><b>+</b></div>
+                          <div><span class="badge warn" id="badge-sensitive" style="font-size:10px;margin-top:4px;cursor:pointer" title="Aksi sensitif → SC-POS-16">Sensitive: discount override</span></div>
+                        </div>
+                        <div class="pr">Rp30.000</div>
+                      </div>
+                      <div class="line-item">
+                        <div class="nm">
+                          <b>Es Teh Manis</b>
+                          <small>Rp5.000</small>
+                          <div class="qty"><b>−</b><span>2</span><b>+</b></div>
+                        </div>
+                        <div class="pr">Rp10.000</div>
+                      </div>
+                    </div>
+                    <div class="sum">
+                      <div class="kv"><span>Subtotal</span><b>Rp100.000</b></div>
+                      <div class="kv"><span>Discount</span><span>— Rp0</span></div>
+                      <div class="kv"><span>Service Charge 5%</span><span>Rp5.000</span></div>
+                      <div class="kv"><span>PPN 11%</span><span>Rp11.550</span></div>
+                      <div class="kv total"><span>Total</span><span>Rp116.550</span></div>
+                    </div>
+                    <div class="actions">
+                      <span class="btn sm">Tahan Order</span>
+                      <span class="btn sm">Split Bill</span>
+                      <span class="btn sm">Merge</span>
+                      <span class="btn sm danger">Batal</span>
+                      <span class="btn primary full" id="btn-bayar">Bayar Rp116.550</span>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-POS-01/02 POS Main (FRD-06, FR-POS-01..05) · Kalkulasi subtotal/SC/PPN konsisten di semua output (BR-POS-21, BRU-05) · Kategori produk di sidebar menyaring katalog (FR-POS-04).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: HELD ORDERS (Kasir · SC-POS-06) ============ -->
+            <section class="page" id="page-held">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Held Orders</h1>
+                    <p>Pesanan yang ditahan (hold) dapat dilanjutkan kembali atau dihapus · FR-POS-09 <span class="mono-tag">SC-POS-06</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">Semua</span>
+                    <span class="chip">Dine-in</span>
+                    <span class="chip">Takeaway</span>
+                    <span class="badge warn"><span class="b-dot" style="background:var(--warn)"></span> 2 ditahan</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Order Ditahan</div><div class="s">SC-POS-06 · order dapat di-resume (SC-POS-07) atau dihapus</div></div>
+                    <div class="right"><span class="btn sm">Export</span></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Order ID</th><th>Tipe</th><th>Meja</th><th class="num">Item</th><th class="num">Total</th><th>Ditahan sejak</th><th>Kasir</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody>
+                      <tr><td>T-040</td><td>Dine-in</td><td>Meja 8</td><td class="num">3</td><td class="num">Rp72.000</td><td>14:12</td><td>Dina Pratiwi</td><td><span class="badge gray">Hold</span></td><td><span class="btn sm" data-resume="T-040">Resume</span></td></tr>
+                      <tr><td>T-038</td><td>Takeaway</td><td>—</td><td class="num">2</td><td class="num">Rp45.000</td><td>13:47</td><td>Siti Nur</td><td><span class="badge gray">Hold</span></td><td><span class="btn sm" data-resume="T-038">Resume</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-POS-06 Held Orders List (FRD-06, FR-POS-09) · Hanya order berstatus Hold yang tampil; klik Resume membuka SC-POS-07.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: REFUND & VOID (Kasir · SC-POS-14/15) ============ -->
+            <section class="page" id="page-refund">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Refund &amp; Void</h1>
+                    <p>Pilih transaksi selesai untuk pengembalian dana (refund) atau pembatalan (void) · aksi sensitif memerlukan persetujuan <span class="mono-tag">SC-POS-14 · SC-POS-15</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="input">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input type="text" placeholder="Cari transaksi / struk…">
+                    </span>
+                    <span class="badge err"><span class="b-dot" style="background:var(--err)"></span> Refund diproses: 1</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Riwayat Transaksi</div><div class="s">SC-POS-14/15 · Refund &amp; Void Context (FRD-06, FR-POS-12/13)</div></div>
+                    <div class="right"><span class="chip">Hari ini ▾</span></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Struk</th><th>Tipe</th><th class="num">Item</th><th class="num">Total</th><th>Waktu</th><th>Kasir</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody>
+                      <tr><td>TRX-2026-0812-00042</td><td>Dine-in</td><td class="num">4</td><td class="num">Rp116.550</td><td>13:22</td><td>Dina Pratiwi</td><td><span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> Paid</span></td><td><span class="btn sm" data-act="refund">Refund</span> <span class="btn sm" data-act="void">Void</span></td></tr>
+                      <tr><td>TRX-2026-0812-00041</td><td>Takeaway</td><td class="num">2</td><td class="num">Rp45.000</td><td>13:05</td><td>Siti Nur</td><td><span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> Paid</span></td><td><span class="btn sm" data-act="refund">Refund</span> <span class="btn sm" data-act="void">Void</span></td></tr>
+                      <tr><td>TRX-2026-0812-00038</td><td>Dine-in</td><td class="num">3</td><td class="num">Rp84.500</td><td>12:41</td><td>Dina Pratiwi</td><td><span class="badge warn"><span class="b-dot" style="background:var(--warn)"></span> Refunded</span></td><td><span class="btn sm disabled">Refund</span> <span class="btn sm disabled">Void</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-POS-14 Refund &amp; SC-POS-15 Void (FRD-06, FR-POS-12/13) · Aksi sensitif memerlukan alasan &amp; persetujuan (SC-POS-16 · SC-AUD-07 · BR-OPS-02).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: SHIFT & KAS (Kasir · SC-SHF-03/05/06/09) ============ -->
+            <section class="page" id="page-shift">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Shift &amp; Kas</h1>
+                    <p>Shift aktif pada register ini &amp; pencatatan kas masuk/keluar · aksi sensitif memerlukan persetujuan <span class="mono-tag">SC-SHF-03 · SC-SHF-05 · SC-SHF-09</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="badge ok" id="shift-page-badge"><span class="b-dot" style="background:var(--ok)"></span> Shift aktif · REG-02</span>
+                  </div>
+                </div>
+
+                <div class="ctx">
+                  <span class="org"><span class="logo">U</span> Outlet Senayan</span>
+                  <span><b>Unit 01</b></span>
+                  <span>|</span>
+                  <span>Register <b>REG-02</b></span>
+                  <span>|</span>
+                  <span>Business date <b>12-08-2026</b> <span class="badge gray">BRU-11</span></span>
+                  <span class="right">
+                    <span data-p-ctx-role>Kasir</span> <b data-p-name>Dina Pratiwi</b>
+                    <span class="avatar" data-p-avatar>DP</span>
+                  </span>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Shift Aktif — SH-0812-01</div><div class="s">SC-SHF-03 Active Shift · konteks outlet/register/business date (FR-SHF-01)</div></div>
+                    <div class="right"><span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> Open</span></div>
+                  </div>
+                  <div class="pbd">
+                    <div class="mstrip">
+                      <div class="mtile"><div class="l">Opening Cash</div><div class="v">Rp1.000.000</div><div class="d">08:00 · Dina Pratiwi</div></div>
+                      <div class="mtile"><div class="l">Cash In</div><div class="v">Rp2.400.000</div><div class="d">2 pergerakan</div></div>
+                      <div class="mtile"><div class="l">Cash Out</div><div class="v">Rp500.000</div><div class="d">1 pergerakan</div></div>
+                      <div class="mtile"><div class="l">Expected Cash</div><div class="v">Rp2.900.000</div><div class="d">konseptual · formula SRS</div></div>
+                    </div>
+                    <div class="kv-grid">
+                      <div>
+                        <div class="kv-l">Cash In / Cash Out — SC-SHF-05</div>
+                        <div class="cm-toggle">
+                          <span class="chip on" data-cm="in">Cash In</span>
+                          <span class="chip" data-cm="out">Cash Out</span>
+                        </div>
+                        <div style="margin-top:12px">
+                          <label class="flabel">Nominal</label>
+                          <input type="text" id="cm-amount" class="cashin" placeholder="0">
+                        </div>
+                        <div id="cm-reason-wrap" style="display:none;margin-top:12px">
+                          <label class="flabel">Alasan (wajib)</label>
+                          <textarea id="cm-reason" class="reason" placeholder="Keperluan kas keluar…"></textarea>
+                          <p class="pay-msg err" style="margin-top:8px">Cash payout merupakan aktivitas sensitif — diteruskan ke persetujuan Outlet Manager (SC-SHF-07/08 · SC-AUD-07 · BRU-08).</p>
+                        </div>
+                        <div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                          <span class="btn primary sm" id="btn-cm-submit">Catat Pergerakan Kas</span>
+                          <span class="pay-msg" id="cm-msg" style="margin-top:0">Nominal harus lebih dari 0 (FR-SHF-03/04).</span>
+                        </div>
+                      </div>
+                      <div>
+                        <div class="kv-l">Riwayat Cash Movement — SC-SHF-06</div>
+                        <table class="tbl" style="font-size:12.5px">
+                          <thead><tr><th>Tipe</th><th class="num">Nominal</th><th>Waktu</th><th>Pelaku</th><th>Status</th></tr></thead>
+                          <tbody id="cm-history">
+                            <tr><td><span class="badge ok">Cash In</span></td><td class="num">Rp2.000.000</td><td>09:12</td><td>Dina Pratiwi</td><td><span class="badge ok">Post</span></td></tr>
+                            <tr><td><span class="badge ok">Cash In</span></td><td class="num">Rp400.000</td><td>11:40</td><td>Dina Pratiwi</td><td><span class="badge ok">Post</span></td></tr>
+                            <tr><td><span class="badge warn">Cash Out</span></td><td class="num">Rp500.000</td><td>12:05</td><td>Dina Pratiwi</td><td><span class="badge warn">Pending</span></td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="banner warn">
+                  <span class="ic">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  </span>
+                  <div><b>Tutup Shift</b> — SC-SHF-09. Setelah ditutup, shift tidak dapat digunakan untuk transaksi baru. Expected/actual cash &amp; variance dikunci SRS (FRD-08).</div>
+                  <div class="right"><span class="btn sm" id="btn-close-shift">Tutup Shift</span></div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-SHF-03 Active Shift · SC-SHF-05 Cash Movement · SC-SHF-06 History · SC-SHF-09 Close Shift (FRD-08 · FR-SHF-01..09 · PRD-08) · Cash payout 100% actor+alasan+approval (BR-POS-25, KPI-05) &amp; masuk exception report (FR-SHF-10).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: TABLES (Waiter · SC-FNB-04) ============ -->
+            <section class="page" id="page-tables">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Denah &amp; Meja — Table View</h1>
+                    <p>Pantau status meja; pindah atau gabung pesanan dari meja ini <span class="mono-tag">SC-FNB-04 · SC-FNB-05</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">Hari ini</span>
+                    <span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> 12 meja aktif</span>
+                  </div>
+                </div>
+
+                <div class="actbar">
+                  <span class="chip" id="sel-info">Belum ada meja dipilih</span>
+                  <span class="sp"></span>
+                  <span class="btn sm" id="btn-go-transfer">Transfer / Merge Meja</span>
+                </div>
+
+                <div class="floor">
+                  <div>
+                    <div class="area-hd"><b>Area Utama</b><small>8 meja</small></div>
+                    <div class="tbl-grid">
+                      <div class="tcard occupied" data-table="T01"><div class="tnum">T01</div><div class="tcap">4 kursi · 2 tamu</div></div>
+                      <div class="tcard occupied" data-table="T02"><div class="tnum">T02</div><div class="tcap">2 kursi · 1 tamu</div></div>
+                      <div class="tcard" data-table="T03"><div class="tnum">T03</div><div class="tcap">4 kursi · Kosong</div></div>
+                      <div class="tcard occupied" data-table="T04"><div class="tnum">T04</div><div class="tcap">6 kursi · 4 tamu</div></div>
+                      <div class="tcard" data-table="T05"><div class="tnum">T05</div><div class="tcap">2 kursi · Kosong</div></div>
+                      <div class="tcard occupied" data-table="T06"><div class="tnum">T06</div><div class="tcap">4 kursi · 3 tamu</div></div>
+                      <div class="tcard" data-table="T07"><div class="tnum">T07</div><div class="tcap">4 kursi · Kosong</div></div>
+                      <div class="tcard reserved" data-table="T08"><div class="tnum">T08</div><div class="tcap">4 kursi · Reserved</div></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="area-hd"><b>Teras</b><small>4 meja</small></div>
+                    <div class="tbl-grid">
+                      <div class="tcard occupied" data-table="T09"><div class="tnum">T09</div><div class="tcap">2 kursi · 2 tamu</div></div>
+                      <div class="tcard" data-table="T10"><div class="tnum">T10</div><div class="tcap">4 kursi · Kosong</div></div>
+                      <div class="tcard occupied" data-table="T11"><div class="tnum">T11</div><div class="tcap">4 kursi · 2 tamu</div></div>
+                      <div class="tcard" data-table="T12"><div class="tnum">T12</div><div class="tcap">6 kursi · Kosong</div></div>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-FNB-04 Table Transfer &amp; SC-FNB-05 Table Merge (FRD-13 · FR-FNB-03/04) · Klik meja untuk memilih; "Transfer / Merge Meja" membuka layar transfer-merge. Waiter tidak menangani pembayaran (alur-operasional-pos.md §2).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: TRANSFER & MERGE (Waiter · SC-FNB-04/05) ============ -->
+            <section class="page" id="page-transfer">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Transfer &amp; Merge Meja</h1>
+                    <p>Pindahkan tamu/pesanan antar meja, atau gabungkan beberapa meja menjadi satu konteks pesanan <span class="mono-tag">SC-FNB-04 · SC-FNB-05</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="tab on" data-ttab="transfer">Transfer</span>
+                    <span class="tab" data-ttab="merge">Merge</span>
+                  </div>
+                </div>
+
+                <div class="panel" id="pane-transfer">
+                  <div class="phd">
+                    <div><div class="t">Transfer Tamu &amp; Pesanan</div><div class="s">FR-FNB-03 · validasi meja tujuan sebelum transfer</div></div>
+                  </div>
+                  <div class="pbd">
+                    <div class="mstrip">
+                      <div class="mtile"><div class="l">Meja Sumber</div><div class="v">T02</div><div class="d">1 tamu · 3 item</div></div>
+                      <div class="mtile"><div class="l">Meja Tujuan</div><div class="v">T07</div><div class="d">4 kursi · Kosong</div></div>
+                    </div>
+                    <div class="kv-grid">
+                      <div>
+                        <label class="flabel">Meja Sumber (berisi tamu)</label>
+                        <select class="cashin" id="sel-src" style="font-size:14px">
+                          <option>T01 — 2 tamu</option>
+                          <option selected>T02 — 1 tamu</option>
+                          <option>T04 — 4 tamu</option>
+                          <option>T06 — 3 tamu</option>
+                          <option>T09 — 2 tamu</option>
+                          <option>T11 — 2 tamu</option>
+                        </select>
+                        <p class="pay-msg">Pilih guest/order dari meja sumber (FR-FNB-03).</p>
+                      </div>
+                      <div>
+                        <label class="flabel">Meja Tujuan</label>
+                        <select class="cashin" id="sel-dst" style="font-size:14px">
+                          <option>T03 — 4 kursi</option>
+                          <option selected>T07 — 4 kursi</option>
+                          <option>T10 — 4 kursi</option>
+                          <option>T12 — 6 kursi</option>
+                        </select>
+                        <p class="pay-msg">Validasi kapasitas &amp; status meja tujuan (FR-FNB-03).</p>
+                      </div>
+                    </div>
+                    <div style="margin-top:20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                      <span class="btn primary" id="btn-do-transfer">Transfer Tamu &amp; Pesanan</span>
+                      <span class="pay-msg" style="margin-top:0">Pesan sukses: "Tamu dan pesanan berhasil dipindahkan."</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="panel" id="pane-merge" style="display:none">
+                  <div class="phd">
+                    <div><div class="t">Merge Meja</div><div class="s">FR-FNB-04 · gabungkan meja terpilih menjadi satu konteks pesanan</div></div>
+                  </div>
+                  <div class="pbd">
+                    <div class="check" style="margin-bottom:10px"><input type="checkbox" id="mg-t01"><span>T01 — 2 tamu · Rp74.000</span></div>
+                    <div class="check" style="margin-bottom:10px"><input type="checkbox" id="mg-t04"><span>T04 — 4 tamu · Rp128.500</span></div>
+                    <div class="check" style="margin-bottom:10px"><input type="checkbox" id="mg-t06"><span>T06 — 3 tamu · Rp96.000</span></div>
+                    <div class="pay-msg">Pilih minimal 2 meja berisi pesanan untuk digabung (FR-FNB-04).</div>
+                    <div style="margin-top:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                      <span class="btn primary" id="btn-do-merge">Gabungkan Meja</span>
+                      <span class="pay-msg" style="margin-top:0">Pesan sukses: "Meja berhasil digabungkan."</span>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-FNB-04/05 Transfer &amp; Merge (FRD-13 · FR-FNB-03/04) · Validasi "Meja tujuan/tabel yang dipilih tidak dapat digunakan" (FRD-13 Katalog Pesan) · Waiter hanya melihat konteks outlet-nya.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: QUEUE (Waiter · SC-FNB-06) ============ -->
+            <section class="page" id="page-queue">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Antrian / Waiting List</h1>
+                    <p>Daftar tunggu tamu sampai penugasan meja <span class="mono-tag">SC-FNB-06</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="badge warn"><span class="b-dot" style="background:var(--warn)"></span> 2 menunggu</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Tunggu</div><div class="s">FR-FNB-05 · party size &amp; status queue valid</div></div>
+                    <div class="right"><span class="btn sm" id="btn-add-queue">Tambah Tamu</span></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Ref</th><th>Tamu</th><th class="num">Party</th><th>Masuk</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody id="queue-tbody">
+                      <tr data-q="1"><td>Q-104</td><td>Keluarga Rahman</td><td class="num">4</td><td>13:58</td><td><span class="badge warn">Menunggu</span></td><td><span class="btn sm" data-assign="Q-104">Assign Meja</span></td></tr>
+                      <tr data-q="2"><td>Q-103</td><td>Pasangan</td><td class="num">2</td><td>13:41</td><td><span class="badge warn">Menunggu</span></td><td><span class="btn sm" data-assign="Q-103">Assign Meja</span></td></tr>
+                      <tr data-q="3"><td>Q-102</td><td>Bapak Adi</td><td class="num">2</td><td>13:20</td><td><span class="badge ok">Ditugaskan · T09</span></td><td><span class="btn sm disabled">Assign</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-FNB-06 Queue / Waiting List (FRD-13 · FR-FNB-05) · Queue status: Menunggu / Ditugaskan; penugasan saat meja tersedia.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: KDS (Kitchen · SC-FNB-08) ============ -->
+            <section class="page" id="page-kds">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Tiket KDS</h1>
+                    <p>Proses tiket dapur dari New → Queued → Preparing → Ready → Completed <span class="mono-tag">SC-FNB-08</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on" data-kf="all">Semua</span>
+                    <span class="chip" data-kf="new">New</span>
+                    <span class="chip" data-kf="preparing">Preparing</span>
+                    <span class="chip" data-kf="ready">Ready</span>
+                    <span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> 2 ready</span>
+                  </div>
+                </div>
+
+                <div class="kds-grid" id="kds-grid">
+                  <div class="ticket" data-state="new" data-ticket="K-118">
+                    <div class="th"><b>#K-118 · T01</b><span class="timer">00:04</span></div>
+                    <div class="items"><b>Nasi Goreng Spesial</b> ×2<br><b>Es Teh Manis</b> ×2</div>
+                    <div class="ft"><span class="badge gray">New</span><span class="btn sm" data-kact="prep">Mulai</span></div>
+                  </div>
+                  <div class="ticket" data-state="new" data-ticket="K-119">
+                    <div class="th"><b>#K-119 · Takeaway</b><span class="timer">00:02</span></div>
+                    <div class="items"><b>Ayam Bakar Madu</b> ×1<br><b>Kopi Hitam</b> ×1</div>
+                    <div class="ft"><span class="badge gray">New</span><span class="btn sm" data-kact="prep">Mulai</span></div>
+                  </div>
+                  <div class="ticket" data-state="preparing" data-ticket="K-117">
+                    <div class="th"><b>#K-117 · T04</b><span class="timer warn">07:12</span></div>
+                    <div class="items"><b>Sop Buntut</b> ×1<br><b>Kentang Goreng</b> ×1<br><b>Es Jeruk</b> ×1</div>
+                    <div class="ft"><span class="badge violet">Preparing</span><span class="btn sm" data-kact="ready">Siap</span></div>
+                  </div>
+                  <div class="ticket" data-state="preparing" data-ticket="K-116">
+                    <div class="th"><b>#K-116 · T02</b><span class="timer err">13:41</span></div>
+                    <div class="items"><b>Beef Burger</b> ×1</div>
+                    <div class="ft"><span class="badge violet">Preparing</span><span class="btn sm" data-kact="ready">Siap</span></div>
+                  </div>
+                  <div class="ticket" data-state="ready" data-ticket="K-115">
+                    <div class="th"><b>#K-115 · T06</b><span class="timer">—</span></div>
+                    <div class="items"><b>Mie Ayam Bakso</b> ×2<br><b>Boba Milk</b> ×1</div>
+                    <div class="ft"><span class="badge ok">Ready</span><span class="btn sm" data-kact="done">Selesai</span></div>
+                  </div>
+                  <div class="ticket" data-state="ready" data-ticket="K-114">
+                    <div class="th"><b>#K-114 · T09</b><span class="timer">—</span></div>
+                    <div class="items"><b>Caesar Salad</b> ×1</div>
+                    <div class="ft"><span class="badge ok">Ready</span><span class="btn sm" data-kact="done">Selesai</span></div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-FNB-08 KDS Ticket List &amp; SC-FNB-09 Ticket Detail (FRD-13 · FR-FNB-07) · Lifecycle New → Queued → Preparing → Ready → Completed (BR-FNB-07) · Klik tiket untuk detail (SC-FNB-09).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: SOLD OUT (Kitchen · SC-FNB-10) ============ -->
+            <section class="page" id="page-soldout">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Menu Sold Out / Availability</h1>
+                    <p>Menu habis tidak dapat dipesan di seluruh kanal (POS, QR, lainnya) · BR-FNB-11 <span class="mono-tag">SC-FNB-10</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="badge err"><span class="b-dot" style="background:var(--err)"></span> 2 sold out</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Menu</div><div class="s">State Available ↔ Sold Out (FR-FNB-11)</div></div>
+                    <div class="right"><span class="chip">Semua kategori ▾</span></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Menu</th><th>Kategori</th><th>Outlet</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Nasi Goreng Spesial</b></td><td>Makanan</td><td>Outlet Senayan</td><td><span class="badge ok">Available</span></td><td><span class="switch" data-menu="Nasi Goreng Spesial"></span></td></tr>
+                      <tr><td><b>Ayam Bakar Madu</b></td><td>Makanan</td><td>Outlet Senayan</td><td><span class="badge ok">Available</span></td><td><span class="switch" data-menu="Ayam Bakar Madu"></span></td></tr>
+                      <tr><td><b>Beef Burger</b></td><td>Makanan</td><td>Outlet Senayan</td><td><span class="badge err">Sold Out</span></td><td><span class="switch on" data-menu="Beef Burger"></span></td></tr>
+                      <tr><td><b>Es Teh Manis</b></td><td>Minuman</td><td>Outlet Senayan</td><td><span class="badge ok">Available</span></td><td><span class="switch" data-menu="Es Teh Manis"></span></td></tr>
+                      <tr><td><b>Kopi Hitam</b></td><td>Minuman</td><td>Outlet Senayan</td><td><span class="badge err">Sold Out</span></td><td><span class="switch on" data-menu="Kopi Hitam"></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-FNB-10 Menu Sold Out / Availability (FRD-13 · FR-FNB-11 · BR-FNB-11) · "Menu ditandai habis dan tidak dapat dipesan." · Sold out berlaku seluruh kanal.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: DASHBOARD OUTLET (Manager · SC-RPT-02) ============ -->
+            <section class="page" id="page-dashboard">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Outlet Dashboard</h1>
+                    <p>Performa Outlet Senayan · scope outlet · data mengikuti hak akses (BRU-12) <span class="mono-tag">SC-RPT-02</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip">Hari ini ▾</span>
+                    <span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> Data terbaru · 14:02</span>
+                  </div>
+                </div>
+
+                <div class="sum cols4">
+                  <div class="card dark">
+                    <div class="l">Total Sales</div>
+                    <div class="v">Rp8,42jt</div>
+                    <div class="d"><span class="up">▲ 12%</span> vs kemarin</div>
+                    <div class="spark"><i style="height:34%"></i><i style="height:46%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:74%"></i><i style="height:66%"></i><i style="height:88%"></i><i class="hi" style="height:100%"></i></div>
+                  </div>
+                  <div class="card light">
+                    <div class="l">Transaksi</div>
+                    <div class="v">184</div>
+                    <div class="d"><span class="up">▲ 8%</span> 42 transaksi/jam</div>
+                    <div class="spark spark-soft"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:62%"></i><i class="hi" style="height:100%"></i><i style="height:78%"></i><i style="height:88%"></i></div>
+                  </div>
+                  <div class="card light">
+                    <div class="l">Produk Terjual</div>
+                    <div class="v">612</div>
+                    <div class="d">avg item/struk 3,3</div>
+                    <div class="spark spark-soft"><i style="height:38%"></i><i style="height:50%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:82%"></i><i class="hi" style="height:90%"></i><i style="height:72%"></i><i style="height:80%"></i></div>
+                  </div>
+                  <div class="card light">
+                    <div class="l">Aktivitas Sensitif</div>
+                    <div class="v">3</div>
+                    <div class="d"><span class="down">▲ 1</span> perlu approval (KPI-05)</div>
+                    <div class="spark spark-soft"><i style="height:30%"></i><i style="height:44%"></i><i style="height:38%"></i><i style="height:58%"></i><i class="hi" style="height:70%"></i><i style="height:52%"></i><i style="height:60%"></i><i style="height:66%"></i></div>
+                  </div>
+                </div>
+
+                <div class="mstrip">
+                  <div class="mtile"><div class="l">Avg Check</div><div class="v">Rp45.800</div><div class="d">per transaksi</div></div>
+                  <div class="mtile"><div class="l">Kasir Aktif</div><div class="v">4</div><div class="d">2 register</div></div>
+                  <div class="mtile"><div class="l">Tingkat Okupansi</div><div class="v">72%</div><div class="d">12 meja aktif</div></div>
+                  <div class="mtile"><div class="l">Variance Stok</div><div class="v">0,8%</div><div class="d">KPI-04 ≤ 1,5%</div></div>
+                </div>
+
+                <div class="ana">
+                  <div class="panel">
+                    <div class="phd"><div><div class="t">Penjualan per Jam</div><div class="s">SC-RPT-03 · data transaksi POS (FR-RPT-04)</div></div></div>
+                    <div class="pbd">
+                      <div class="bars">
+                        <div class="col"><div class="bar" style="height:22%"><b>280</b></div><small>10</small></div>
+                        <div class="col"><div class="bar" style="height:34%"><b>420</b></div><small>11</small></div>
+                        <div class="col"><div class="bar" style="height:30%"><b>380</b></div><small>12</small></div>
+                        <div class="col"><div class="bar" style="height:52%"><b>640</b></div><small>13</small></div>
+                        <div class="col"><div class="bar hi" style="height:100%"><b>1.240</b></div><small>14</small></div>
+                        <div class="col"><div class="bar" style="height:58%"><b>720</b></div><small>15</small></div>
+                        <div class="col"><div class="bar" style="height:44%"><b>540</b></div><small>16</small></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="panel">
+                    <div class="phd"><div><div class="t">Metode Pembayaran</div><div class="s">SC-RPT-08 · ringkasan payment</div></div></div>
+                    <div class="pbd">
+                      <div class="donut-wrap">
+                        <div class="donut"><div class="c"><b>184</b><small>transaksi</small></div></div>
+                        <div class="dl">
+                          <div class="row"><span class="sw" style="background:var(--accent)"></span><span class="nm">Tunai</span><b>42%</b></div>
+                          <div class="row"><span class="sw" style="background:#3B82F6"></span><span class="nm">QRIS</span><b>24%</b></div>
+                          <div class="row"><span class="sw" style="background:var(--ok)"></span><span class="nm">Kartu</span><b>19%</b></div>
+                          <div class="row"><span class="sw" style="background:#9CA3AF"></span><span class="nm">Lainnya</span><b>15%</b></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="attention">
+                  <div class="panel">
+                    <div class="phd"><div><div class="t">Perlu Perhatian</div><div class="s">pending approval · stok · shift</div></div></div>
+                    <div class="pbd" style="padding-top:8px">
+                      <div class="al">
+                        <span class="badge err" style="margin-top:2px">3</span>
+                        <div><div class="tt">Approval Pending</div><div class="mm">Refund 1 · Void 1 · Cash Payout 1 — SC-AUD-01</div></div>
+                        <span class="btn sm" data-goto="approval">Tinjau</span>
+                      </div>
+                      <div class="al">
+                        <span class="badge warn" style="margin-top:2px">2</span>
+                        <div><div class="tt">Stok Menipis</div><div class="mm">Boba Milk · Croissant — SC-INV-13</div></div>
+                        <span class="btn sm" data-goto="stock">Cek Stok</span>
+                      </div>
+                      <div class="al">
+                        <span class="badge gray" style="margin-top:2px">1</span>
+                        <div><div class="tt">Shift Exception</div><div class="mm">SH-0812-01 · cash out pending — SC-SHF-10</div></div>
+                        <span class="btn sm" data-goto="approval">Tinjau</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="panel">
+                    <div class="phd"><div><div class="t">Kesiapan Outlet</div><div class="s">perangkat &amp; operasional</div></div></div>
+                    <div class="pbd" style="padding-top:8px">
+                      <div class="rdy"><div class="tl"><span>Register POS</span><b>2/2 online</b></div><div class="prog"><i style="width:100%;background:var(--ok)"></i></div></div>
+                      <div class="rdy"><div class="tl"><span>Printer Struk</span><b>1/2</b></div><div class="prog"><i style="width:50%;background:var(--warn)"></i></div></div>
+                      <div class="rdy"><div class="tl"><span>KDS Dapur</span><b>1/1</b></div><div class="prog"><i style="width:100%;background:var(--ok)"></i></div></div>
+                      <div class="rdy"><div class="tl"><span>Data Freshness</span><b>normal (KPI-01)</b></div><div class="prog"><i style="width:100%;background:var(--ok)"></i></div></div>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RPT-02 Outlet Dashboard (FRD-10 · FR-RPT-03) · Data di luar scope tidak ditampilkan (BRU-12) · Freshness ≤ 5 menit (KPI-01, FR-RPT-13) · Aktivitas sensitif 100% actor+alasan+approval (KPI-05).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: APPROVAL INBOX (Manager · SC-AUD-01..03) ============ -->
+            <section class="page" id="page-approval">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Approval Inbox</h1>
+                    <p>Permintaan persetujuan aktivitas sensitif dalam kewenangan Anda (FR-AUD-02) <span class="mono-tag">SC-AUD-01 · SC-AUD-02 · SC-AUD-03</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">Pending</span>
+                    <span class="chip">Riwayat</span>
+                    <span class="badge err"><span class="b-dot" style="background:var(--err)"></span> 3 pending</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Permintaan Persetujuan</div><div class="s">Refund · Void · Cash Payout · Discount Override (SC-AUD-01)</div></div>
+                  </div>
+                  <div class="pbd" style="padding-top:8px">
+                    <div class="appr" data-approval="APR-231">
+                      <span class="aic">💸</span>
+                      <div class="ax"><b>Refund · TRX-2026-0812-00042</b><small>Diajukan Dina Pratiwi · 13:24 · alasan: pelanggan meminta pengembalian</small></div>
+                      <span class="amt">Rp40.000</span>
+                      <span class="badge warn">Pending</span>
+                      <span class="btn sm" data-appr-detail="APR-231">Detail</span>
+                      <span class="btn sm" data-appr="approve">Setujui</span>
+                      <span class="btn sm danger" data-appr="reject">Tolak</span>
+                    </div>
+                    <div class="appr" data-approval="APR-230">
+                      <span class="aic">🚫</span>
+                      <div class="ax"><b>Void · TRX-2026-0812-00041</b><small>Diajukan Siti Nur · 13:10 · alasan: kesalahan input kasir</small></div>
+                      <span class="amt">Rp45.000</span>
+                      <span class="badge warn">Pending</span>
+                      <span class="btn sm" data-appr-detail="APR-230">Detail</span>
+                      <span class="btn sm" data-appr="approve">Setujui</span>
+                      <span class="btn sm danger" data-appr="reject">Tolak</span>
+                    </div>
+                    <div class="appr" data-approval="APR-229">
+                      <span class="aic">💵</span>
+                      <div class="ax"><b>Cash Payout · SH-0812-01</b><small>Diajukan Dina Pratiwi · 12:06 · alasan: pengisian kas meja</small></div>
+                      <span class="amt">Rp500.000</span>
+                      <span class="badge warn">Pending</span>
+                      <span class="btn sm" data-appr-detail="APR-229">Detail</span>
+                      <span class="btn sm" data-appr="approve">Setujui</span>
+                      <span class="btn sm danger" data-appr="reject">Tolak</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="banner warn">
+                  <span class="ic">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  </span>
+                  <div><b>Self-approval dilarang (BRU-17)</b> — SC-AUD-08. Anda tidak dapat menyetujui aktivitas yang Anda lakukan sendiri. Persetujuan direkam: approver, decision, timestamp (FR-AUD-03/04).</div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-AUD-01..03 Approval Inbox / Detail / Confirm (FRD-16 · FR-AUD-01..04 · BRU-08 · BRU-17) · Hanya request dalam scope &amp; kewenangan approver (FR-AUD-02) · 100% aktivitas sensitif memiliki actor, alasan, approval (KPI-05).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: FLOOR SETUP (Manager · SC-FNB-01..03) ============ -->
+            <section class="page" id="page-floor">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Denah &amp; Meja — Setup</h1>
+                    <p>Kelola area &amp; meja outlet: nomor, kapasitas, kursi, area, status <span class="mono-tag">SC-FNB-01 · SC-FNB-02 · SC-FNB-03</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="btn primary sm">Tambah Area</span>
+                    <span class="btn sm">Tambah Meja</span>
+                  </div>
+                </div>
+
+                <div class="mstrip">
+                  <div class="mtile"><div class="l">Area</div><div class="v">3</div><div class="d">Area Utama · Teras · VIP</div></div>
+                  <div class="mtile"><div class="l">Total Meja</div><div class="v">14</div><div class="d">12 aktif · 2 nonaktif</div></div>
+                  <div class="mtile"><div class="l">Kapasitas</div><div class="v">62</div><div class="d">kursi</div></div>
+                  <div class="mtile"><div class="l">Okupansi</div><div class="v">72%</div><div class="d">saat ini</div></div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Meja</div><div class="s">SC-FNB-03 · Table Number unik per area; capacity &amp; seat &gt; 0 (FR-FNB-02)</div></div>
+                    <div class="right"><span class="chip">Area Utama ▾</span></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>No. Meja</th><th>Area</th><th class="num">Kapasitas</th><th class="num">Kursi</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>T01</b></td><td>Area Utama</td><td class="num">4</td><td class="num">4</td><td><span class="badge ok">Occupied</span></td><td><span class="btn sm">Edit</span></td></tr>
+                      <tr><td><b>T02</b></td><td>Area Utama</td><td class="num">2</td><td class="num">2</td><td><span class="badge ok">Occupied</span></td><td><span class="btn sm">Edit</span></td></tr>
+                      <tr><td><b>T03</b></td><td>Area Utama</td><td class="num">4</td><td class="num">4</td><td><span class="badge gray">Available</span></td><td><span class="btn sm">Edit</span></td></tr>
+                      <tr><td><b>T08</b></td><td>Area Utama</td><td class="num">4</td><td class="num">4</td><td><span class="badge warn">Reserved</span></td><td><span class="btn sm">Edit</span></td></tr>
+                      <tr><td><b>T13</b></td><td>VIP</td><td class="num">8</td><td class="num">8</td><td><span class="badge gray">Inactive</span></td><td><span class="btn sm">Edit</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-FNB-01/02/03 Floor &amp; Table Management (FRD-13 · FR-FNB-01/02) · Perilaku: buat area → tempatkan meja → set kapasitas/kursi → simpan (FRD-13 Detail Layar).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: STOK & OPNAME (Manager · SC-INV-02/10..12) ============ -->
+            <section class="page" id="page-stock">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Stok &amp; Opname</h1>
+                    <p>Posisi stok per lokasi &amp; stock opname; variance wajib approval sebelum diposting <span class="mono-tag">SC-INV-02 · SC-INV-10 · SC-INV-11 · SC-INV-12</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip">Outlet Senayan ▾</span>
+                    <span class="btn primary sm" id="btn-opname">Buat Opname</span>
+                  </div>
+                </div>
+
+                <div class="banner warn">
+                  <span class="ic">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  </span>
+                  <div><b>Peringatan stok</b> — SC-INV-13. Boba Milk &amp; Croissant mendekati batas minimum (BR-INV-17).</div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Posisi Stok</div><div class="s">SC-INV-02 · on-hand / available / reserved / in-transit / damaged / committed (FR-INV-01)</div></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Produk</th><th class="num">On-hand</th><th class="num">Available</th><th class="num">Reserved</th><th class="num">In-transit</th><th class="num">Damaged</th><th class="num">Committed</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Nasi Goreng Spesial</b></td><td class="num">48</td><td class="num">44</td><td class="num">4</td><td class="num">0</td><td class="num">0</td><td class="num">4</td></tr>
+                      <tr><td><b>Boba Milk</b></td><td class="num">6</td><td class="num">4</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">2</td><td style="color:var(--warn);font-weight:600;font-size:11px">menipis</td></tr>
+                      <tr><td><b>Croissant</b></td><td class="num">3</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td style="color:var(--err);font-weight:600;font-size:11px">habis</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Stock Opname</div><div class="s">SC-INV-10/11/12 · variance = counted − system; wajib approval sebelum posting (BR-INV-12)</div></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Ref Opname</th><th>Tipe</th><th>Lokasi</th><th>Status</th><th class="num">Variance</th><th>Aksi</th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <td>OPN-0812-02</td><td>Cycle</td><td>Outlet Senayan</td><td><span class="badge warn">Perlu Approval</span></td>
+                        <td class="num" style="color:var(--err);font-weight:600">−4 pcs</td>
+                        <td>
+                          <span class="btn sm" data-opname="approve">Setujui</span>
+                          <span class="btn sm" data-opname="recount">Recount</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>OPN-0812-01</td><td>Full</td><td>Outlet Senayan</td><td><span class="badge ok">Posted</span></td>
+                        <td class="num">0 pcs</td>
+                        <td><span class="btn sm disabled">Selesai</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div class="pbd" style="padding-top:0">
+                    <p class="pay-msg" style="margin-top:0">Selisih stok sistem vs aktual ≤ 1,5% per periode opname (KPI-04). Blind count menyembunyikan system qty (FR-INV-10, Should).</p>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-INV-02 Stock Position · SC-INV-10/11/12 Stock Opname &amp; Variance (FRD-09 · FR-INV-01/08/09/10 · BR-INV-10/12) · "Selisih stok memerlukan persetujuan sebelum diposting." · Movement tidak dapat dihapus (BRU-06).</p>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAYMENT MODAL (SC-PAY-01 FAMILIAR: SC-PAY-01..07) ============ -->
+  <div class="overlay" id="pay-overlay">
+    <div class="paymodal">
+      <div class="phd">
+        <div>
+          <div class="t">Pembayaran · T-042</div>
+          <div class="s">Dine-in · Meja 12 · Kasir Dina Pratiwi · konteks read-only (FR-POS-01) <span class="mono-tag">SC-PAY-01</span></div>
+        </div>
+        <div class="right">
+          <span class="chip on">Dine-in</span>
+          <span class="badge gray" id="badge-meth">Pilih metode</span>
+        </div>
+      </div>
+      <div class="pbd">
+        <div class="pay-bill">
+          <div class="bd">
+            <div class="kv"><span>Subtotal</span><span>Rp100.000</span></div>
+            <div class="kv"><span>Service Charge 5%</span><span>Rp5.000</span></div>
+            <div class="kv"><span>PPN 11%</span><span>Rp11.550</span></div>
+          </div>
+          <div class="tot">Rp116.550</div>
+        </div>
+        <div class="pay-grid" id="pay-grid">
+          <button class="pmeth" data-meth="tunai"><span class="pi">💵</span><b>Tunai</b><small>FR-PAY-02</small></button>
+          <button class="pmeth" data-meth="qris"><span class="pi">📱</span><b>QRIS</b><small>FR-PAY-03</small></button>
+          <button class="pmeth" data-meth="kartu"><span class="pi">💳</span><b>Kartu Debit/Kredit</b><small>FR-PAY-04</small></button>
+          <button class="pmeth" data-meth="ewallet"><span class="pi">📲</span><b>E-wallet</b><small>FR-PAY-05</small></button>
+          <button class="pmeth" data-meth="transfer"><span class="pi">🏦</span><b>Bank Transfer</b><small>FR-PAY-05</small></button>
+          <button class="pmeth" data-meth="voucher"><span class="pi">🎫</span><b>Voucher</b><small>FR-PAY-06</small></button>
+          <button class="pmeth" data-meth="gift"><span class="pi">🎁</span><b>Gift Card</b><small>FR-PAY-06</small></button>
+        </div>
+        <div class="pay-sub" id="pay-sub" style="display:none"></div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" id="btn-batal">Batal</span>
+        <span class="btn sm" id="btn-back" style="display:none">Kembali</span>
+        <span class="sp"></span>
+        <span class="btn primary" id="btn-finalize">Bayar &amp; Finalisasi</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RESUME ORDER (SC-POS-07) ============ -->
+  <div class="overlay" id="resume-overlay">
+    <div class="paymodal" style="width:min(480px,100%)">
+      <div class="phd">
+        <div><div class="t">Resume Order</div><div class="s">Lanjutkan pesanan yang ditahan <span class="mono-tag">SC-POS-07</span></div></div>
+      </div>
+      <div class="pbd">
+        <div class="pay-bill">
+          <div class="bd">
+            <div class="kv"><span>Order</span><span id="resume-id">T-040</span></div>
+            <div class="kv"><span>Tipe</span><span>Dine-in · Meja 8</span></div>
+            <div class="kv"><span>Item</span><span>3 item</span></div>
+          </div>
+          <div class="tot">Rp72.000</div>
+        </div>
+        <div class="pay-msg">Pesanan akan dimuat kembali ke layar POS untuk dilanjutkan.</div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" data-close="resume-overlay">Batal</span>
+        <span class="sp"></span>
+        <span class="btn primary" id="btn-resume-ok">Lanjutkan Pesanan</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAYMENT STATUS / RESULT (SC-PAY-08) ============ -->
+  <div class="overlay" id="paystatus-overlay">
+    <div class="paymodal" style="width:min(440px,100%)">
+      <div class="pbd" style="text-align:center;padding:40px 32px">
+        <span class="spin"></span>
+        <div style="font-size:16px;font-weight:600;margin-top:18px" id="paystatus-title">Memproses pembayaran…</div>
+        <div class="pay-msg" id="paystatus-sub" style="margin-top:6px">Verifikasi pembayaran dengan penyedia (SC-PAY-08).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TRANSACTION SUCCESS (SC-POS-12) ============ -->
+  <div class="overlay" id="success-overlay">
+    <div class="paymodal" style="width:min(480px,100%)">
+      <div class="pbd" style="text-align:center;padding:36px 32px 26px">
+        <span class="ok-check">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+        <div style="font-size:18px;font-weight:600;margin-top:16px">Pembayaran berhasil</div>
+        <div class="pay-msg" style="margin-top:4px">TRX-2026-0812-00043 · tunai · kasir Dina Pratiwi</div>
+        <div class="pay-bill" style="margin-top:18px;text-align:left">
+          <div class="bd">
+            <div class="kv"><span>Order</span><span>T-042</span></div>
+            <div class="kv"><span>Metode</span><span>Tunai</span></div>
+            <div class="kv"><span>Dibayar</span><span>Rp116.550</span></div>
+          </div>
+          <div class="tot">Rp116.550</div>
+        </div>
+        <div class="pay-msg"><span class="mono-tag">SC-POS-12</span> Transaksi final · struk dapat dicetak atau dikirim digital.</div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" id="btn-receipt">Cetak Struk</span>
+        <span class="sp"></span>
+        <span class="btn primary" id="btn-new-order">Pesanan Baru</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RECEIPT PREVIEW / PRINT / DIGITAL (SC-POS-13) ============ -->
+  <div class="overlay" id="receipt-overlay">
+    <div class="paymodal" style="width:min(420px,100%)">
+      <div class="phd">
+        <div><div class="t">Struk Pembayaran</div><div class="s">Preview struk · cetak &amp; digital <span class="mono-tag">SC-POS-13</span></div></div>
+        <div class="right"><span class="badge gray">TRX-2026-0812-00043</span></div>
+      </div>
+      <div class="pbd">
+        <div class="receipt">
+          <div class="rh">
+            <b>UniPOS · Outlet Senayan</b>
+            <small>Jl. Sudirman No.12, Jakarta · Unit 01 · REG-02<br>12-08-2026 14:18 · Kasir Dina Pratiwi</small>
+          </div>
+          <div class="row"><span>Nasi Goreng Spesial ×2</span><b>Rp60.000</b></div>
+          <div class="row"><span>Ayam Bakar Madu ×1</span><b>Rp30.000</b></div>
+          <div class="row"><span>Es Teh Manis ×2</span><b>Rp10.000</b></div>
+          <div class="row muted"><span>Subtotal</span><span>Rp100.000</span></div>
+          <div class="row muted"><span>Service Charge 5%</span><span>Rp5.000</span></div>
+          <div class="row muted"><span>PPN 11%</span><span>Rp11.550</span></div>
+          <div class="row muted"><span>Tunai</span><span>Rp120.000</span></div>
+          <div class="row muted"><span>Kembalian</span><span>Rp3.450</span></div>
+          <div class="tot"><span>Total</span><span>Rp116.550</span></div>
+        </div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" data-close="receipt-overlay">Tutup</span>
+        <span class="btn sm" id="btn-receipt-digital">Digital (WA/Email)</span>
+        <span class="sp"></span>
+        <span class="btn primary" id="btn-receipt-print">Cetak</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ REFUND (SC-POS-14 · SC-PAY-09 · SC-AUD-07) ============ -->
+  <div class="overlay" id="refund-overlay">
+    <div class="paymodal">
+      <div class="phd">
+        <div><div class="t">Refund · TRX-2026-0812-00042</div><div class="s">Pengembalian dana ke pelanggan <span class="mono-tag">SC-POS-14 · SC-PAY-09</span></div></div>
+        <div class="right"><span class="badge err">High-Risk</span></div>
+      </div>
+      <div class="pbd">
+        <div class="pay-bill">
+          <div class="bd">
+            <div class="kv"><span>Transaksi</span><span>TRX-2026-0812-00042</span></div>
+            <div class="kv"><span>Dibayar</span><span>Tunai</span></div>
+            <div class="kv"><span>Item</span><span>2 dikembalikan</span></div>
+          </div>
+          <div class="tot">Rp40.000</div>
+        </div>
+        <div class="pay-sub">
+          <div class="ps-t">Item yang dikembalikan</div>
+          <div class="line-item">
+            <div class="nm"><b>Nasi Goreng Spesial</b><small>Rp30.000 × 2</small></div>
+            <span class="rqty"><input class="amt" value="1"></span>
+            <div class="pr">Rp30.000</div>
+          </div>
+          <div class="line-item">
+            <div class="nm"><b>Es Teh Manis</b><small>Rp5.000 × 2</small></div>
+            <span class="rqty"><input class="amt" value="2"></span>
+            <div class="pr">Rp10.000</div>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <label class="flabel">Metode Refund</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="chip on">Tunai</span>
+            <span class="chip">QRIS</span>
+            <span class="chip">Kartu</span>
+            <span class="chip">E-wallet</span>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <label class="flabel">Alasan Refund (wajib)</label>
+          <textarea class="reason" placeholder="Pelanggan meminta pengembalian…"></textarea>
+        </div>
+        <div class="pay-msg err" style="margin-top:12px">Aksi sensitif — refund diteruskan ke persetujuan Outlet Manager (SC-POS-16 · SC-AUD-07 · BR-OPS-02).</div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" data-close="refund-overlay">Batal</span>
+        <span class="sp"></span>
+        <span class="btn primary" id="btn-refund-submit">Kirim Refund</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ VOID (SC-POS-15 · SC-AUD-07) ============ -->
+  <div class="overlay" id="void-overlay">
+    <div class="paymodal" style="width:min(520px,100%)">
+      <div class="phd">
+        <div><div class="t">Void Transaksi</div><div class="s">Batalkan transaksi yang sudah selesai <span class="mono-tag">SC-POS-15</span></div></div>
+        <div class="right"><span class="badge warn">Sensitive</span></div>
+      </div>
+      <div class="pbd">
+        <div class="pay-bill">
+          <div class="bd">
+            <div class="kv"><span>Transaksi</span><span>TRX-2026-0812-00041</span></div>
+            <div class="kv"><span>Total</span><span>Rp45.000</span></div>
+            <div class="kv"><span>Status</span><span>Paid</span></div>
+          </div>
+          <div class="tot">Rp45.000</div>
+        </div>
+        <div style="margin-top:16px">
+          <label class="flabel">Alasan Void (wajib)</label>
+          <textarea class="reason" placeholder="Kesalahan input kasir…"></textarea>
+        </div>
+        <div class="pay-msg err" style="margin-top:12px">Void membatalkan transaksi &amp; dicatat pada audit trail (SC-AUD-05 · BRU-08).</div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" data-close="void-overlay">Batal</span>
+        <span class="sp"></span>
+        <span class="btn danger" id="btn-void-submit">Void Transaksi</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SENSITIVE ACTION / APPROVAL (SC-POS-16 · SC-AUD-01..03) ============ -->
+  <div class="overlay" id="sensitive-overlay">
+    <div class="paymodal" style="width:min(540px,100%)">
+      <div class="phd">
+        <div><div class="t">Aksi Sensitif — Perlu Persetujuan</div><div class="s">Refund · Void · Discount Override · Cash Payout <span class="mono-tag">SC-POS-16</span></div></div>
+        <div class="right"><span class="badge err">High-Risk</span></div>
+      </div>
+      <div class="pbd">
+        <div style="display:flex;gap:10px;align-items:flex-start;background:var(--err-bg);border:1px solid var(--err);border-radius:14px;padding:12px 14px;font-size:12.5px;color:var(--err)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <div><b>Discount Override Rp12.000</b><br>Outlet Senayan · T-118 · aksi sensitif memerlukan alasan &amp; persetujuan Outlet Manager (BR-OPS-02).</div>
+        </div>
+        <div class="pay-sub" style="margin-top:16px">
+          <div class="ps-t">Detail Aksi</div>
+          <div class="kv"><span>Jenis</span><b>Discount Override</b></div>
+          <div class="kv"><span>Nilai</span><b>Rp12.000</b></div>
+          <div class="kv"><span>Pelaku</span><b>Dina Pratiwi · Kasir</b></div>
+        </div>
+        <div style="margin-top:16px">
+          <label class="flabel">Alasan (wajib)</label>
+          <textarea class="reason" placeholder="Contoh: kompensasi pesanan terlambat…"></textarea>
+        </div>
+        <div class="pay-msg">Setelah dikirim, permintaan masuk ke Approval Inbox Manager (SC-AUD-01) — self-approval ditolak (SC-AUD-08).</div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" data-close="sensitive-overlay">Batal</span>
+        <span class="sp"></span>
+        <span class="btn primary" id="btn-sensitive-submit">Kirim Permintaan Persetujuan</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ APPROVAL DETAIL (SC-AUD-02 · SC-AUD-03) ============ -->
+  <div class="overlay" id="approval-overlay">
+    <div class="paymodal" style="width:min(540px,100%)">
+      <div class="phd">
+        <div><div class="t">Detail Persetujuan <span id="appr-ref">APR-231</span></div><div class="s">Approval Detail &amp; Context <span class="mono-tag">SC-AUD-02</span></div></div>
+        <div class="right"><span class="badge err">High-Risk</span></div>
+      </div>
+      <div class="pbd">
+        <div class="pay-sub">
+          <div class="ps-t">Konteks Aktivitas (FR-AUD-02)</div>
+          <div class="kv"><span>Activity Type</span><b id="appr-type">Refund</b></div>
+          <div class="kv"><span>Source Reference</span><b id="appr-src">TRX-2026-0812-00042</b></div>
+          <div class="kv"><span>Actor</span><b id="appr-actor">Dina Pratiwi</b></div>
+          <div class="kv"><span>Organization Scope</span><b>Outlet Senayan</b></div>
+          <div class="kv"><span>Value</span><b id="appr-value">Rp40.000</b></div>
+          <div class="kv"><span>Reason</span><b id="appr-reason">Pelanggan meminta pengembalian</b></div>
+          <div class="kv"><span>Status</span><b>Pending Approval</b></div>
+        </div>
+        <div class="pay-msg">Approve/reject direkam: approver, decision, timestamp (FR-AUD-03/04). Self-approval ditolak (SC-AUD-08 · BRU-17).</div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" data-close="approval-overlay">Tutup</span>
+        <span class="sp"></span>
+        <span class="btn sm danger" id="btn-appr-reject">Tolak</span>
+        <span class="btn primary" id="btn-appr-approve">Setujui</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ KDS TICKET DETAIL (SC-FNB-09) ============ -->
+  <div class="overlay" id="ticket-overlay">
+    <div class="paymodal" style="width:min(480px,100%)">
+      <div class="phd">
+        <div><div class="t">Detail Tiket <span id="ticket-ref">#K-118</span></div><div class="s">KDS Ticket Detail <span class="mono-tag">SC-FNB-09</span></div></div>
+        <div class="right"><span class="badge gray" id="ticket-state-badge">New</span></div>
+      </div>
+      <div class="pbd">
+        <div class="receipt">
+          <div class="rh">
+            <b>Outlet Senayan · Unit 01</b>
+            <small>Order <span id="ticket-order">T-042</span> · Dine-in · Meja 12<br>Kirim 14:01 · Tiket <span id="ticket-ref2">#K-118</span></small>
+          </div>
+          <div class="row"><span>Nasi Goreng Spesial ×2</span><b>Rp60.000</b></div>
+          <div class="row"><span>Es Teh Manis ×2</span><b>Rp10.000</b></div>
+        </div>
+        <div class="stepper" style="margin-top:18px">
+          <span class="step done">New ✓</span><span class="sep">→</span>
+          <span class="step on" id="ts-queued">Queued</span><span class="sep">→</span>
+          <span class="step" id="ts-preparing">Preparing</span><span class="sep">→</span>
+          <span class="step" id="ts-ready">Ready</span><span class="sep">→</span>
+          <span class="step" id="ts-completed">Completed</span>
+        </div>
+        <p class="pay-msg">Lifecycle: New → Queued → Preparing → Ready → Completed (BR-FNB-07).</p>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" data-close="ticket-overlay">Tutup</span>
+        <span class="sp"></span>
+        <span class="btn primary" id="btn-ticket-act">Mulai Siapkan</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"><i>✓</i><span id="toast-txt">Pembayaran berhasil.</span></div>
+
+<script>
+(function(){
+  /* ===== ROLES & PERSONA ===== */
+  var ROLES = {
+    kasir:   { ini:'DP', name:'Dina Pratiwi',  role:'Kasir · Outlet Senayan',        ctx:'Kasir',        hr:false, landing:'pos' },
+    waiter:  { ini:'RA', name:'Rizky Ananda',  role:'Waiter · Outlet Senayan',        ctx:'Waiter',       hr:false, landing:'tables' },
+    kitchen: { ini:'JS', name:'Joko Susilo',   role:'Kitchen Staff · Outlet Senayan', ctx:'Kitchen Staff',hr:false, landing:'kds' },
+    manager: { ini:'SD', name:'Sari Dewi',     role:'Outlet Manager · Outlet Senayan',ctx:'Outlet Manager',hr:true, landing:'dashboard' }
+  };
+  var currentRole = 'kasir';
+  var shiftOpened = false;
+
+  /* ===== TOAST & HELPERS ===== */
+  var toast = document.getElementById('toast');
+  var toastTxt = document.getElementById('toast-txt');
+  function showToast(msg){
+    toastTxt.textContent = msg;
+    toast.classList.add('on');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ toast.classList.remove('on'); }, 2600);
+  }
+  function fmt(n){ return 'Rp' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function openOv(id){ document.getElementById(id).classList.add('on'); }
+  function closeOv(id){ document.getElementById(id).classList.remove('on'); }
+
+  /* ===== VIEW SWITCHING ===== */
+  var views = document.querySelectorAll('.view');
+  function go(viewId){
+    views.forEach(function(v){ v.classList.toggle('on', v.id === viewId); });
+    window.scrollTo(0,0);
+  }
+
+  /* ===== PERSONA ===== */
+  function applyPersona(role){
+    var p = ROLES[role];
+    document.querySelectorAll('[data-p-avatar]').forEach(function(el){ el.textContent = p.ini; });
+    document.querySelectorAll('[data-p-name]').forEach(function(el){ el.textContent = p.name; });
+    document.querySelectorAll('[data-p-role]').forEach(function(el){ el.textContent = p.role; });
+    document.querySelectorAll('[data-p-ctx-role]').forEach(function(el){ el.textContent = p.ctx; });
+    document.querySelectorAll('[data-p-badge]').forEach(function(el){
+      el.style.display = p.hr ? 'inline-flex' : 'none';
+    });
+  }
+
+  /* ===== LOGIN (SC-AUTH-01) ===== */
+  var segs = document.querySelectorAll('.scenario .seg');
+  var selectedRole = 'kasir';
+  var errboxLogin = document.getElementById('errbox-login');
+  var loginInputs = document.querySelectorAll('#login-form .field input');
+  segs.forEach(function(s){
+    s.addEventListener('click', function(){
+      selectedRole = s.getAttribute('data-sc');
+      segs.forEach(function(x){ x.classList.toggle('on', x === s); });
+      var p = ROLES[selectedRole];
+      document.querySelectorAll('#view-login [data-p-avatar]').forEach(function(el){ el.textContent = p.ini; });
+      document.querySelectorAll('#view-login [data-p-name]').forEach(function(el){ el.textContent = p.name; });
+      document.querySelectorAll('#view-login [data-p-role]').forEach(function(el){ el.textContent = p.role; });
+      document.querySelectorAll('#view-login [data-p-badge]').forEach(function(el){
+        el.style.display = p.hr ? 'inline-flex' : 'none';
+      });
+      errboxLogin.classList.remove('on');
+      loginInputs.forEach(function(i){ i.classList.remove('err'); });
+    });
+  });
+  document.getElementById('login-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    errboxLogin.classList.remove('on');
+    loginInputs.forEach(function(i){ i.classList.remove('err'); });
+    if (ROLES[selectedRole].hr){
+      resetPin();
+      pinOverlay.classList.add('on');
+      pinBoxes[0].focus();
+    } else {
+      proceedLogin();
+    }
+  });
+
+  function proceedLogin(){
+    currentRole = selectedRole;
+    applyPersona(currentRole);
+    if (currentRole === 'kasir'){
+      resetShift();
+      go('view-shift');
+    } else {
+      enterApp();
+    }
+  }
+
+  /* ===== PIN (SC-AUTH-02) ===== */
+  var pinOverlay = document.getElementById('pin-overlay');
+  var pinBoxes = document.querySelectorAll('#pin-form .pinrow input');
+  var btnVerify = document.getElementById('btn-verify');
+  var errboxPin = document.getElementById('errbox-pin');
+  var pinForm = document.getElementById('pin-form');
+  var cancelBtn = document.getElementById('btn-cancel');
+  var PIN_OK = '1234';
+  function pinValue(){ var v=''; pinBoxes.forEach(function(b){ v+=b.value; }); return v; }
+  function pinFilled(){ return pinValue().length === pinBoxes.length; }
+  function updateVerifyBtn(){ btnVerify.disabled = !pinFilled(); }
+  function clearPinErr(){ errboxPin.classList.remove('on'); pinBoxes.forEach(function(b){ b.classList.remove('err'); }); }
+  function focusNext(cur){ for(var i=0;i<pinBoxes.length;i++){ if(pinBoxes[i]===cur && i<pinBoxes.length-1){ pinBoxes[i+1].focus(); return; } } }
+  function idxOf(b){ return Array.prototype.indexOf.call(pinBoxes, b); }
+  function setVerifyLoading(on){ btnVerify.disabled = on || !pinFilled(); btnVerify.textContent = on ? 'Memverifikasi…' : 'Verifikasi'; }
+  function resetPin(){ clearPinErr(); pinBoxes.forEach(function(b){ b.value=''; }); setVerifyLoading(false); }
+  function doVerify(){
+    clearPinErr();
+    if(!pinFilled()){ return; }
+    setVerifyLoading(true);
+    setTimeout(function(){
+      setVerifyLoading(false);
+      if(pinValue() === PIN_OK){
+        pinOverlay.classList.remove('on');
+        proceedLogin();
+      } else {
+        errboxPin.classList.add('on');
+        pinBoxes.forEach(function(b){ b.classList.add('err'); });
+        setTimeout(function(){ pinBoxes.forEach(function(b){ b.value=''; b.classList.remove('err'); }); pinBoxes[0].focus(); updateVerifyBtn(); }, 1000);
+      }
+    }, 700);
+  }
+  pinBoxes.forEach(function(b){
+    b.addEventListener('input', function(){
+      clearPinErr();
+      var digits = b.value.replace(/[^0-9]/g,'');
+      b.value = digits.charAt(0) || '';
+      if(digits.length > 1){
+        var start = idxOf(b);
+        for(var i=0;i<digits.length && start+i<pinBoxes.length;i++){ pinBoxes[start+i].value = digits.charAt(i); }
+        var last = Math.min(start+digits.length, pinBoxes.length)-1;
+        pinBoxes[last].focus();
+      } else if(digits.length === 1){ focusNext(b); }
+      updateVerifyBtn();
+    });
+    b.addEventListener('keydown', function(e){
+      if(e.key === 'Backspace' && b.value === ''){
+        var i = idxOf(b);
+        if(i>0){ pinBoxes[i-1].focus(); pinBoxes[i-1].value=''; pinBoxes[i-1].classList.remove('err'); updateVerifyBtn(); }
+      }
+    });
+    b.addEventListener('focus', function(){ b.select(); });
+  });
+  pinForm.addEventListener('submit', function(e){ e.preventDefault(); doVerify(); });
+  cancelBtn.addEventListener('click', function(){ pinOverlay.classList.remove('on'); });
+  pinOverlay.addEventListener('click', function(e){ if(e.target === pinOverlay){ pinOverlay.classList.remove('on'); } });
+
+  /* ===== OPEN SHIFT (SC-SHF-01/02) — kasir ===== */
+  var btnOpenShift = document.getElementById('btn-open-shift');
+  var btnShiftCancel = document.getElementById('btn-shift-cancel');
+  var btnToPos = document.getElementById('btn-to-pos');
+  var shiftOk = document.getElementById('shift-ok');
+  var shiftBadge = document.getElementById('shift-badge');
+  function resetShift(){
+    btnOpenShift.style.display = '';
+    btnToPos.style.display = 'none';
+    btnOpenShift.disabled = false;
+    btnOpenShift.textContent = 'Buka Shift';
+    shiftOk.classList.remove('on');
+    shiftBadge.className = 'badge warn';
+    shiftBadge.innerHTML = '<span class="b-dot" style="background:var(--warn)"></span> Belum ada shift aktif';
+    document.getElementById('opening-cash').value = '';
+    shiftOpened = false;
+  }
+  btnOpenShift.addEventListener('click', function(){
+    btnOpenShift.disabled = true;
+    btnOpenShift.textContent = 'Membuka shift…';
+    setTimeout(function(){
+      btnOpenShift.style.display = 'none';
+      btnToPos.style.display = '';
+      btnToPos.disabled = false;
+      shiftOk.classList.add('on');
+      shiftBadge.className = 'badge ok';
+      shiftBadge.innerHTML = '<span class="b-dot" style="background:var(--ok)"></span> Shift aktif · REG-02';
+      shiftOpened = true;
+      showToast('Shift berhasil dibuka.');
+    }, 800);
+  });
+  btnToPos.addEventListener('click', function(){ enterApp(); });
+  btnShiftCancel.addEventListener('click', function(){ resetShift(); go('view-login'); });
+
+  /* ===== ENTER APP SHELL (role-aware) ===== */
+  var posApp = document.getElementById('pos-app');
+  var sidebar = document.getElementById('sidebar');
+  var topSearch = document.getElementById('top-search');
+  var searchInput = document.getElementById('search-input');
+  function enterApp(){
+    var p = ROLES[currentRole];
+    applyRoleMenu();
+    posApp.classList.toggle('no-side', currentRole !== 'kasir');
+    sidebar.style.display = currentRole === 'kasir' ? '' : 'none';
+    topSearch.style.display = (currentRole === 'kasir' || currentRole === 'waiter') ? '' : 'none';
+    searchInput.placeholder = currentRole === 'waiter' ? 'Cari meja / tamu…' : 'Cari menu, produk, transaksi…';
+    go('view-app');
+    showPage(p.landing);
+  }
+
+  /* ===== HAMBURGER MENU ===== */
+  var burger = document.getElementById('btn-hamburger');
+  var hmenu = document.getElementById('hmenu');
+  var hback = document.getElementById('hbackdrop');
+  function toggleMenu(open){
+    var show = (open === undefined) ? !hmenu.classList.contains('on') : open;
+    hmenu.classList.toggle('on', show);
+    hback.classList.toggle('on', show);
+  }
+  burger.addEventListener('click', function(){ toggleMenu(); });
+  hback.addEventListener('click', function(){ toggleMenu(false); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') toggleMenu(false); });
+
+  /* ===== ROLE MENU FILTER (routing-halaman.md §2) ===== */
+  function applyRoleMenu(){
+    document.querySelectorAll('.hmenu a.pg').forEach(function(a){
+      var roles = (a.getAttribute('data-role')||'').split(' ');
+      a.style.display = roles.indexOf(currentRole) >= 0 ? '' : 'none';
+    });
+    document.querySelectorAll('.hmenu .grp').forEach(function(g){
+      var any = false;
+      var el = g.nextElementSibling;
+      while(el && !el.classList.contains('grp')){
+        if(el.classList.contains('pg') && el.style.display !== 'none'){ any = true; break; }
+        el = el.nextElementSibling;
+      }
+      g.style.display = any ? '' : 'none';
+    });
+  }
+
+  /* ===== PAGE SWITCHING ===== */
+  var pgLinks = document.querySelectorAll('a.pg[data-page]');
+  var allPg = document.querySelectorAll('a.pg');
+  var pages = document.querySelectorAll('.page');
+  function showPage(id){
+    pages.forEach(function(p){ p.classList.toggle('on', p.id === 'page-' + id); });
+    allPg.forEach(function(a){ a.classList.toggle('on', a.getAttribute('data-page') === id); });
+    var content = document.querySelector('.content');
+    if (content) content.scrollTop = 0;
+    toggleMenu(false);
+  }
+  pgLinks.forEach(function(a){
+    a.addEventListener('click', function(){ showPage(a.getAttribute('data-page')); });
+  });
+  document.querySelectorAll('[data-close]').forEach(function(b){
+    b.addEventListener('click', function(){ closeOv(b.getAttribute('data-close')); });
+  });
+  document.querySelectorAll('[data-goto]').forEach(function(b){
+    b.addEventListener('click', function(){ showPage(b.getAttribute('data-goto')); });
+  });
+
+  /* ===== LOGOUT ===== */
+  document.getElementById('btn-logout').addEventListener('click', function(){
+    toggleMenu(false);
+    go('view-login');
+  });
+
+  /* ===== KATEGORI PRODUK (FR-POS-04) — kasir ===== */
+  var cats = document.querySelectorAll('nav.menu a.cat');
+  var prods = document.querySelectorAll('.prod');
+  cats.forEach(function(c){
+    c.addEventListener('click', function(){
+      cats.forEach(function(x){ x.classList.remove('on'); });
+      c.classList.add('on');
+      var cat = c.getAttribute('data-cat');
+      prods.forEach(function(p){ p.style.display = (cat === 'all' || p.getAttribute('data-cat') === cat) ? '' : 'none'; });
+    });
+  });
+
+  /* ===== RESUME ORDER (SC-POS-07) ===== */
+  document.querySelectorAll('[data-resume]').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.getElementById('resume-id').textContent = b.getAttribute('data-resume');
+      openOv('resume-overlay');
+    });
+  });
+  document.getElementById('btn-resume-ok').addEventListener('click', function(){
+    closeOv('resume-overlay');
+    showPage('pos');
+    var badge = document.getElementById('badge-order');
+    badge.className = 'badge warn';
+    badge.textContent = 'Resumed';
+    showToast('Order ' + document.getElementById('resume-id').textContent + ' di-resume.');
+  });
+
+  /* ===== REFUND & VOID (SC-POS-14/15) ===== */
+  document.querySelectorAll('[data-act]').forEach(function(b){
+    b.addEventListener('click', function(){
+      if (b.getAttribute('data-act') === 'refund') openOv('refund-overlay');
+      else openOv('void-overlay');
+    });
+  });
+  document.getElementById('btn-refund-submit').addEventListener('click', function(){
+    closeOv('refund-overlay');
+    showToast('Refund diproses — menunggu persetujuan Manager (SC-AUD-01).');
+  });
+  document.getElementById('btn-void-submit').addEventListener('click', function(){
+    closeOv('void-overlay');
+    showToast('Transaksi berhasil di-void.');
+  });
+
+  /* ===== SENSITIVE ACTION / APPROVAL (SC-POS-16 · SC-AUD-01..03) ===== */
+  document.getElementById('btn-sensitive-submit').addEventListener('click', function(){
+    closeOv('sensitive-overlay');
+    showToast('Permintaan persetujuan dikirim ke Outlet Manager.');
+  });
+  var badgeSensitive = document.getElementById('badge-sensitive');
+  if (badgeSensitive) badgeSensitive.addEventListener('click', function(){ openOv('sensitive-overlay'); });
+
+  /* ===== PAYMENT MODAL (SC-PAY-01..07) ===== */
+  var TOTAL = 116550;
+  var overlay = document.getElementById('pay-overlay');
+  var grid = document.getElementById('pay-grid');
+  var sub = document.getElementById('pay-sub');
+  var badge = document.getElementById('badge-meth');
+  var btnFinal = document.getElementById('btn-finalize');
+  var btnBatal = document.getElementById('btn-batal');
+  var btnBack = document.getElementById('btn-back');
+  var selected = [];
+  function label(m){ return {tunai:'Tunai', qris:'QRIS', kartu:'Kartu', ewallet:'E-wallet', transfer:'Bank Transfer', voucher:'Voucher', gift:'Gift Card'}[m]; }
+  function renderSub(){
+    if (selected.length === 0){ sub.style.display = 'none'; badge.textContent = 'Pilih metode'; return; }
+    sub.style.display = 'block';
+    badge.textContent = selected.length + ' metode';
+    var html = '';
+    if (selected.length > 1){
+      var auto = Math.floor(TOTAL / selected.length);
+      html += '<div class="ps-t">Split Payment · total alokasi = Rp116.550</div>';
+      html += '<div id="split-rows">';
+      selected.forEach(function(m){
+        html += '<div class="split-row">'
+          + '<span class="sm">' + ({tunai:'💵',qris:'📱',kartu:'💳',ewallet:'📲',transfer:'🏦',voucher:'🎫',gift:'🎁'}[m]) + '</span>'
+          + '<span class="sx"><b>' + label(m) + '</b><span>Alokasi · ' + label(m) + '</span></span>'
+          + '<input type="text" class="amt" data-meth="' + m + '" value="' + auto.toLocaleString('id-ID') + '">'
+          + '</div>';
+      });
+      html += '</div>';
+      html += '<div class="split-remaining"><span>Remaining</span><b id="split-rem"></b></div>';
+      sub.innerHTML = html;
+      sub.querySelectorAll('.amt').forEach(function(r){ r.addEventListener('input', updateRemaining); });
+      updateRemaining();
+    } else if (selected[0] === 'tunai'){
+      html += '<div class="ps-t">Pembayaran Tunai · FR-PAY-02</div>';
+      html += '<div class="pn">'
+        + '<div class="money"><label class="flabel">Uang diterima</label><input type="text" id="cash-in" class="cashin" placeholder="0"></div>'
+        + '<div class="change">Kembalian<br><b id="cash-chg">Rp0</b></div>'
+        + '</div>'
+        + '<div class="pay-msg" id="cash-msg"></div>';
+      sub.innerHTML = html;
+      var ci = document.getElementById('cash-in');
+      ci.addEventListener('input', function(){
+        var val = parseInt(ci.value.replace(/[^\d]/g,'') || '0', 10);
+        var chg = document.getElementById('cash-chg');
+        var msg = document.getElementById('cash-msg');
+        if (val >= TOTAL){
+          chg.textContent = fmt(val - TOTAL);
+          chg.classList.remove('err'); chg.classList.add('ok');
+          msg.textContent = 'Nominal cukup. Pembayaran siap difinalisasi.';
+          msg.classList.remove('err');
+        } else {
+          chg.textContent = fmt(Math.max(0, val - TOTAL));
+          chg.classList.add('err'); chg.classList.remove('ok');
+          msg.textContent = 'Nominal pembayaran belum mencukupi.';
+          msg.classList.add('err');
+        }
+      });
+    } else if (selected[0] === 'qris'){
+      html += '<div class="ps-t">Pembayaran QRIS · FR-PAY-03</div>'
+        + '<div class="pay-msg" style="margin-top:0">Menunggu konfirmasi pembayaran QRIS… (provider berizin, settlement reference SC-PAY-11).</div>';
+      sub.innerHTML = html;
+    } else if (selected[0] === 'kartu'){
+      html += '<div class="ps-t">Pembayaran Kartu · FR-PAY-04</div>'
+        + '<div class="pay-msg" style="margin-top:0">Memproses pembayaran melalui terminal. Data kartu mentah tidak disimpan (NBR-06).</div>';
+      sub.innerHTML = html;
+    } else {
+      html += '<div class="ps-t">Pembayaran ' + label(selected[0]) + ' · FR-PAY-05/06</div>'
+        + '<div class="pay-msg" style="margin-top:0">Metode aktif sesuai konfigurasi · status dapat ditelusuri (FR-PAY-08).</div>';
+      sub.innerHTML = html;
+    }
+  }
+  function canFinalize(){
+    if (selected.length === 0) return false;
+    if (selected.length > 1){ return parseInt(sub.querySelector('#split-rem-b').getAttribute('data-ok'), 10) === 1; }
+    if (selected[0] === 'tunai'){
+      var val = parseInt((document.getElementById('cash-in').value || '0').replace(/[^\d]/g,'') || '0', 10);
+      var msg = document.getElementById('cash-msg');
+      return val >= TOTAL && (!msg || !msg.classList.contains('err'));
+    }
+    return true;
+  }
+  function updateRemaining(){
+    var sum = 0;
+    sub.querySelectorAll('.amt').forEach(function(r){ sum += parseInt((r.value || '0').replace(/[^\d]/g,'') || '0', 10); });
+    var rem = sub.querySelector('#split-rem');
+    if (!rem) return;
+    var b = document.createElement('b');
+    b.id = 'split-rem-b';
+    b.textContent = fmt(Math.max(0, TOTAL - sum));
+    b.classList.toggle('ok', sum === TOTAL);
+    b.classList.toggle('err', sum !== TOTAL);
+    b.setAttribute('data-ok', sum === TOTAL ? '1' : '0');
+    rem.textContent = '';
+    rem.appendChild(b);
+  }
+  document.getElementById('btn-bayar').addEventListener('click', function(){
+    overlay.classList.add('on');
+    selected = [];
+    grid.querySelectorAll('.pmeth.on').forEach(function(p){ p.classList.remove('on'); });
+    sub.style.display = 'none';
+    badge.textContent = 'Pilih metode';
+    btnBack.style.display = 'none';
+    btnFinal.textContent = 'Bayar & Finalisasi';
+  });
+  btnBatal.addEventListener('click', function(){ overlay.classList.remove('on'); showToast('Pembayaran dibatalkan.'); });
+  btnBack.addEventListener('click', function(){
+    selected = [];
+    grid.querySelectorAll('.pmeth.on').forEach(function(p){ p.classList.remove('on'); });
+    renderSub();
+    btnBack.style.display = 'none';
+    btnFinal.textContent = 'Bayar & Finalisasi';
+  });
+  btnFinal.addEventListener('click', function(){
+    if (!canFinalize()){ showToast('Pembayaran belum memenuhi total tagihan.'); return; }
+    overlay.classList.remove('on');
+    openOv('paystatus-overlay');
+    setTimeout(function(){
+      closeOv('paystatus-overlay');
+      openOv('success-overlay');
+      var badgeOrder = document.getElementById('badge-order');
+      badgeOrder.className = 'badge ok';
+      badgeOrder.textContent = 'Paid · Final';
+      var btn = document.getElementById('btn-bayar');
+      btn.textContent = 'Bayar Berhasil';
+      btn.style.opacity = '.55';
+      btn.style.cursor = 'default';
+    }, 1800);
+  });
+  grid.querySelectorAll('.pmeth').forEach(function(p){
+    p.addEventListener('click', function(){
+      var m = p.getAttribute('data-meth');
+      var i = selected.indexOf(m);
+      if (i >= 0) selected.splice(i, 1); else selected.push(m);
+      p.classList.toggle('on');
+      btnBack.style.display = (selected.length > 0) ? 'inline-flex' : 'none';
+      renderSub();
+    });
+  });
+
+  /* ===== SUCCESS & RECEIPT (SC-POS-12/13) ===== */
+  document.getElementById('btn-receipt').addEventListener('click', function(){ closeOv('success-overlay'); openOv('receipt-overlay'); });
+  document.getElementById('btn-new-order').addEventListener('click', function(){ closeOv('success-overlay'); showPage('pos'); });
+  document.getElementById('btn-receipt-print').addEventListener('click', function(){ closeOv('receipt-overlay'); showToast('Struk dikirim ke printer.'); });
+  document.getElementById('btn-receipt-digital').addEventListener('click', function(){ closeOv('receipt-overlay'); showToast('Struk digital dikirim.'); });
+
+  /* ===== SHIFT & KAS PAGE (SC-SHF-03/05/06/09) ===== */
+  var cmType = 'in';
+  document.querySelectorAll('[data-cm]').forEach(function(c){
+    c.addEventListener('click', function(){
+      cmType = c.getAttribute('data-cm');
+      document.querySelectorAll('[data-cm]').forEach(function(x){ x.classList.toggle('on', x === c); });
+      document.getElementById('cm-reason-wrap').style.display = cmType === 'out' ? 'block' : 'none';
+    });
+  });
+  document.getElementById('btn-cm-submit').addEventListener('click', function(){
+    var amt = parseInt((document.getElementById('cm-amount').value || '0').replace(/[^\d]/g,'') || '0', 10);
+    var reason = document.getElementById('cm-reason').value.trim();
+    if (amt <= 0){ showToast('Nominal harus lebih dari 0.'); return; }
+    if (cmType === 'out' && !reason){ showToast('Masukkan alasan kas keluar.'); return; }
+    var tbody = document.getElementById('cm-history');
+    var tr = document.createElement('tr');
+    var badgeCls = cmType === 'in' ? 'ok' : 'warn';
+    var badgeTxt = cmType === 'in' ? 'Cash In' : 'Cash Out';
+    tr.innerHTML = '<td><span class="badge ' + badgeCls + '">' + badgeTxt + '</span></td>'
+      + '<td class="num">' + fmt(amt) + '</td>'
+      + '<td>14:0' + (tbody.children.length + 1) + '</td>'
+      + '<td>Dina Pratiwi</td>'
+      + '<td><span class="badge warn">' + (cmType === 'out' ? 'Pending' : 'Post') + '</span></td>';
+    tbody.insertBefore(tr, tbody.firstChild);
+    document.getElementById('cm-amount').value = '';
+    document.getElementById('cm-reason').value = '';
+    showToast(cmType === 'in' ? 'Kas masuk berhasil dicatat.' : 'Kas keluar diajukan — menunggu persetujuan.');
+  });
+  document.getElementById('btn-close-shift').addEventListener('click', function(){
+    var badge = document.getElementById('shift-page-badge');
+    badge.className = 'badge gray';
+    badge.innerHTML = '<span class="b-dot" style="background:var(--muted)"></span> Shift ditutup · SH-0812-01';
+    showToast('Shift berhasil ditutup.');
+  });
+
+  /* ===== WAITER: TABLES (SC-FNB-04) ===== */
+  var selectedTables = [];
+  var selInfo = document.getElementById('sel-info');
+  document.querySelectorAll('.tcard').forEach(function(t){
+    t.addEventListener('click', function(){
+      var tbl = t.getAttribute('data-table');
+      var idx = selectedTables.indexOf(tbl);
+      if (idx >= 0){ selectedTables.splice(idx,1); t.classList.remove('selected'); }
+      else { selectedTables.push(tbl); t.classList.add('selected'); }
+      selInfo.textContent = selectedTables.length ? 'Terpilih: ' + selectedTables.join(', ') : 'Belum ada meja dipilih';
+    });
+  });
+  document.getElementById('btn-go-transfer').addEventListener('click', function(){ showPage('transfer'); });
+
+  /* ===== WAITER: TRANSFER & MERGE (SC-FNB-04/05) ===== */
+  document.querySelectorAll('[data-ttab]').forEach(function(t){
+    t.addEventListener('click', function(){
+      var tab = t.getAttribute('data-ttab');
+      document.querySelectorAll('[data-ttab]').forEach(function(x){ x.classList.toggle('on', x === t); });
+      document.getElementById('pane-transfer').style.display = tab === 'transfer' ? '' : 'none';
+      document.getElementById('pane-merge').style.display = tab === 'merge' ? '' : 'none';
+    });
+  });
+  document.getElementById('btn-do-transfer').addEventListener('click', function(){
+    showToast('Tamu dan pesanan berhasil dipindahkan.');
+  });
+  document.getElementById('btn-do-merge').addEventListener('click', function(){
+    var checks = ['mg-t01','mg-t04','mg-t06'];
+    var n = checks.filter(function(id){ return document.getElementById(id).checked; }).length;
+    if (n < 2){ showToast('Pilih minimal 2 meja untuk digabung.'); return; }
+    showToast('Meja berhasil digabungkan.');
+  });
+
+  /* ===== WAITER: QUEUE (SC-FNB-06) ===== */
+  document.getElementById('btn-add-queue').addEventListener('click', function(){ showToast('Tamu berhasil ditambahkan ke daftar tunggu.'); });
+  document.querySelectorAll('[data-assign]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var row = b.closest('tr');
+      row.querySelector('td:nth-child(5)').innerHTML = '<span class="badge ok">Ditugaskan · T05</span>';
+      b.className = 'btn sm disabled';
+      b.textContent = 'Assign';
+      showToast('Tamu berhasil mendapatkan meja.');
+    });
+  });
+
+  /* ===== KITCHEN: KDS (SC-FNB-08/09) ===== */
+  var ticketState = { 'new':'New', 'preparing':'Preparing', 'ready':'Ready', 'completed':'Completed' };
+  var ticketStateBadge = { 'new':'gray', 'preparing':'violet', 'ready':'ok', 'completed':'ok' };
+  function setTicketState(ticket, state){
+    var st = ticket.querySelector('.th .timer');
+    if (state === 'ready') st.textContent = '—';
+    ticket.setAttribute('data-state', state);
+    ticket.querySelector('.badge').className = 'badge ' + ticketStateBadge[state];
+    ticket.querySelector('.badge').textContent = ticketState[state];
+    var btn = ticket.querySelector('[data-kact]');
+    if (btn){
+      if (state === 'new'){ btn.textContent = 'Mulai'; btn.setAttribute('data-kact','prep'); }
+      else if (state === 'preparing'){ btn.textContent = 'Siap'; btn.setAttribute('data-kact','ready'); }
+      else if (state === 'ready'){ btn.textContent = 'Selesai'; btn.setAttribute('data-kact','done'); }
+      else { btn.remove(); }
+    }
+  }
+  document.querySelectorAll('.ticket [data-kact]').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      var ticket = b.closest('.ticket');
+      var st = ticket.getAttribute('data-state');
+      if (b.getAttribute('data-kact') === 'prep'){ setTicketState(ticket, 'preparing'); showToast('Tiket mulai disiapkan.'); }
+      else if (b.getAttribute('data-kact') === 'ready'){ setTicketState(ticket, 'ready'); showToast('Pesanan siap.'); }
+      else if (b.getAttribute('data-kact') === 'done'){ setTicketState(ticket, 'completed'); showToast('Pesanan selesai disiapkan.'); }
+    });
+  });
+  document.querySelectorAll('.ticket').forEach(function(t){
+    t.addEventListener('click', function(){
+      var ref = t.querySelector('.th b').textContent;
+      document.getElementById('ticket-ref').textContent = ref;
+      document.getElementById('ticket-ref2').textContent = ref;
+      var st = t.getAttribute('data-state');
+      var b = document.getElementById('ticket-state-badge');
+      b.className = 'badge ' + ticketStateBadge[st];
+      b.textContent = ticketState[st];
+      ['ts-queued','ts-preparing','ts-ready','ts-completed'].forEach(function(id){ document.getElementById(id).classList.remove('on','done'); });
+      if (st === 'new') document.getElementById('ts-queued').classList.add('on');
+      else if (st === 'preparing') document.getElementById('ts-preparing').classList.add('on');
+      else if (st === 'ready') document.getElementById('ts-ready').classList.add('on');
+      else document.getElementById('ts-completed').classList.add('on');
+      var act = document.getElementById('btn-ticket-act');
+      if (st === 'new'){ act.textContent = 'Mulai Siapkan'; }
+      else if (st === 'preparing'){ act.textContent = 'Tandai Siap'; }
+      else if (st === 'ready'){ act.textContent = 'Tandai Selesai'; }
+      else { act.style.display = 'none'; }
+      act.style.display = (st === 'completed') ? 'none' : '';
+      openOv('ticket-overlay');
+    });
+  });
+  document.getElementById('btn-ticket-act').addEventListener('click', function(){
+    var ref = document.getElementById('ticket-ref').textContent;
+    var ticket = null;
+    document.querySelectorAll('.ticket').forEach(function(t){ if ((t.querySelector('.th b').textContent) === ref) ticket = t; });
+    if (ticket){
+      var st = ticket.getAttribute('data-state');
+      if (st === 'new'){ setTicketState(ticket, 'preparing'); showToast('Tiket mulai disiapkan.'); }
+      else if (st === 'preparing'){ setTicketState(ticket, 'ready'); showToast('Pesanan siap.'); }
+      else if (st === 'ready'){ setTicketState(ticket, 'completed'); showToast('Pesanan selesai disiapkan.'); }
+      closeOv('ticket-overlay');
+    }
+  });
+
+  /* KDS filter chips */
+  document.querySelectorAll('[data-kf]').forEach(function(c){
+    c.addEventListener('click', function(){
+      document.querySelectorAll('[data-kf]').forEach(function(x){ x.classList.toggle('on', x === c); });
+      var kf = c.getAttribute('data-kf');
+      document.querySelectorAll('.ticket').forEach(function(t){
+        if (kf === 'all' || t.getAttribute('data-state') === kf) t.style.display = '';
+        else t.style.display = 'none';
+      });
+    });
+  });
+
+  /* ===== KITCHEN: SOLD OUT (SC-FNB-10) ===== */
+  document.querySelectorAll('.switch[data-menu]').forEach(function(s){
+    s.addEventListener('click', function(){
+      s.classList.toggle('on');
+      var on = s.classList.contains('on');
+      showToast(on ? 'Menu ditandai habis dan tidak dapat dipesan.' : 'Menu tersedia kembali.');
+    });
+  });
+
+  /* ===== MANAGER: APPROVAL (SC-AUD-01..03) ===== */
+  var apprData = {
+    'APR-231': { type:'Refund', src:'TRX-2026-0812-00042', actor:'Dina Pratiwi', value:'Rp40.000', reason:'Pelanggan meminta pengembalian' },
+    'APR-230': { type:'Void', src:'TRX-2026-0812-00041', actor:'Siti Nur', value:'Rp45.000', reason:'Kesalahan input kasir' },
+    'APR-229': { type:'Cash Payout', src:'SH-0812-01', actor:'Dina Pratiwi', value:'Rp500.000', reason:'Pengisian kas meja' }
+  };
+  var currentAppr = 'APR-231';
+  function fillAppr(ref){
+    var d = apprData[ref];
+    document.getElementById('appr-ref').textContent = ref;
+    document.getElementById('appr-type').textContent = d.type;
+    document.getElementById('appr-src').textContent = d.src;
+    document.getElementById('appr-actor').textContent = d.actor;
+    document.getElementById('appr-value').textContent = d.value;
+    document.getElementById('appr-reason').textContent = d.reason;
+  }
+  document.querySelectorAll('[data-appr-detail]').forEach(function(b){
+    b.addEventListener('click', function(){
+      currentAppr = b.getAttribute('data-appr-detail');
+      fillAppr(currentAppr);
+      openOv('approval-overlay');
+    });
+  });
+  function decide(ref, decision){
+    document.querySelectorAll('.appr[data-approval]').forEach(function(row){
+      if (row.getAttribute('data-approval') === ref){
+        var badge = row.querySelector('.badge.warn');
+        if (badge){
+          if (decision === 'approve'){ badge.className = 'badge ok'; badge.textContent = 'Approved'; }
+          else { badge.className = 'badge err'; badge.textContent = 'Rejected'; }
+        }
+        row.querySelectorAll('.btn[data-appr]').forEach(function(b2){ b2.classList.add('disabled'); });
+      }
+    });
+  }
+  document.querySelectorAll('[data-appr]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var row = b.closest('.appr');
+      var ref = row.getAttribute('data-approval');
+      var decision = b.getAttribute('data-appr');
+      decide(ref, decision);
+      showToast(decision === 'approve' ? 'Permintaan berhasil disetujui.' : 'Permintaan ditolak.');
+    });
+  });
+  document.getElementById('btn-appr-approve').addEventListener('click', function(){
+    decide(currentAppr, 'approve');
+    closeOv('approval-overlay');
+    showToast('Permintaan berhasil disetujui.');
+  });
+  document.getElementById('btn-appr-reject').addEventListener('click', function(){
+    decide(currentAppr, 'reject');
+    closeOv('approval-overlay');
+    showToast('Permintaan ditolak.');
+  });
+
+  /* ===== MANAGER: STOCK & OPNAME (SC-INV-02/10..12) ===== */
+  document.getElementById('btn-opname').addEventListener('click', function(){ showToast('Stock opname berhasil dibuat.'); });
+  document.querySelectorAll('[data-opname]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var act = b.getAttribute('data-opname');
+      var row = b.closest('tr');
+      if (act === 'approve'){
+        row.querySelector('td:nth-child(4)').innerHTML = '<span class="badge ok">Posted</span>';
+        row.querySelectorAll('[data-opname]').forEach(function(x){ x.classList.add('disabled'); });
+        showToast('Hasil stock opname berhasil diposting.');
+      } else {
+        showToast('Penghitungan ulang diperlukan.');
+      }
+    });
+  });
+
+  /* ===== INIT ===== */
+  updateVerifyBtn();
+})();
+</script>
+
+</body>
+</html>

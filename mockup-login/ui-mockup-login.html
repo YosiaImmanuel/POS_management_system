@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — Unified Multibranch POS Platform</title>
+<style>
+  :root{
+    --bg:#F4F5F6;                    /* page background */
+    --surface:#FFFFFF;               /* surfaces / canvas */
+    --ink:#111111;                   /* dark charcoal — primary actions & active states */
+    --text:#1a1a1a;
+    --muted:#6b7280;
+    --faint:#9ca3af;
+    --line:#ECECEC;                  /* thin light border */
+    --line2:#EEEEEE;
+    --accent:#6366F1;                /* indigo — chart accent only */
+    --accent-soft:#DDDFFB;
+    --accent-deep:#4F46E5;
+    --ok:#16A34A;
+    --ok-bg:#E9F9F0;
+    --warn:#D97706;
+    --warn-bg:#FDF3E3;
+    --err:#DC2626;
+    --err-bg:#FDECEC;
+    --r-pill:12px;
+    --r-md:16px;
+    --r-lg:24px;
+    --r-shell:28px;
+    --shadow:0 1px 2px rgba(17,17,17,.04),0 10px 34px rgba(17,17,17,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;
+    display:flex;align-items:center;justify-content:center;padding:24px}
+  h1,h2,h3,h4{margin:0;line-height:1.25}
+  p{margin:.35em 0}
+
+  .card{width:min(400px,100%);background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:32px}
+  .mono-tag{font-family:"SF Mono",Consolas,monospace;font-size:10.5px;color:var(--faint);background:#F6F6F7;border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-weight:600}
+  .card h1{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:16px}
+
+  .field{margin-top:18px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:7px}
+  .field input{width:100%;font:inherit;font-size:13.5px;color:var(--text);background:var(--surface);border:1px solid var(--line2);border-radius:12px;padding:10px 13px;outline:none}
+  .field input::placeholder{color:var(--faint)}
+  .field input:focus{border-color:var(--ink)}
+  .field input.err{border-color:var(--err);background:var(--err-bg)}
+
+  .optrow{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+  .check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);cursor:default;user-select:none}
+  .check input{width:15px;height:15px;accent-color:var(--ink);cursor:default}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:13px;padding:11px 14px;border-radius:12px;cursor:default;white-space:nowrap;line-height:1;margin-top:22px;width:100%}
+  .btn:disabled{opacity:.4}
+
+  .errbox{display:none;align-items:flex-start;gap:10px;border-radius:12px;padding:12px 14px;font-size:12.5px;margin-top:16px;background:var(--err-bg);border:1px solid var(--line);color:var(--err)}
+  .errbox.on{display:flex}
+  .errbox .ic{width:18px;height:18px;border-radius:50%;background:var(--err);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none;margin-top:1px}
+
+  .demo{margin-top:14px;display:flex;justify-content:flex-end;gap:12px}
+  .demo a{font-size:11.5px;color:var(--faint);text-decoration:none;cursor:pointer;font-weight:600}
+  .demo a:hover{color:var(--muted)}
+
+  .foot-note{font-size:11.5px;color:var(--faint);margin-top:26px;text-align:center}
+
+  /* Modal verifikasi PIN (SC-AUTH-02) */
+  .overlay{position:fixed;inset:0;background:rgba(17,17,17,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:24px;z-index:50}
+  .overlay.on{display:flex}
+  .modal{width:min(400px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:0 10px 40px rgba(17,17,17,.28);padding:28px}
+  .modal h1{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:16px}
+
+  .stepper{display:flex;align-items:center;gap:8px;margin-top:16px}
+  .stepper .step{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--faint)}
+  .stepper .step.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .stepper .step.done{color:var(--ok);border-color:var(--ok-bg);background:var(--ok-bg)}
+  .stepper .sep{color:var(--faint);font-size:11px}
+
+  .identity{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--bg)}
+  .avatar{width:32px;height:32px;border-radius:50%;background:#ECEDF0;color:var(--text);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none}
+  .identity .nm{font-size:12.5px;font-weight:600;line-height:1.2}
+  .identity .rl{font-size:11px;color:var(--faint);margin-top:1px}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;background:#EEF0FF;color:var(--accent-deep);margin-left:auto}
+
+  .note{display:flex;align-items:flex-start;gap:10px;font-size:12.5px;color:var(--muted);margin-top:18px}
+
+  .pinrow{display:flex;gap:10px}
+  .pinrow input{flex:1 1 0;min-width:0;height:56px;font:inherit;font-size:22px;font-weight:600;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--line2);border-radius:14px;outline:none;padding:0;letter-spacing:3px}
+  .pinrow input::placeholder{color:var(--faint);font-size:14px}
+  .pinrow input:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(17,17,17,.06)}
+  .pinrow input.err{border-color:var(--err);background:var(--err-bg)}
+  .pinrow input.err:focus{border-color:var(--err);box-shadow:0 0 0 3px rgba(220,38,38,.08)}
+
+  .form.hidden{display:none}
+  .pin-hint{font-size:11.5px;color:var(--faint);margin-top:7px}
+
+  .back{display:flex;justify-content:center;margin-top:16px}
+  .back a{font-size:12px;color:var(--muted);text-decoration:none;cursor:pointer;font-weight:600}
+  .back a:hover{color:var(--ink)}
+
+  .done{display:none;margin-top:20px}
+  .done.on{display:block}
+  .done-ic{width:52px;height:52px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;margin:0 auto 4px}
+  .done-t{font-size:15px;font-weight:600;text-align:center;letter-spacing:-.01em}
+  .done p{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
+  .done-note{font-size:11px;color:var(--faint)}
+  .done .btn{margin-top:18px}
+  .modal-foot-note{font-size:11px;color:var(--faint);margin-top:22px;text-align:center}
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <span class="mono-tag">SC-AUTH-01</span>
+    <h1>Masuk</h1>
+    <p style="color:var(--muted);font-size:12.5px">Silakan masukkan identifier pengguna dan password Anda.</p>
+
+    <form id="login-form" onsubmit="return false">
+      <div class="field">
+        <label for="f-identifier">Identifier Pengguna</label>
+        <input id="f-identifier" type="text" placeholder="Identifier pengguna" required>
+      </div>
+
+      <div class="field">
+        <label for="f-password">Password</label>
+        <input id="f-password" type="password" placeholder="Password" required>
+      </div>
+
+      <div class="optrow">
+        <label class="check"><input type="checkbox"> Remember Login</label>
+      </div>
+
+      <button class="btn" type="submit" id="btn-login">Masuk</button>
+    </form>
+
+    <div class="errbox" id="errbox-login">
+      <span class="ic">!</span>
+      <span>Identifier atau password yang Anda masukkan tidak valid.</span>
+    </div>
+
+    <div class="demo"><a id="btn-demo-login">Lihat contoh pesan error</a></div>
+
+    <p class="foot-note">Data dummy untuk mockup · SC-AUTH-01 Login Screen (FRD-01 · PRD-01) · Tombol Masuk disimulasikan sukses → membuka verifikasi PIN (SC-AUTH-02) · Lupa Password di luar scope (PRD-01), tidak dirender</p>
+  </div>
+
+  <!-- Modal verifikasi PIN (SC-AUTH-02) -->
+  <div class="overlay" id="pin-overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+      <span class="mono-tag">SC-AUTH-02</span>
+      <h1 id="pin-title">Verifikasi PIN</h1>
+
+      <div class="stepper">
+        <span class="step done">Login ✓</span>
+        <span class="sep">→</span>
+        <span class="step on">Verifikasi PIN</span>
+      </div>
+
+      <div class="identity">
+        <span class="avatar">BS</span>
+        <div>
+          <div class="nm">Budi Santoso</div>
+          <div class="rl">Finance HQ · Regional</div>
+        </div>
+        <span class="badge">High-Risk</span>
+      </div>
+
+      <p class="note">Verifikasi tambahan diperlukan untuk melanjutkan.</p>
+
+      <form class="form" id="pin-form" onsubmit="return false">
+        <div class="field">
+          <label for="pin-1">PIN Verifikasi</label>
+          <div class="pinrow">
+            <input id="pin-1" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 1">
+            <input id="pin-2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 2">
+            <input id="pin-3" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 3">
+            <input id="pin-4" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 4">
+          </div>
+          <p class="pin-hint">Masukkan 4 digit PIN.</p>
+        </div>
+
+        <button class="btn" type="submit" id="btn-verify" disabled>Verifikasi</button>
+      </form>
+
+      <div class="errbox" id="errbox-pin">
+        <span class="ic">!</span>
+        <span>PIN yang Anda masukkan tidak valid.</span>
+      </div>
+
+      <div class="done" id="done">
+        <div class="done-ic">✓</div>
+        <div class="done-t">Verifikasi berhasil</div>
+        <p>Anda akan diarahkan ke <strong>Finance &amp; Rekonsiliasi</strong> sesuai role Anda. <span class="mono-tag">SC-AUTH-02</span></p>
+        <p class="done-note">Simulasi mockup — session &amp; routing belum tersambung logic.</p>
+        <button class="btn" type="button" id="btn-reset">Ulangi simulasi</button>
+      </div>
+
+      <div class="back"><a id="btn-cancel">Batal &amp; kembali ke Login</a></div>
+
+      <div class="demo">
+        <a id="btn-demo-err">Lihat contoh pesan error</a>
+        <a id="btn-demo-ok">Isi PIN benar (1234)</a>
+      </div>
+
+      <p class="modal-foot-note">Data dummy untuk mockup · SC-AUTH-02 Layered Authentication Screen (FRD-01 · PRD-01 · FR-AUTH-05) · PIN 4 digit = keputusan UI mockup, metode/provider MFA out of scope (FRD-01 · PRD-01) · Role berisiko tinggi di-flag via FRD-03 (FR-URP-09) · Pesan error verifikasi TBD (FRD-01:72)</p>
+    </div>
+  </div>
+
+<script>
+  (function(){
+    /* --- Login (SC-AUTH-01) --- */
+    var loginForm = document.getElementById('login-form');
+    var errboxLogin = document.getElementById('errbox-login');
+    var demoLogin = document.getElementById('btn-demo-login');
+    var loginInputs = document.querySelectorAll('#login-form .field input');
+    var overlay = document.getElementById('pin-overlay');
+
+    demoLogin.addEventListener('click', function(){
+      var on = !errboxLogin.classList.contains('on');
+      errboxLogin.classList.toggle('on', on);
+      loginInputs.forEach(function(i){ i.classList.toggle('err', on); });
+      demoLogin.textContent = on ? 'Tutup contoh pesan error' : 'Lihat contoh pesan error';
+    });
+
+    loginForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      errboxLogin.classList.remove('on');
+      loginInputs.forEach(function(i){ i.classList.remove('err'); });
+      resetModal();
+      overlay.classList.add('on');
+      pinBoxes[0].focus();
+    });
+
+    /* --- Verifikasi PIN (SC-AUTH-02) --- */
+    var pinBoxes = document.querySelectorAll('.pinrow input');
+    var btnVerify = document.getElementById('btn-verify');
+    var errboxPin = document.getElementById('errbox-pin');
+    var pinForm = document.getElementById('pin-form');
+    var done = document.getElementById('done');
+    var resetBtn = document.getElementById('btn-reset');
+    var cancelBtn = document.getElementById('btn-cancel');
+    var demoErr = document.getElementById('btn-demo-err');
+    var demoOk = document.getElementById('btn-demo-ok');
+    var PIN_OK = '1234';
+
+    function pinValue(){
+      var v = '';
+      pinBoxes.forEach(function(b){ v += b.value; });
+      return v;
+    }
+    function pinFilled(){
+      return pinValue().length === pinBoxes.length;
+    }
+    function updateVerifyBtn(){
+      btnVerify.disabled = !pinFilled();
+    }
+    function clearPinErr(){
+      errboxPin.classList.remove('on');
+      pinBoxes.forEach(function(b){ b.classList.remove('err'); });
+    }
+    function focusNext(cur){
+      for(var i=0;i<pinBoxes.length;i++){
+        if(pinBoxes[i]===cur && i<pinBoxes.length-1){ pinBoxes[i+1].focus(); return; }
+      }
+    }
+    function idxOf(b){
+      return Array.prototype.indexOf.call(pinBoxes, b);
+    }
+    function setVerifyLoading(on){
+      btnVerify.disabled = on || !pinFilled();
+      btnVerify.textContent = on ? 'Memverifikasi…' : 'Verifikasi';
+    }
+    function resetModal(){
+      done.classList.remove('on');
+      pinForm.classList.remove('hidden');
+      clearPinErr();
+      pinBoxes.forEach(function(b){ b.value=''; });
+      setVerifyLoading(false);
+    }
+    function closeModal(){
+      overlay.classList.remove('on');
+    }
+    function doVerify(){
+      clearPinErr();
+      if(!pinFilled()){ return; }
+      setVerifyLoading(true);
+      setTimeout(function(){
+        setVerifyLoading(false);
+        if(pinValue() === PIN_OK){
+          pinForm.classList.add('hidden');
+          done.classList.add('on');
+        } else {
+          errboxPin.classList.add('on');
+          pinBoxes.forEach(function(b){ b.classList.add('err'); });
+          setTimeout(function(){
+            pinBoxes.forEach(function(b){ b.value=''; b.classList.remove('err'); });
+            pinBoxes[0].focus();
+            updateVerifyBtn();
+          }, 1000);
+        }
+      }, 700);
+    }
+
+    pinBoxes.forEach(function(b){
+      b.addEventListener('input', function(){
+        clearPinErr();
+        var digits = b.value.replace(/[^0-9]/g,'');
+        b.value = digits.charAt(0) || '';
+        if(digits.length > 1){
+          var start = idxOf(b);
+          for(var i=0;i<digits.length && start+i<pinBoxes.length;i++){
+            pinBoxes[start+i].value = digits.charAt(i);
+          }
+          var last = Math.min(start+digits.length, pinBoxes.length)-1;
+          pinBoxes[last].focus();
+        } else if(digits.length === 1){
+          focusNext(b);
+        }
+        updateVerifyBtn();
+      });
+      b.addEventListener('keydown', function(e){
+        if(e.key === 'Backspace' && b.value === ''){
+          var i = idxOf(b);
+          if(i>0){
+            pinBoxes[i-1].focus();
+            pinBoxes[i-1].value = '';
+            pinBoxes[i-1].classList.remove('err');
+            updateVerifyBtn();
+          }
+        }
+      });
+      b.addEventListener('focus', function(){ b.select(); });
+    });
+
+    pinForm.addEventListener('submit', function(e){ e.preventDefault(); doVerify(); });
+    demoErr.addEventListener('click', function(){
+      clearPinErr();
+      errboxPin.classList.add('on');
+      pinBoxes.forEach(function(b){ b.classList.add('err'); });
+    });
+    demoOk.addEventListener('click', function(){
+      clearPinErr();
+      for(var i=0;i<pinBoxes.length;i++){ pinBoxes[i].value = PIN_OK.charAt(i); }
+      updateVerifyBtn();
+      pinBoxes[0].focus();
+    });
+    resetBtn.addEventListener('click', function(){
+      resetModal();
+      pinBoxes[0].focus();
+    });
+    cancelBtn.addEventListener('click', function(){ closeModal(); });
+    overlay.addEventListener('click', function(e){
+      if(e.target === overlay){ closeModal(); }
+    });
+
+    updateVerifyBtn();
+  })();
+</script>
+
+</body>
+</html>

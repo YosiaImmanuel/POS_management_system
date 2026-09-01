@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS Retail Role-based Mockup — Unified Multibranch POS Platform</title>
+<style>
+  :root{
+    --bg:#F4F5F6;
+    --surface:#FFFFFF;
+    --ink:#111111;
+    --text:#1a1a1a;
+    --muted:#6b7280;
+    --faint:#9ca3af;
+    --line:#ECECEC;
+    --line2:#EEEEEE;
+    --accent:#6366F1;
+    --accent-soft:#DDDFFB;
+    --accent-deep:#4F46E5;
+    --ok:#16A34A;
+    --ok-bg:#E9F9F0;
+    --warn:#D97706;
+    --warn-bg:#FDF3E3;
+    --err:#DC2626;
+    --err-bg:#FDECEC;
+    --r-pill:12px;
+    --r-md:16px;
+    --r-lg:24px;
+    --r-shell:28px;
+    --shadow:0 1px 2px rgba(17,17,17,.04),0 10px 34px rgba(17,17,17,.05);
+    --shadow-sm:0 1px 2px rgba(17,17,17,.03);
+    --side-w:240px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;
+    display:flex;align-items:center;justify-content:center;padding:24px}
+  h1,h2,h3,h4{margin:0;line-height:1.25}
+  p{margin:.35em 0}
+  .mono{font-family:"SF Mono",Consolas,"Courier New",monospace}
+  .faint{color:var(--faint)}
+
+  .view{display:none}
+  .view.on{display:flex;justify-content:center;align-items:center;width:100%}
+
+  /* ================= LOGIN CARD (SC-AUTH-01) ================= */
+  .card{width:min(400px,100%);background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:32px}
+  .mono-tag{font-family:"SF Mono",Consolas,monospace;font-size:10.5px;color:var(--faint);background:#F6F6F7;border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-weight:600}
+  .card h1{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:16px}
+  .scenario{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:18px;background:#FBFBFC;border:1px solid var(--line2);border-radius:14px;padding:10px 12px}
+  .scenario .sc-label{font-size:11px;font-weight:600;color:var(--faint);margin-right:2px;flex-basis:100%;margin-bottom:4px}
+  .seg{font-size:11.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);cursor:pointer;user-select:none}
+  .seg.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .identity{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--bg)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:#ECEDF0;color:var(--text);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;flex:none}
+  .identity .nm{font-size:12.5px;font-weight:600;line-height:1.2}
+  .identity .rl{font-size:11px;color:var(--faint);margin-top:1px}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .badge.ok{background:var(--ok-bg);color:var(--ok)}
+  .badge.warn{background:var(--warn-bg);color:var(--warn)}
+  .badge.err{background:var(--err-bg);color:var(--err)}
+  .badge.violet{background:#EEF0FF;color:var(--accent-deep)}
+  .badge.gray{background:#F1F1F2;color:var(--muted)}
+  .badge.blue{background:#E8F2FD;color:#0B6BCB}
+  .b-dot{width:7px;height:7px;border-radius:50%}
+  .identity .badge{margin-left:auto}
+  .field{margin-top:18px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:7px}
+  .field input{width:100%;font:inherit;font-size:13.5px;color:var(--text);background:var(--surface);border:1px solid var(--line2);border-radius:12px;padding:10px 13px;outline:none}
+  .field input::placeholder{color:var(--faint)}
+  .field input:focus{border-color:var(--ink)}
+  .field input.err{border-color:var(--err);background:var(--err-bg)}
+  .optrow{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+  .check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);cursor:default;user-select:none}
+  .check input{width:15px;height:15px;accent-color:var(--ink);cursor:default}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:12px;cursor:default;white-space:nowrap;line-height:1}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.danger{border-color:var(--err);color:var(--err)}
+  .btn.sm{padding:6px 12px;font-size:12px}
+  .btn.full{grid-column:1/-1}
+  .card .btn{margin-top:22px;width:100%}
+  .errbox{display:none;align-items:flex-start;gap:10px;border-radius:12px;padding:12px 14px;font-size:12.5px;margin-top:16px;background:var(--err-bg);border:1px solid var(--line);color:var(--err)}
+  .errbox.on{display:flex}
+  .errbox .ic{width:18px;height:18px;border-radius:50%;background:var(--err);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none;margin-top:1px}
+  .card .foot-note{margin-top:26px}
+  .foot-note{font-size:11.5px;color:var(--faint);margin-top:2px}
+
+  /* ================= PIN MODAL (SC-AUTH-02) ================= */
+  .overlay{position:fixed;inset:0;background:rgba(17,17,17,.42);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:100;padding:24px}
+  .overlay.on{display:flex}
+  .modal{width:min(400px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:0 10px 40px rgba(17,17,17,.28);padding:28px}
+  .modal h1{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:16px}
+  .stepper{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .stepper .step{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--faint)}
+  .stepper .step.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .stepper .step.done{color:var(--ok);border-color:var(--ok-bg);background:var(--ok-bg)}
+  .stepper .sep{color:var(--faint);font-size:11px}
+  .note{display:flex;align-items:flex-start;gap:10px;font-size:12.5px;color:var(--muted);margin-top:18px}
+  .pinrow{display:flex;gap:10px}
+  .pinrow input{flex:1 1 0;min-width:0;height:56px;font:inherit;font-size:22px;font-weight:600;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--line2);border-radius:14px;outline:none;padding:0;letter-spacing:3px}
+  .pinrow input::placeholder{color:var(--faint);font-size:14px}
+  .pinrow input:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(17,17,17,.06)}
+  .pinrow input.err{border-color:var(--err);background:var(--err-bg)}
+  .pin-hint{font-size:11.5px;color:var(--faint);margin-top:7px}
+  .modal .btn{width:100%;margin-top:20px}
+  .back{display:flex;justify-content:center;margin-top:16px}
+  .back a{font-size:12px;color:var(--muted);text-decoration:none;cursor:pointer;font-weight:600}
+  .back a:hover{color:var(--ink)}
+  .modal-foot-note{font-size:11px;color:var(--faint);margin-top:22px;text-align:center}
+
+  /* ================= APP SHELL ================= */
+  .app{width:min(1280px,100%);height:calc(100vh - 48px);min-height:680px;display:flex;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-shell);box-shadow:var(--shadow)}
+  .app.no-side .sidebar{display:none}
+
+  /* ================= SIDEBAR ================= */
+  .sidebar{width:var(--side-w);flex:none;display:flex;flex-direction:column;min-height:0;background:var(--surface);border-right:1px solid var(--line)}
+  .sidebar .brand{display:flex;align-items:center;gap:11px;padding:22px 20px;height:80px;flex:none}
+  .sidebar .logo{width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex:none}
+  .sidebar .brand .nm{font-weight:600;font-size:15px;letter-spacing:-.01em}
+  .sidebar .brand .sb{font-size:11px;color:var(--faint);font-weight:600}
+  nav.menu{flex:1;overflow-y:auto;padding:6px 12px 14px}
+  .grp{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);padding:16px 8px 6px}
+  nav.menu a{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:2px;font-size:13px;color:#4b4b4b;text-decoration:none;cursor:default;border-radius:var(--r-pill)}
+  nav.menu a:hover{background:#F4F5F6}
+  nav.menu a.on{background:var(--ink);color:#fff}
+  nav.menu a .ic{width:18px;text-align:center;flex:none;color:var(--faint)}
+  nav.menu a.on .ic{color:#fff}
+  nav.menu a .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  nav.menu a .cnt{font-size:10px;font-weight:600;background:#EFEFEF;color:var(--muted);border-radius:999px;padding:1px 8px;flex:none}
+  nav.menu a.on .cnt{background:rgba(255,255,255,.16);color:#fff}
+  .side-vers{margin:0 12px 16px;font-size:10.5px;color:var(--faint);text-align:center}
+
+  /* ================= MAIN ================= */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+  .topbar{height:68px;flex:none;display:flex;align-items:center;gap:16px;padding:0 28px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .search{display:flex;align-items:center;gap:9px;background:#F4F5F6;border:1px solid transparent;border-radius:14px;padding:9px 15px;width:100%;max-width:430px;color:var(--faint)}
+  .search input{border:none;background:transparent;outline:none;font:inherit;font-size:13px;color:var(--text);width:100%}
+  .search input::placeholder{color:var(--faint)}
+  .t-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+  .bell{position:relative;color:var(--muted);display:flex;align-items:center;cursor:default}
+  .bell .red{position:absolute;top:0;right:0;width:8px;height:8px;border-radius:50%;background:var(--err);border:2px solid #fff}
+  .vdiv{width:1px;height:26px;background:var(--line)}
+  .user{display:flex;align-items:center;gap:10px}
+  .avatar2{width:34px;height:34px;border-radius:50%;background:#ECEDF0;color:var(--text);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;flex:none}
+  .user .nm{font-size:12.5px;font-weight:600;line-height:1.2}
+  .user .rl{font-size:11px;color:var(--faint)}
+  .chev{color:var(--faint);display:flex;align-items:center}
+  .logout-link{font-size:12px;font-weight:600;color:var(--err);cursor:pointer}
+  .logout-link:hover{text-decoration:underline}
+
+  /* ================= CONTENT ================= */
+  .content{flex:1;overflow-y:auto;padding:26px 28px 30px}
+  .stack{display:flex;flex-direction:column;gap:26px}
+  .welcome{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .welcome h1{font-size:21px;font-weight:600;letter-spacing:-.02em}
+  .welcome p{color:var(--muted);font-size:13px;margin:5px 0 0}
+  .welcome .right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .welcome .cap{display:block;font-size:10.5px;color:var(--faint);margin-top:6px}
+  .chip{display:inline-flex;align-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:default;white-space:nowrap}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .panel{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+  .panel .phd{display:flex;align-items:center;gap:10px;padding:20px 24px;border-bottom:1px solid var(--line)}
+  .panel .phd .t{font-size:14px;font-weight:600}
+  .panel .phd .s{font-size:11.5px;color:var(--faint)}
+  .panel .phd .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .panel .pbd{padding:24px}
+
+  /* Summary cards */
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .sum .card{display:flex;flex-direction:column;gap:6px;border-radius:var(--r-lg);padding:24px;min-height:148px}
+  .sum .card .l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .sum .card .v{font-size:30px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .sum .card .d{font-size:12px;display:flex;align-items:center;gap:6px}
+  .sum .dark{background:var(--ink);color:#fff}
+  .sum .dark .l{color:rgba(255,255,255,.55)}
+  .sum .dark .d{color:rgba(255,255,255,.75)}
+  .sum .dark .up{color:var(--ok)}
+  .sum .light{background:var(--surface);border:1px solid var(--line2)}
+  .sum .light .l{color:var(--faint)}
+  .sum .light .d{color:var(--muted)}
+  .sum .up{color:var(--ok);font-weight:600}
+  .sum .down{color:var(--err);font-weight:600}
+  .spark{display:flex;align-items:flex-end;gap:5px;height:34px;margin-top:auto;padding-top:10px}
+  .spark i{flex:1;border-radius:3px 3px 0 0;background:rgba(255,255,255,.22)}
+  .spark i.hi{background:#818CF8}
+
+  /* Metric strip */
+  .mstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .mtile{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow-sm)}
+  .mtile .l{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--faint)}
+  .mtile .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+  .mtile .d{font-size:11px;color:var(--muted);margin-top:1px}
+
+  /* Readiness progress */
+  .rdy{margin-bottom:14px}
+  .rdy .tl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}
+  .rdy .tl b{font-weight:600}
+  .prog{height:8px;border-radius:999px;background:#F1F1F2;overflow:hidden}
+  .prog i{display:block;height:100%;border-radius:999px}
+
+  /* Analytics */
+  .ana{display:grid;grid-template-columns:1.5fr 1fr;gap:24px}
+  .bars{display:flex;align-items:flex-end;gap:16px;height:220px;padding-top:22px}
+  .bars .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+  .bars .bar{width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--accent-soft);position:relative}
+  .bars .bar.hi{background:var(--accent)}
+  .bars .bar b{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--faint);font-weight:600;font-variant-numeric:tabular-nums}
+  .bars .col small{font-size:11px;color:var(--faint);font-weight:600}
+  .donut-wrap{display:flex;align-items:center;gap:24px}
+  .donut{width:132px;height:132px;border-radius:50%;position:relative;flex:none;background:conic-gradient(var(--accent) 0 42%,#3B82F6 42% 66%,var(--ok) 66% 85%,#9CA3AF 85% 100%)}
+  .donut::after{content:"";position:absolute;inset:28px;background:var(--surface);border-radius:50%}
+  .donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1}
+  .donut .c b{font-size:14px;font-weight:600}
+  .donut .c small{font-size:10px;color:var(--faint);font-weight:600}
+  .dl{flex:1;min-width:0}
+  .dl .row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:12px}
+  .dl .row .sw{width:9px;height:9px;border-radius:3px;flex:none}
+  .dl .row .nm{flex:1;color:var(--muted);font-weight:600}
+  .dl .row b{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600}
+
+  /* Table */
+  .tbl{width:100%;border-collapse:collapse}
+  .tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);font-weight:600;padding:12px 24px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:15px 24px;border-bottom:1px solid var(--line2);vertical-align:middle;font-size:13px}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+  .tbl tbody tr:hover{background:#FBFAFA}
+
+  /* Attention / alert list */
+  .attention{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .al{display:flex;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line2);align-items:flex-start}
+  .al:last-child{border-bottom:none;padding-bottom:4px}
+  .al .tt{font-size:12.5px;font-weight:600}
+  .al .mm{font-size:11px;color:var(--faint);margin-top:2px}
+
+  /* Banner */
+  .banner{display:flex;align-items:flex-start;gap:12px;border-radius:16px;padding:14px 18px;font-size:13px}
+  .banner .ic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+  .banner.ok{background:var(--ok-bg);border:1px solid #CBEBD6;color:#14532D}
+  .banner.ok .ic{background:#fff;color:var(--ok)}
+  .banner.warn{background:var(--warn-bg);border:1px solid #F3E0BE;color:#7A4A0B}
+  .banner.warn .ic{background:#fff;color:var(--warn)}
+  .banner b{font-weight:600}
+  .banner .right{margin-left:auto;align-self:center}
+
+  /* ================= POS LAYOUT ================= */
+  .ctx{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#FBFBFC;border:1px solid var(--line);border-radius:16px;padding:12px 18px;font-size:12.5px;color:var(--muted)}
+  .ctx .org{font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+  .ctx .logo{width:26px;height:26px;border-radius:8px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none}
+  .ctx b{color:var(--text);font-weight:600}
+  .ctx .right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .orderbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow-sm)}
+  .tab{font-size:13px;font-weight:600;padding:8px 16px;border-radius:10px;color:var(--muted);cursor:default}
+  .tab.on{background:var(--accent-soft);color:var(--accent-deep)}
+  .orderbar .sp{flex:1}
+  .input{display:flex;align-items:center;gap:8px;background:#F4F5F6;border-radius:12px;padding:8px 13px;width:220px;color:var(--faint)}
+  .input input{border:none;background:transparent;outline:none;font:inherit;font-size:13px;color:var(--text);width:100%}
+  .input input::placeholder{color:var(--faint)}
+
+  .pos-body{display:flex;gap:24px;align-items:stretch}
+  .catalog{flex:1.5;min-width:0;display:flex;flex-direction:column;gap:16px}
+  .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}
+  .prod{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-md);padding:12px;text-align:center;cursor:default;box-shadow:var(--shadow-sm)}
+  .prod:hover{background:#FBFAFA}
+  .prod .ph{height:54px;background:linear-gradient(135deg,#F2F3F7,#E8EAF0);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--faint);margin-bottom:10px}
+  .prod b{display:block;font-size:12.5px;line-height:1.3;min-height:32px}
+  .prod small{color:var(--faint);font-weight:600;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .sku{font-family:"SF Mono",Consolas,monospace;font-size:10px;color:var(--faint);font-weight:600;display:block;margin-top:4px}
+
+  /* Cart */
+  .cart{width:340px;flex:none;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;overflow:hidden}
+  .cart .chd{display:flex;align-items:center;gap:8px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .cart .chd .t{font-weight:700;font-size:14px}
+  .cart .chd .right{margin-left:auto}
+  .cart .items{flex:1;overflow-y:auto;padding:2px 18px}
+  .line-item{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line2)}
+  .line-item .nm{flex:1;min-width:0}
+  .line-item .nm b{font-size:13px;display:block}
+  .line-item .nm small{color:var(--faint);font-size:11px}
+  .line-item .pr{font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .qty{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:9px;overflow:hidden;margin-top:6px}
+  .qty b,.qty span{width:28px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .qty span{background:#F7F7F8;font-weight:600}
+  .qty b{color:var(--muted);font-weight:600}
+  .qty b:hover{background:#EFEFF0}
+  .cart .sum{display:flex;flex-direction:column;gap:0;padding:14px 18px;border-top:1px solid var(--line);background:#FBFBFC}
+  .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:var(--muted)}
+  .kv b{color:var(--text);font-weight:600}
+  .kv.total{font-weight:800;font-size:16px;color:var(--text);border-top:1px dashed var(--line2);margin-top:6px;padding-top:10px}
+  .cart .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 18px;border-top:1px solid var(--line)}
+  .cart .actions .btn.full{grid-column:1/-1}
+
+  /* Toast */
+  .toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:300;display:none;align-items:center;gap:9px;background:var(--ok);color:#fff;font-size:12.5px;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:var(--shadow);max-width:340px}
+  .toast.on{display:flex}
+  .toast i{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:11px;font-style:normal}
+
+  /* ================= PAGE SWITCHING ================= */
+  .page{display:none}
+  .page.on{display:block}
+  nav.menu a.cat{cursor:pointer}
+  .hmenu a.pg{cursor:pointer}
+
+  /* ================= SHIFT VIEW (SC-SHF-01/02) ================= */
+  .shift-wrap{max-width:600px;margin:0 auto;width:100%}
+  .shift-card{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:26px}
+  .shift-card .ctx{margin-top:18px}
+  .shift-note{display:flex;align-items:flex-start;gap:9px;font-size:12px;color:var(--muted);margin-top:18px}
+  .shift-note .ic{width:18px;height:18px;border-radius:50%;background:var(--accent-soft);color:var(--accent-deep);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex:none;margin-top:1px}
+  .ok-state{display:none;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;font-size:12.5px;margin-top:18px;background:var(--ok-bg);border:1px solid var(--line);color:var(--ok)}
+  .ok-state.on{display:flex}
+  .ok-state .ic{width:18px;height:18px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none;margin-top:1px}
+  .shift-actions{display:flex;gap:10px;margin-top:22px}
+  .shift-actions .btn{flex:1}
+  .shift-actions .btn.mt0{margin-top:0}
+  .shift-actions .btn.plain{margin-top:0}
+
+  /* ================= SHIFT & KAS PAGE ================= */
+  .kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px dashed var(--line2);margin-top:18px;padding-top:16px}
+  .kv-l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);margin-bottom:4px}
+  .cm-toggle{display:flex;gap:8px;flex-wrap:wrap}
+  .reason{width:100%;border:1px solid var(--line2);border-radius:12px;padding:10px 14px;font:inherit;font-size:13px;color:var(--text);outline:none;resize:vertical;min-height:70px}
+  .reason:focus{border-color:var(--ink)}
+  .flabel{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .cashin{width:100%;border:1px solid var(--line2);border-radius:12px;padding:10px 14px;font:inherit;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);outline:none}
+  .cashin:focus{border-color:var(--ink)}
+
+  /* ================= RETAIL EXTRAS ================= */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .scan-result{display:flex;align-items:center;gap:12px;background:var(--ok-bg);border:1px solid #CBEBD6;border-radius:14px;padding:14px 16px;font-size:12.5px;color:#14532D}
+  .scan-result b{color:#14532D}
+  .big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .trace{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:10px}
+  .trace .step{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--faint)}
+  .trace .step.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .trace .step.ok{color:var(--ok);border-color:var(--ok-bg);background:var(--ok-bg)}
+  .trace .sep{color:var(--faint)}
+  .appr{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px dashed var(--line2)}
+  .appr:last-child{border-bottom:none;padding-bottom:4px}
+  .appr .aic{width:38px;height:38px;border-radius:12px;background:#F4F5F6;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+  .appr .ax{flex:1;min-width:0}
+  .appr .ax b{font-size:13px;display:block}
+  .appr .ax small{font-size:11px;color:var(--faint);display:block}
+  .appr .amt{font-weight:700;font-variant-numeric:tabular-nums}
+  .switch{position:relative;width:40px;height:22px;background:#E5E5E6;border-radius:999px;display:inline-flex;cursor:pointer;flex:none;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(17,17,17,.25);transition:left .15s}
+  .switch.on{background:var(--ok)}
+  .switch.on::after{left:21px}
+  .actbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .actbar .sp{flex:1}
+
+  /* ================= PAYMENT MODAL ================= */
+  .paymodal{width:min(760px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);display:flex;flex-direction:column}
+  .paymodal .phd{display:flex;align-items:flex-start;gap:12px;padding:22px 26px;border-bottom:1px solid var(--line)}
+  .paymodal .phd .t{font-size:16px;font-weight:600;letter-spacing:-.01em}
+  .paymodal .phd .s{font-size:11.5px;color:var(--faint);margin-top:3px}
+  .paymodal .phd .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .paymodal .pbd{padding:22px 26px}
+  .pay-bill{display:flex;align-items:baseline;gap:8px;background:#FBFBFC;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:20px}
+  .pay-bill .bd{flex:1;font-size:12.5px;color:var(--muted)}
+  .pay-bill .bd .kv{font-size:12px}
+  .pay-bill .tot{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+  .pay-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .pmeth{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--text)}
+  .pmeth:hover{border-color:var(--line);background:#FBFAFA}
+  .pmeth .pi{width:34px;height:34px;border-radius:10px;background:#F4F5F6;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .pmeth b{font-size:12.5px;font-weight:600;line-height:1.2}
+  .pmeth small{font-size:10.5px;color:var(--faint);font-weight:600}
+  .pmeth.on{background:var(--ink);border-color:var(--ink)}
+  .pmeth.on b{color:#fff}
+  .pmeth.on small{color:rgba(255,255,255,.6)}
+  .pmeth.on .pi{background:rgba(255,255,255,.16)}
+  .pay-sub{border:1px solid var(--line2);border-radius:16px;padding:18px;margin-top:18px}
+  .pay-sub .ps-t{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);margin-bottom:12px}
+  .pay-sub .pn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pay-sub .pn .money{flex:1;min-width:200px}
+  .pay-sub .change{font-size:13px;color:var(--muted)}
+  .pay-sub .change b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ok)}
+  .pay-sub .change b.err{color:var(--err)}
+  .pay-msg{font-size:12px;color:var(--muted);margin-top:10px}
+  .pay-msg.err{color:var(--err);font-weight:600}
+  .split-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line2);font-size:13px}
+  .split-row:last-of-type{border-bottom:none}
+  .split-row .sm{width:30px;height:30px;border-radius:9px;background:#F4F5F6;display:flex;align-items:center;justify-content:center;flex:none}
+  .split-row .sx{flex:1;min-width:0}
+  .split-row .sx b{display:block;font-size:12.5px;font-weight:600}
+  .split-row .sx span{font-size:11px;color:var(--faint);font-weight:600}
+  .split-row .amt{width:110px;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;outline:none}
+  .split-remaining{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;font-weight:600;color:var(--muted)}
+  .split-remaining b{font-size:16px;font-variant-numeric:tabular-nums}
+  .split-remaining b.ok{color:var(--ok)}
+  .split-remaining b.err{color:var(--err)}
+  .paymodal .pfoot{display:flex;align-items:center;gap:10px;padding:16px 26px;border-top:1px solid var(--line);background:#FBFBFC;border-radius:0 0 var(--r-lg) var(--r-lg)}
+  .paymodal .pfoot .sp{flex:1}
+
+  /* POS FLOW EXTRAS */
+  .ok-check{width:64px;height:64px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:inline-flex;align-items:center;justify-content:center}
+  .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--accent-soft);border-top-color:var(--accent);display:inline-block;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .receipt{background:#FBFBFC;border:1px dashed var(--line2);border-radius:14px;padding:18px;font-size:12.5px;max-height:340px;overflow-y:auto}
+  .receipt .rh{text-align:center;border-bottom:1px dashed var(--line2);padding-bottom:12px;margin-bottom:10px}
+  .receipt .rh b{font-size:13px;display:block}
+  .receipt .rh small{color:var(--faint);font-size:11px;line-height:1.6;display:block;margin-top:3px}
+  .receipt .row{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0}
+  .receipt .row b{font-weight:600}
+  .receipt .row.muted{color:var(--muted)}
+  .receipt .tot{border-top:1px dashed var(--line2);margin-top:8px;padding-top:8px;font-size:13.5px;font-weight:700;display:flex;justify-content:space-between}
+  .rqty{flex:none;margin:6px 8px 0 0}
+  .rqty .amt{width:64px;border:1px solid var(--line2);border-radius:9px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;outline:none}
+  .disabled{opacity:.4;pointer-events:none}
+
+  /* ================= HAMBURGER MENU ================= */
+  .hamburger{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);cursor:pointer;flex:none}
+  .hamburger:hover{background:#F4F5F6}
+  .hmenu{position:absolute;top:76px;left:28px;z-index:200;width:min(340px,calc(100vw - 56px));max-height:calc(100vh - 110px);overflow-y:auto;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:10px;display:none;flex-direction:column}
+  .hmenu.on{display:flex}
+  .hmenu .hm-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .hmenu .hm-hd .logo{width:32px;height:32px;border-radius:10px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:none}
+  .hmenu .hm-hd b{display:block;font-size:13px}
+  .hmenu .hm-hd small{font-size:10.5px;color:var(--faint);font-weight:600}
+  .hmenu .grp{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);padding:14px 10px 6px}
+  .hmenu a{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:2px;font-size:13px;color:#4b4b4b;text-decoration:none;cursor:pointer;border-radius:var(--r-pill)}
+  .hmenu a:hover{background:#F4F5F6}
+  .hmenu a.on{background:var(--ink);color:#fff}
+  .hmenu a .ic{width:18px;text-align:center;flex:none;color:var(--faint)}
+  .hmenu a.on .ic{color:#fff}
+  .hmenu a .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hmenu a .cnt{font-size:10px;font-weight:600;background:#EFEFEF;color:var(--muted);border-radius:999px;padding:1px 8px;flex:none}
+  .hmenu a.on .cnt{background:rgba(255,255,255,.16);color:#fff}
+  .hmenu .hm-ft{border-top:1px solid var(--line);margin-top:8px;padding:10px 8px 4px}
+  .hmenu .hm-ft .st{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:6px}
+  .hmenu .hm-ft .st .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+  .hmenu .hm-ft .u{display:flex;align-items:center;gap:10px;padding:8px 6px}
+  .hmenu .hm-ft .avatar{width:30px;height:30px;border-radius:50%;background:#ECEDF0;color:var(--text);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+  .hmenu .hm-ft .u .nm{font-size:12.5px;font-weight:600;line-height:1.2}
+  .hmenu .hm-ft .u .rl{font-size:11px;color:var(--faint)}
+  .hmenu .hm-ft .logout{display:flex;align-items:center;gap:8px;color:var(--err);font-size:12.5px;font-weight:600;padding:9px 10px;border-radius:var(--r-pill);margin-bottom:2px}
+  .hmenu .hm-ft .logout:hover{background:var(--err-bg)}
+  .hbackdrop{position:fixed;inset:0;z-index:150;background:rgba(17,17,17,.2);display:none}
+  .hbackdrop.on{display:block}
+
+  /* Scrollbar subtle */
+  nav.menu::-webkit-scrollbar,.content::-webkit-scrollbar,.cart .items::-webkit-scrollbar{width:8px;height:8px}
+  nav.menu::-webkit-scrollbar-thumb,.content::-webkit-scrollbar-thumb,.cart .items::-webkit-scrollbar-thumb{background:#E5E5E6;border-radius:4px}
+  nav.menu::-webkit-scrollbar-track,.content::-webkit-scrollbar-track{background:transparent}
+
+  @media (max-width:1080px){ .ana{grid-template-columns:1fr} }
+  @media (max-width:960px){ .pos-body{flex-direction:column} .cart{width:100%} .prod-grid{grid-template-columns:repeat(3,1fr)} .sum{grid-template-columns:1fr} .sum.cols4{grid-template-columns:repeat(2,1fr)} .mstrip{grid-template-columns:repeat(2,1fr)} .attention{grid-template-columns:1fr} .kv-grid{grid-template-columns:1fr} .grid2{grid-template-columns:1fr} }
+  @media (max-width:860px){ body{padding:12px} .app{height:calc(100vh - 24px)} .app{flex-direction:column} .sidebar{width:100%;height:auto;border-right:none;border-bottom:1px solid var(--line)} nav.menu{display:flex;flex-wrap:wrap} nav.menu .grp{display:none} nav.menu a{width:auto} .side-vers{display:none} .topbar{flex-wrap:wrap;height:auto;padding:14px 20px} .input{width:100%} .prod-grid{grid-template-columns:repeat(2,1fr)} }
+</style>
+</head>
+<body>
+
+  <!-- ================= STEP 1: LOGIN (SC-AUTH-01) ================= -->
+  <div class="view on" id="view-login">
+    <div class="card">
+      <span class="mono-tag">SC-AUTH-01</span>
+      <h1>Masuk</h1>
+      <p style="color:var(--muted);font-size:12.5px">Silakan masukkan identifier pengguna dan password Anda.</p>
+
+      <div class="scenario">
+        <span class="sc-label">Skenario demo — pilih role retail</span>
+        <span class="seg on" data-sc="retail">Retail Kasir</span>
+        <span class="seg" data-sc="backoffice">Back Office</span>
+        <span class="seg" data-sc="manager">Manager</span>
+      </div>
+
+      <div class="identity">
+        <span class="avatar" data-p-avatar>NP</span>
+        <div>
+          <div class="nm" data-p-name>Nadia Putri</div>
+          <div class="rl" data-p-role>Retail Kasir · Outlet Senayan</div>
+        </div>
+        <span class="badge err" data-p-badge style="display:none">High-Risk</span>
+      </div>
+
+      <form id="login-form" onsubmit="return false">
+        <div class="field">
+          <label for="f-identifier">Identifier Pengguna</label>
+          <input id="f-identifier" type="text" placeholder="Identifier pengguna" required>
+        </div>
+        <div class="field">
+          <label for="f-password">Password</label>
+          <input id="f-password" type="password" placeholder="Password" required>
+        </div>
+        <div class="optrow">
+          <label class="check"><input type="checkbox"> Remember Login</label>
+        </div>
+        <button class="btn primary" type="submit" id="btn-login">Masuk</button>
+      </form>
+
+      <div class="errbox" id="errbox-login">
+        <span class="ic">!</span>
+        <span>Identifier atau password yang Anda masukkan tidak valid.</span>
+      </div>
+
+      <p class="foot-note">Data dummy untuk mockup · SC-AUTH-01 (FRD-01 · PRD-01) · Landing view &amp; menu mengikuti role terpilih (routing-halaman.md §2) · Role berisiko tinggi (Outlet Manager) melewati verifikasi PIN (SC-AUTH-02 · FR-AUTH-05).</p>
+    </div>
+  </div>
+
+  <!-- ================= STEP 2: PIN MODAL (SC-AUTH-02) ================= -->
+  <div class="overlay" id="pin-overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+      <span class="mono-tag">SC-AUTH-02</span>
+      <h1 id="pin-title">Verifikasi PIN</h1>
+
+      <div class="stepper">
+        <span class="step done">Login ✓</span>
+        <span class="sep">→</span>
+        <span class="step on">Verifikasi PIN</span>
+      </div>
+
+      <div class="identity">
+        <span class="avatar" data-p-avatar>SD</span>
+        <div>
+          <div class="nm" data-p-name>Sari Dewi</div>
+          <div class="rl" data-p-role>Outlet Manager · Outlet Senayan</div>
+        </div>
+        <span class="badge err">High-Risk</span>
+      </div>
+
+      <p class="note">Verifikasi tambahan diperlukan untuk melanjutkan.</p>
+
+      <form id="pin-form" onsubmit="return false">
+        <div class="field">
+          <label for="pin-1">PIN Verifikasi</label>
+          <div class="pinrow">
+            <input id="pin-1" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 1">
+            <input id="pin-2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 2">
+            <input id="pin-3" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 3">
+            <input id="pin-4" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="1" placeholder="•" aria-label="Digit PIN 4">
+          </div>
+          <p class="pin-hint">Masukkan 4 digit PIN.</p>
+        </div>
+        <button class="btn primary" type="submit" id="btn-verify" disabled>Verifikasi</button>
+      </form>
+
+      <div class="errbox" id="errbox-pin">
+        <span class="ic">!</span>
+        <span>PIN yang Anda masukkan tidak valid.</span>
+      </div>
+
+      <div class="back"><a id="btn-cancel">Batal &amp; kembali ke Login</a></div>
+
+      <p class="modal-foot-note">Data dummy untuk mockup · SC-AUTH-02 (FRD-01 · FR-AUTH-05) · PIN 4 digit = keputusan UI mockup · Role berisiko tinggi di-flag via FRD-03 (FR-URP-09).</p>
+    </div>
+  </div>
+
+  <!-- ================= STEP 3: OPEN SHIFT (SC-SHF-01/02) — hanya Retail Kasir ================= -->
+  <div class="view" id="view-shift">
+    <div class="app">
+      <div class="main">
+        <header class="topbar">
+          <div class="search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" placeholder="Cari…">
+          </div>
+          <div class="t-right">
+            <div class="vdiv"></div>
+            <div class="user">
+              <div>
+                <div class="nm" data-p-name>Nadia Putri</div>
+                <div class="rl" data-p-role>Retail Kasir · Outlet Senayan</div>
+              </div>
+              <span class="avatar2" data-p-avatar>NP</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="content">
+          <div class="stack">
+            <div class="welcome">
+              <div>
+                <h1>Shift — Status &amp; Buka Shift</h1>
+                <p>Periksa status shift pada register ini sebelum operasional POS retail. <span class="mono-tag">SC-SHF-01/02</span></p>
+              </div>
+              <div class="right">
+                <span class="badge warn" id="shift-badge"><span class="b-dot" style="background:var(--warn)"></span> Belum ada shift aktif</span>
+              </div>
+            </div>
+
+            <div class="shift-wrap">
+              <div class="shift-card">
+                <div class="stepper">
+                  <span class="step done">Login ✓</span>
+                  <span class="sep">→</span>
+                  <span class="step on">Buka Shift</span>
+                  <span class="sep">→</span>
+                  <span class="step">POS Main</span>
+                </div>
+
+                <div class="ctx">
+                  <span class="org"><span class="logo">U</span> Outlet Senayan</span>
+                  <span><b>Unit 01</b></span>
+                  <span>|</span>
+                  <span>Register <b>REG-02</b></span>
+                  <span>|</span>
+                  <span>Business date <b>12-08-2026</b> <span class="badge gray">BRU-11</span></span>
+                  <span class="right">
+                    <span>Retail Kasir <b data-p-name>Nadia Putri</b></span>
+                    <span class="avatar" data-p-avatar>NP</span>
+                  </span>
+                </div>
+
+                <div class="field">
+                  <label for="opening-cash">Saldo Awal (Opening Cash)</label>
+                  <input id="opening-cash" type="text" inputmode="numeric" placeholder="0" style="font-variant-numeric:tabular-nums">
+                </div>
+
+                <div class="shift-note">
+                  <span class="ic">i</span>
+                  <span>Satu register hanya dapat memiliki satu shift aktif. Konteks outlet/register mengikuti perangkat (PRD-19). Formula opening cash ditetapkan pada SRS (FRD-08).</span>
+                </div>
+
+                <div class="ok-state" id="shift-ok">
+                  <span class="ic">✓</span>
+                  <span>Shift berhasil dibuka. Shift aktif pada register REG-02.</span>
+                </div>
+
+                <div class="shift-actions">
+                  <button class="btn plain" type="button" id="btn-shift-cancel">Batal</button>
+                  <button class="btn primary" type="button" id="btn-open-shift">Buka Shift</button>
+                  <button class="btn primary" type="button" id="btn-to-pos" style="display:none">Lanjut ke POS Main →</button>
+                </div>
+              </div>
+
+              <p class="foot-note" style="margin-top:18px">Data dummy untuk mockup · SC-SHF-01/02 Shift Status &amp; Open Shift (FRD-08 · FR-SHF-01/02 · PRD-08) · Retail Kasir membuka shift sebelum transaksi (alur-operasional-pos.md §1).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= STEP 4: APP SHELL (per role retail) ================= -->
+  <div class="view" id="view-app">
+    <div class="app" id="pos-app">
+
+      <!-- ============ SIDEBAR (kategori produk retail — hanya Retail Kasir) ============ -->
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <span class="logo">U</span>
+          <div>
+            <div class="nm">UniPOS Retail</div>
+            <div class="sb">Retail Point of Sale</div>
+          </div>
+        </div>
+
+        <nav class="menu">
+          <div class="grp">Kategori Produk</div>
+          <a class="cat on" data-cat="all"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          </span><span class="lbl">Semua</span><span class="cnt">9</span></a>
+          <a class="cat" data-cat="snack"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><path d="M7 8v-2a5 5 0 0 1 10 0v2"/></svg>
+          </span><span class="lbl">Snack</span><span class="cnt">3</span></a>
+          <a class="cat" data-cat="minuman"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 11H3l2 9h10l2-9Z"/><path d="M9 7l1-3h4l1 3"/><path d="M17 11l2-7"/></svg>
+          </span><span class="lbl">Minuman</span><span class="cnt">2</span></a>
+          <a class="cat" data-cat="skincare"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 4.5-3 5.8V21H8v-6.2C6.2 13.5 5 11.4 5 9a7 7 0 0 1 7-7Z"/></svg>
+          </span><span class="lbl">Skincare</span><span class="cnt">2</span></a>
+          <a class="cat" data-cat="rumah"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 22v-8h6v8"/></svg>
+          </span><span class="lbl">Rumah Tangga</span><span class="cnt">2</span></a>
+        </nav>
+
+        <div class="side-vers">v0.6 · POS Retail role-based · SC-RTL/POS/PAY/SHF/RPT/AUD · Data dummy</div>
+      </aside>
+
+      <!-- ============ MAIN ============ -->
+      <div class="main">
+
+        <!-- Topbar -->
+        <header class="topbar">
+          <button class="hamburger" id="btn-hamburger" title="Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+          </button>
+          <div class="search" id="top-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="search-input" placeholder="Cari produk / SKU / transaksi…">
+          </div>
+          <div class="t-right">
+            <span class="bell">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span class="red"></span>
+            </span>
+            <span class="vdiv"></span>
+            <div class="user">
+              <span class="avatar2" data-p-avatar>NP</span>
+              <div>
+                <div class="nm" data-p-name>Nadia Putri</div>
+                <div class="rl" data-p-role>Retail Kasir · Outlet Senayan</div>
+              </div>
+            </div>
+            <span class="chev">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </div>
+        </header>
+
+        <!-- Hamburger backdrop & dropdown (menu difilter per role) -->
+        <div class="hbackdrop" id="hbackdrop"></div>
+        <div class="hmenu" id="hmenu">
+          <div class="hm-hd">
+            <span class="logo">U</span>
+            <div>
+              <b>UniPOS Retail</b>
+              <small>Outlet Senayan · Unit 01 · REG-02</small>
+            </div>
+          </div>
+
+          <div class="grp" data-role="retail">Penjualan (Retail)</div>
+          <a class="pg on" data-page="pos" data-role="retail"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </span><span class="lbl">POS Retail — Checkout</span></a>
+          <a class="pg" data-page="scale" data-role="retail"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2"/><path d="M12 19v2"/><path d="M5 7 3 5"/><path d="m19 7 2-2"/><path d="M5 17l-2 2"/><path d="m19 17 2 2"/><circle cx="12" cy="12" r="4"/></svg>
+          </span><span class="lbl">Barcode Timbangan</span></a>
+          <a class="pg" data-page="shift" data-role="retail"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+          </span><span class="lbl">Shift &amp; Kas</span></a>
+
+          <div class="grp" data-role="retail backoffice">Retur &amp; Penukaran</div>
+          <a class="pg" data-page="return" data-role="retail backoffice"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </span><span class="lbl">Return Orders</span><span class="cnt">1</span></a>
+          <a class="pg" data-page="exchange" data-role="retail backoffice"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10M7 7l2-2M7 7l2 2"/><path d="M17 17H7M17 17l-2-2M17 17l-2 2"/></svg>
+          </span><span class="lbl">Exchange Orders</span></a>
+          <a class="pg" data-page="crossoutlet" data-role="backoffice"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M21 12a9 9 0 0 1-9 9"/></svg>
+          </span><span class="lbl">Cross-Outlet Return</span></a>
+
+          <div class="grp" data-role="backoffice">Operasional</div>
+          <a class="pg" data-page="fulfillment" data-role="backoffice"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+          </span><span class="lbl">Fulfillment (Pickup/Ship)</span></a>
+          <a class="pg" data-page="batch" data-role="backoffice"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h8"/><path d="M8 10h8M8 14h4"/></svg>
+          </span><span class="lbl">Batch &amp; Expiry</span></a>
+          <a class="pg" data-page="serial" data-role="backoffice"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span><span class="lbl">Serial Number</span></a>
+
+          <div class="grp" data-role="retail backoffice manager">Stok &amp; Lokasi</div>
+          <a class="pg" data-page="multistock" data-role="retail backoffice manager"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span><span class="lbl">Multi-Location Stock</span></a>
+
+          <div class="grp" data-role="manager">Manajemen Outlet</div>
+          <a class="pg" data-page="dashboard" data-role="manager"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="1"/><rect x="12" y="6" width="3" height="12" rx="1"/><rect x="17" y="13" width="3" height="5" rx="1"/></svg>
+          </span><span class="lbl">Dashboard Retail</span></a>
+          <a class="pg" data-page="approval" data-role="manager"><span class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </span><span class="lbl">Approval Inbox</span><span class="cnt">2</span></a>
+
+          <div class="hm-ft">
+            <div class="st"><span class="dot"></span> Online · Sinkron 14:02 <span class="mono-tag">SC-SYN-01</span></div>
+            <div class="u">
+              <span class="avatar" data-p-avatar>NP</span>
+              <div><div class="nm" data-p-name>Nadia Putri</div><div class="rl" data-p-role>Retail Kasir · Outlet Senayan</div></div>
+            </div>
+            <a class="logout" id="btn-logout">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+              Logout
+            </a>
+          </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+          <div class="stack">
+
+            <!-- ============ PAGE: POS RETAIL MAIN (Retail Kasir · SC-POS-01/02) ============ -->
+            <section class="page on" id="page-pos">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>POS Retail — Checkout</h1>
+                    <p>Walk-in · konteks transaksi read-only (FR-POS-01) · checkout retail berbasis barcode/SKU <span class="mono-tag">SC-POS-01/02</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">POS Retail</span>
+                    <span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> Register online</span>
+                  </div>
+                </div>
+
+                <div class="ctx">
+                  <span class="org"><span class="logo">U</span> Outlet Senayan</span>
+                  <span><b>Unit 01</b></span>
+                  <span>|</span>
+                  <span>Register <b>REG-02</b></span>
+                  <span>|</span>
+                  <span>Business date <b>12-08-2026</b> <span class="badge gray">BRU-11</span></span>
+                  <span class="right">
+                    <span data-p-ctx-role>Retail Kasir</span> <b data-p-name>Nadia Putri</b>
+                    <span class="avatar" data-p-avatar>NP</span>
+                  </span>
+                </div>
+
+                <div class="orderbar">
+                  <span class="tab on">Walk-in</span><span class="tab">Pickup</span><span class="tab">Delivery</span><span class="tab">Online</span>
+                  <span class="sp"></span>
+                  <span class="input">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input id="scan-sku" type="text" placeholder="Cari nama / SKU / barcode…">
+                  </span>
+                  <span class="btn primary sm" id="btn-scan">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+                    Scan Barcode
+                  </span>
+                </div>
+
+                <div class="pos-body">
+                  <div class="catalog">
+                    <div class="prod-grid">
+                      <div class="prod" data-cat="snack"><div class="ph">🍟</div><b>Chitato Sapi Panggang</b><small>Rp15.500</small><span class="sku">899123400001</span></div>
+                      <div class="prod" data-cat="snack"><div class="ph">🍪</div><b>Oreo Vanilla</b><small>Rp13.000</small><span class="sku">899123400002</span></div>
+                      <div class="prod" data-cat="snack"><div class="ph">🍫</div><b>SilverQueen 3in1</b><small>Rp22.500</small><span class="sku">899123400003</span></div>
+                      <div class="prod" data-cat="minuman"><div class="ph">🥤</div><b>Coca-Cola 330ml</b><small>Rp7.500</small><span class="sku">899123400004</span></div>
+                      <div class="prod" data-cat="minuman"><div class="ph">🧋</div><b>Teh Pucuk Harum</b><small>Rp6.000</small><span class="sku">899123400005</span></div>
+                      <div class="prod" data-cat="skincare"><div class="ph">🧴</div><b>Garnier Sakura Serum</b><small>Rp54.500</small><span class="sku">899123400006</span></div>
+                      <div class="prod" data-cat="skincare"><div class="ph">🌸</div><b>Wardah Crystal Secret</b><small>Rp28.000</small><span class="sku">899123400007</span></div>
+                      <div class="prod" data-cat="rumah"><div class="ph">🧺</div><b>Downy Molto 850ml</b><small>Rp42.000</small><span class="sku">899123400008</span></div>
+                      <div class="prod" data-cat="rumah"><div class="ph">🧼</div><b>Rinso AntiNoda 770g</b><small>Rp45.500</small><span class="sku">899123400009</span></div>
+                    </div>
+                    <p class="foot-note" style="margin-top:6px">Hasil pencarian hanya menampilkan produk aktif sesuai availability outlet/kanal (FR-POS-04/05) · Produk retail memiliki SKU &amp; barcode unik (BR-RTL-01).</p>
+                  </div>
+
+                  <div class="cart">
+                    <div class="chd">
+                      <div>
+                        <div class="t">Pesanan · T-101</div>
+                        <div class="s faint" style="font-size:11px;margin-top:2px">Walk-in · FR-POS-03</div>
+                      </div>
+                      <div class="right"><span class="badge gray" id="badge-order">Draft</span></div>
+                    </div>
+                    <div class="items">
+                      <div class="line-item">
+                        <div class="nm">
+                          <b>Chitato Sapi Panggang</b>
+                          <small>Rp15.500 · SKU 899123400001</small>
+                          <div class="qty"><b>−</b><span>2</span><b>+</b></div>
+                        </div>
+                        <div class="pr">Rp31.000</div>
+                      </div>
+                      <div class="line-item">
+                        <div class="nm">
+                          <b>Coca-Cola 330ml</b>
+                          <small>Rp7.500 · SKU 899123400004</small>
+                          <div class="qty"><b>−</b><span>2</span><b>+</b></div>
+                        </div>
+                        <div class="pr">Rp15.000</div>
+                      </div>
+                      <div class="line-item">
+                        <div class="nm">
+                          <b>Garnier Sakura Serum</b>
+                          <small>Rp54.500 · SKU 899123400006</small>
+                          <div class="qty"><b>−</b><span>1</span><b>+</b></div>
+                        </div>
+                        <div class="pr">Rp54.500</div>
+                      </div>
+                    </div>
+                    <div class="sum">
+                      <div class="kv"><span>Subtotal</span><b>Rp100.500</b></div>
+                      <div class="kv"><span>Discount</span><span>— Rp0</span></div>
+                      <div class="kv"><span>PPN 11%</span><span>Rp11.055</span></div>
+                      <div class="kv total"><span>Total</span><span>Rp111.555</span></div>
+                    </div>
+                    <div class="actions">
+                      <span class="btn sm">Tahan Order</span>
+                      <span class="btn sm">Split Bill</span>
+                      <span class="btn sm">Merge</span>
+                      <span class="btn sm danger">Batal</span>
+                      <span class="btn primary full" id="btn-bayar">Bayar Rp111.555</span>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-POS-01/02 POS Retail Main (FRD-06 · FR-POS-01..05) · Checkout retail berbasis barcode/SKU (BR-POS-06, PRD-04) · Kalkulasi subtotal/PPN konsisten di semua output (BR-POS-21, BRU-05) · Kategori produk di sidebar menyaring katalog.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: SCALE BARCODE / VARIABLE WEIGHT (Retail Kasir · SC-RTL-09) ============ -->
+            <section class="page" id="page-scale">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Barcode Timbangan / Berat Variabel</h1>
+                    <p>Harga terhitung dari berat × harga per satuan berat <span class="mono-tag">SC-RTL-09</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="badge gray"><span class="b-dot" style="background:var(--muted)"></span> PLU + Weight</span>
+                  </div>
+                </div>
+
+                <div class="banner ok">
+                  <span class="ic">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+                  </span>
+                  <div><b>Scale Barcode Checkout (BR-RTL-12)</b> — barcode timbangan memuat PLU + berat; harga terhitung = berat × harga per satuan berat. Struktur barcode &amp; protokol hardware dikunci SRS (FRD-21).</div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Hitungan Berat Variabel</div><div class="s">SC-RTL-09 · hasil scan → tambah ke order (PRD-06)</div></div>
+                  </div>
+                  <div class="pbd">
+                    <div class="grid2">
+                      <div>
+                        <label class="flabel">Produk / PLU</label>
+                        <select class="cashin" id="scale-plu" style="font-size:14px">
+                          <option value="25001|120000" selected>PLU 25001 — Daging Sapi Premium · Rp120.000/kg</option>
+                          <option value="25002|80000">PLU 25002 — Ikan Salmon Segar · Rp80.000/kg</option>
+                          <option value="25003|45000">PLU 25003 — Buah Organik Campur · Rp45.000/kg</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="flabel">Berat (kg) — dari barcode timbangan</label>
+                        <input type="text" class="cashin" id="scale-weight" value="1,24" style="font-size:18px">
+                      </div>
+                    </div>
+                    <div style="margin-top:16px">
+                      <label class="flabel">Harga Terhitung</label>
+                      <div class="scan-result" id="scale-result"><span>🛒</span><div><b id="scale-price">Rp148.800</b><br><span id="scale-detail">Daging Sapi Premium · 1,24 kg × Rp120.000/kg</span></div></div>
+                    </div>
+                    <div style="margin-top:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                      <span class="btn primary" id="btn-scale-add">Tambah ke Order</span>
+                      <span class="pay-msg" style="margin-top:0">Pesan: produk ditambahkan ke order dengan harga terhitung (BR-RTL-12).</span>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RTL-09 Scale Barcode Checkout (FRD-21 · FR-RTL-10 · BR-RTL-12) · Harga terhitung = berat × harga per satuan berat; struktur barcode/protokol hardware → SRS.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: RETURN ORDERS (Retail Kasir & Back Office · SC-RTL-01/02) ============ -->
+            <section class="page" id="page-return">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Return Orders</h1>
+                    <p>Pengembalian barang sesuai kebijakan retur berbasis transaksi asal (BRU-03) <span class="mono-tag">SC-RTL-01/02</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">Semua</span>
+                    <span class="chip">Pending</span>
+                    <span class="badge warn"><span class="b-dot" style="background:var(--warn)"></span> 1 pending</span>
+                    <span class="btn primary sm" id="btn-open-return">Buat Return</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Return</div><div class="s">SC-RTL-01 · return full/parsial; kondisi barang Layak jual / Tidak layak / Repair (FR-RTL-02)</div></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Return No.</th><th>Transaksi Asal</th><th class="num">Item</th><th class="num">Nilai</th><th>Kondisi</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody id="return-tbody">
+                      <tr data-rtn="RTN-0812-03"><td><b>RTN-0812-03</b></td><td>TRX-2026-0812-00067</td><td class="num">2</td><td class="num">Rp40.000</td><td><span class="badge err">Tidak layak</span></td><td><span class="badge warn">Pending</span></td><td><span class="btn sm" data-rtn-detail="RTN-0812-03">Detail</span></td></tr>
+                      <tr data-rtn="RTN-0812-02"><td><b>RTN-0812-02</b></td><td>TRX-2026-0812-00059</td><td class="num">1</td><td class="num">Rp15.500</td><td><span class="badge ok">Layak jual</span></td><td><span class="badge ok">Approved</span></td><td><span class="btn sm" data-rtn-detail="RTN-0812-02">Detail</span></td></tr>
+                      <tr data-rtn="RTN-0812-01"><td><b>RTN-0812-01</b></td><td>TRX-2026-0812-00041</td><td class="num">3</td><td class="num">Rp54.000</td><td><span class="badge violet">Repair</span></td><td><span class="badge ok">Completed</span></td><td><span class="btn sm" data-rtn-detail="RTN-0812-01">Detail</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="banner warn">
+                  <span class="ic">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  </span>
+                  <div><b>Aktivitas sensitif (KPI-05)</b> — retur mencatat pelaku, alasan, nilai, approval (BRU-08); return tanpa struk hanya bila kebijakan mengizinkan (BRU-03). Dampak stok masuk dicatat ke PRD-09 (FR-RTL-04).</div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RTL-01 Return Order List / Create &amp; SC-RTL-02 Detail (FRD-21 · FR-RTL-01/02/04 · BR-RTL-05 · BRU-03 · KPI-05) · Status Draft → Approved → Completed · Return memerlukan persetujuan sesuai kewenangan.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: EXCHANGE ORDERS (Retail Kasir & Back Office · SC-RTL-03) ============ -->
+            <section class="page" id="page-exchange">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Exchange Orders</h1>
+                    <p>Penukaran barang dengan perhitungan selisih nilai &amp; arah pembayaran <span class="mono-tag">SC-RTL-03</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">Semua</span>
+                    <span class="badge warn"><span class="b-dot" style="background:var(--warn)"></span> 1 pending</span>
+                    <span class="btn primary sm" id="btn-open-exchange">Buat Exchange</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Exchange</div><div class="s">SC-RTL-03 · selisih = nilai pengganti − nilai dikembalikan; arah charge/refund (BR-RTL-06)</div></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Exchange No.</th><th>Transaksi Asal</th><th>Barang Keluar</th><th>Barang Masuk</th><th class="num">Selisih</th><th>Arah</th><th>Status</th></tr></thead>
+                    <tbody id="exc-tbody">
+                      <tr data-exc="EXC-0812-02"><td><b>EXC-0812-02</b></td><td>TRX-2026-0812-00061</td><td>SilverQueen ×1</td><td>Oreo ×2</td><td class="num">+Rp3.500</td><td><span class="badge warn">Charge</span></td><td><span class="badge warn">Pending</span></td></tr>
+                      <tr data-exc="EXC-0812-01"><td><b>EXC-0812-01</b></td><td>TRX-2026-0812-00053</td><td>Wardah ×1</td><td>Garnier ×1</td><td class="num">+Rp26.500</td><td><span class="badge warn">Charge</span></td><td><span class="badge ok">Approved</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RTL-03 Exchange Order Create / Detail (FRD-21 · FR-RTL-03 · BR-RTL-06) · "Selisih penukaran Rp X akan ditagih/dikembalikan." · Stok masuk &amp; keluar tercatat (FR-RTL-04) · Aktivitas sensitif (KPI-05).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: CROSS-OUTLET RETURN (Back Office · SC-RTL-04) ============ -->
+            <section class="page" id="page-crossoutlet">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Cross-Outlet Return</h1>
+                    <p>Pengembalian di outlet berbeda dari outlet transaksi asal, bila kebijakan mengizinkan <span class="mono-tag">SC-RTL-04</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="badge gray"><span class="b-dot" style="background:var(--muted)"></span> Kebijakan konfigurabel</span>
+                  </div>
+                </div>
+
+                <div class="banner warn">
+                  <span class="ic">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  </span>
+                  <div><b>Kebijakan cross-outlet (BR-RTL-07)</b> — return lintas outlet hanya berjalan bila kepemilikan &amp; kebijakan akuntansi mengizinkan; transaksi asal tetap tertelusur (FR-RTL-05).</div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Cross-Outlet Return</div><div class="s">SC-RTL-04 · transaksi asal lintas outlet + outlet penerima</div></div>
+                    <div class="right"><span class="btn sm" id="btn-co-submit">Buat Cross-Outlet Return</span></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Ref</th><th>Outlet Asal</th><th>Outlet Penerima</th><th>Transaksi Asal</th><th>Status</th></tr></thead>
+                    <tbody id="co-tbody">
+                      <tr><td><b>CRTN-0812-01</b></td><td>Outlet Thamrin</td><td>Outlet Senayan</td><td>TRX-2026-0812-00055</td><td><span class="badge ok">Completed</span></td></tr>
+                      <tr><td><b>CRTN-0812-02</b></td><td>Outlet Kelapa Gading</td><td>Outlet Senayan</td><td>TRX-2026-0812-00070</td><td><span class="badge warn">Pending</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RTL-04 Cross-Outlet Return (FRD-21 · FR-RTL-05 · BR-RTL-07) · Berjalan bila kepemilikan &amp; kebijakan akuntansi mengizinkan; transaksi asal tetap tertelusur.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: FULFILLMENT BOPIS/SFS (Back Office · SC-RTL-06) ============ -->
+            <section class="page" id="page-fulfillment">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Fulfillment — Pickup / Ship</h1>
+                    <p>BOPIS (Buy Online Pickup In Store) &amp; SFS (Ship From Store) <span class="mono-tag">SC-RTL-06</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">Semua</span>
+                    <span class="chip">Pickup</span>
+                    <span class="chip">Ship</span>
+                    <span class="badge warn"><span class="b-dot" style="background:var(--warn)"></span> 2 menunggu pemrosesan</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Fulfillment</div><div class="s">SC-RTL-06 · alur New → Picked → Packed → Ready (Pickup) / Shipped (Ship) (FR-RTL-09)</div></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Order No.</th><th>Kanal</th><th>Tipe</th><th>Item</th><th class="num">Nilai</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody id="ff-tbody">
+                      <tr data-ff="FF-0812-07"><td><b>FF-0812-07</b></td><td>Web Order</td><td><span class="badge blue">Pickup</span></td><td>Garnier ×1, Downy ×1</td><td class="num">Rp96.500</td><td><span class="badge warn">New</span></td><td><span class="btn sm" data-ff-act="pick">Pick</span></td></tr>
+                      <tr data-ff="FF-0812-06"><td><b>FF-0812-06</b></td><td>Marketplace</td><td><span class="badge violet">Ship</span></td><td>Oreo ×3, Rinso ×1</td><td class="num">Rp84.500</td><td><span class="badge warn">New</span></td><td><span class="btn sm" data-ff-act="pick">Pick</span></td></tr>
+                      <tr data-ff="FF-0812-05"><td><b>FF-0812-05</b></td><td>Web Order</td><td><span class="badge blue">Pickup</span></td><td>Chitato ×2</td><td class="num">Rp31.000</td><td><span class="badge violet">Picked</span></td><td><span class="btn sm" data-ff-act="pack">Pack</span></td></tr>
+                      <tr data-ff="FF-0812-04"><td><b>FF-0812-04</b></td><td>Marketplace</td><td><span class="badge violet">Ship</span></td><td>Wardah ×2, SilverQueen ×1</td><td class="num">Rp78.500</td><td><span class="badge violet">Packed</span></td><td><span class="btn sm" data-ff-act="ship">Ship</span></td></tr>
+                      <tr data-ff="FF-0812-03"><td><b>FF-0812-03</b></td><td>Web Order</td><td><span class="badge blue">Pickup</span></td><td>Teh Pucuk ×4</td><td class="num">Rp24.000</td><td><span class="badge ok">Ready</span></td><td><span class="btn sm" data-ff-act="hand">Handover</span></td></tr>
+                      <tr data-ff="FF-0812-02"><td><b>FF-0812-02</b></td><td>Marketplace</td><td><span class="badge violet">Ship</span></td><td>Garnier ×1</td><td class="num">Rp54.500</td><td><span class="badge ok">Shipped</span></td><td><span class="btn sm disabled">Selesai</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RTL-06 Fulfillment BOPIS/SFS (FRD-21 · FR-RTL-09) · Status New → Picked → Packed → Ready / Shipped · Dampak stok alur ini tercatat ke PRD-09.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: BATCH & EXPIRY (Back Office · SC-RTL-07) ============ -->
+            <section class="page" id="page-batch">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Batch &amp; Expiry</h1>
+                    <p>Pelacakan batch &amp; tanggal kedaluwarsa untuk kategori terkonfigurasi <span class="mono-tag">SC-RTL-07</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="input">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input id="batch-search" type="text" placeholder="Cari batch / produk…">
+                    </span>
+                    <span class="badge warn"><span class="b-dot" style="background:var(--warn)"></span> 1 mendekati kedaluwarsa</span>
+                  </div>
+                </div>
+
+                <div class="banner warn">
+                  <span class="ic">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  </span>
+                  <div><b>Kedaluwarsa terdekat</b> — batch <b>B-2607</b> (Rinso AntiNoda 770g) kedaluwarsa <b>30-08-2026</b>. Pemblokiran penjualan otomatis saat kedaluwarsa → SRS (FRD-21 · Could).</div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Batch</div><div class="s">SC-RTL-07 · hanya produk kategori dengan atribut batch aktif (FR-RTL-08)</div></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Batch No.</th><th>Produk</th><th>Kategori</th><th>Expiry</th><th class="num">Qty Stok</th><th>Status</th></tr></thead>
+                    <tbody id="batch-tbody">
+                      <tr data-batch="B-2608"><td><b>B-2608</b></td><td>Downy Molto 850ml</td><td>Rumah Tangga</td><td>20-12-2026</td><td class="num">34</td><td><span class="badge ok">Aman</span></td></tr>
+                      <tr data-batch="B-2607"><td><b>B-2607</b></td><td>Rinso AntiNoda 770g</td><td>Rumah Tangga</td><td>30-08-2026</td><td class="num">12</td><td><span class="badge warn">Expiring</span></td></tr>
+                      <tr data-batch="B-2606"><td><b>B-2606</b></td><td>Garnier Sakura Serum</td><td>Skincare</td><td>15-04-2027</td><td class="num">21</td><td><span class="badge ok">Aman</span></td></tr>
+                      <tr data-batch="B-2605"><td><b>B-2605</b></td><td>Wardah Crystal Secret</td><td>Skincare</td><td>02-03-2027</td><td class="num">17</td><td><span class="badge ok">Aman</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RTL-07 Batch &amp; Expiry (FRD-21 · FR-RTL-08) · Dukungan batch = Could level, hanya kategori terkonfigurasi; countdown kedaluwarsa &amp; blokir jual otomatis → SRS.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: SERIAL NUMBER (Back Office · SC-RTL-08) ============ -->
+            <section class="page" id="page-serial">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Serial Number</h1>
+                    <p>Pelacakan unit berseri per produk (FR-RTL-08) <span class="mono-tag">SC-RTL-08</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="input">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input id="serial-search" type="text" placeholder="Cari serial / produk…">
+                    </span>
+                    <span class="badge gray"><span class="b-dot" style="background:var(--muted)"></span> Sumber: PRD-09</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Daftar Serial</div><div class="s">SC-RTL-08 · status In Stock / Sold / Returned</div></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Serial</th><th>Produk</th><th>Outlet</th><th>Transaksi</th><th>Status</th></tr></thead>
+                    <tbody id="serial-tbody">
+                      <tr><td><b>SN-9A2F-1147</b></td><td>Gadget Demo X1</td><td>Outlet Senayan</td><td>—</td><td><span class="badge ok">In Stock</span></td></tr>
+                      <tr><td><b>SN-9A2F-1146</b></td><td>Gadget Demo X1</td><td>Outlet Thamrin</td><td>TRX-2026-0812-00063</td><td><span class="badge violet">Sold</span></td></tr>
+                      <tr><td><b>SN-7B33-2081</b></td><td>Gadget Demo X1</td><td>Outlet Senayan</td><td>TRX-2026-0812-00041</td><td><span class="badge warn">Returned</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RTL-08 Serial Number (FRD-21 · FR-RTL-08) · Pelacakan per unit; perpindahan status tercatat · Dukungan = Could level.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: MULTI-LOCATION STOCK (Retail/Back Office/Manager · SC-RTL-05) ============ -->
+            <section class="page" id="page-multistock">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Multi-Location Stock</h1>
+                    <p>Visibilitas stok lintas lokasi (read-only) <span class="mono-tag">SC-RTL-05</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="badge gray"><span class="b-dot" style="background:var(--muted)"></span> Read-only</span>
+                  </div>
+                </div>
+
+                <div class="banner ok">
+                  <span class="ic">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+                  </span>
+                  <div><b>Read-only (FR-RTL-06)</b> — informasi stok lintas lokasi untuk keputusan: cek ketersediaan, alokasi, &amp; transfer antar-outlet. Mutasi stok ditangani modul stok terpusat (PRD-09).</div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Stok per Lokasi</div><div class="s">SC-RTL-05 · Senayan / Thamrin / Kelapa Gading · sumber data PRD-09</div></div>
+                  </div>
+                  <table class="tbl">
+                    <thead><tr><th>Produk</th><th class="num">Senayan</th><th class="num">Thamrin</th><th class="num">Kelapa Gading</th><th class="num">Total</th><th>Status</th></tr></thead>
+                    <tbody id="stock-tbody">
+                      <tr><td>Chitato Sapi Panggang</td><td class="num">48</td><td class="num">35</td><td class="num">22</td><td class="num">105</td><td><span class="badge ok">Cukup</span></td></tr>
+                      <tr><td>Oreo Vanilla</td><td class="num">60</td><td class="num">41</td><td class="num">33</td><td class="num">134</td><td><span class="badge ok">Cukup</span></td></tr>
+                      <tr><td>Garnier Sakura Serum</td><td class="num">21</td><td class="num">9</td><td class="num">4</td><td class="num">34</td><td><span class="badge warn">Menipis</span></td></tr>
+                      <tr><td>Downy Molto 850ml</td><td class="num">34</td><td class="num">12</td><td class="num">6</td><td class="num">52</td><td><span class="badge warn">Menipis</span></td></tr>
+                      <tr><td>Rinso AntiNoda 770g</td><td class="num">12</td><td class="num">0</td><td class="num">0</td><td class="num">12</td><td><span class="badge err">Habis (2 lokasi)</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RTL-05 Multi-Location Stock (FRD-21 · FR-RTL-06/07) · Read-only; alokasi &amp; transfer antar-outlet → modul stok terpusat (PRD-09).</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: SHIFT & KAS (Retail Kasir · SC-SHF-03..09) ============ -->
+            <section class="page" id="page-shift">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Shift &amp; Kas</h1>
+                    <p>Status shift aktif, pencatatan kas masuk/keluar, &amp; penutupan shift <span class="mono-tag">SC-SHF-03..09</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="badge ok" id="shift-page-badge"><span class="b-dot" style="background:var(--ok)"></span> Shift aktif · REG-02</span>
+                  </div>
+                </div>
+
+                <div class="ctx">
+                  <span class="org"><span class="logo">U</span> Outlet Senayan</span>
+                  <span><b>Unit 01</b></span>
+                  <span>|</span>
+                  <span>Register <b>REG-02</b></span>
+                  <span>|</span>
+                  <span>Dibuka <b>08:00</b> · Business date <b>12-08-2026</b></span>
+                  <span class="right">
+                    <span>Retail Kasir <b data-p-name>Nadia Putri</b></span>
+                    <span class="avatar" data-p-avatar>NP</span>
+                  </span>
+                </div>
+
+                <div class="sum">
+                  <div class="card light"><div class="l">Opening Cash</div><div class="v">Rp500.000</div><div class="d">Saldo awal shift</div></div>
+                  <div class="card light"><div class="l">Penjualan Tunai</div><div class="v">Rp3.214.000</div><div class="d">Pembayaran tunai periode berjalan</div></div>
+                  <div class="card light"><div class="l">Kas Diharapkan</div><div class="v">Rp3.714.000</div><div class="d">Opening + penjualan tunai</div></div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Kas Masuk / Keluar</div><div class="s">SC-SHF-07/08 · alasan wajib (FR-SHF-05)</div></div>
+                    <div class="right"><span class="btn sm" id="btn-cm-out">Kas Keluar</span><span class="btn sm primary" id="btn-cm-in">Kas Masuk</span></div>
+                  </div>
+                  <div class="pbd">
+                    <div class="cm-toggle">
+                      <span class="chip on" id="cm-type-in">Masuk</span>
+                      <span class="chip" id="cm-type-out">Keluar</span>
+                    </div>
+                    <div class="kv-grid">
+                      <div>
+                        <label class="flabel">Nominal</label>
+                        <input type="text" class="cashin" id="cm-amount" value="0" style="font-size:16px">
+                      </div>
+                      <div>
+                        <label class="flabel">Alasan</label>
+                        <textarea class="reason" id="cm-reason" placeholder="Wajib diisi…"></textarea>
+                      </div>
+                    </div>
+                    <div class="actbar" style="margin-top:16px">
+                      <span class="btn primary" id="btn-cm-save">Simpan</span>
+                      <span class="pay-msg" style="margin-top:0">Pesan: pencatatan kas tersimpan &amp; tercatat pada aktivitas shift.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Penutupan Shift</div><div class="s">SC-SHF-09 · verifikasi jumlah kas + selisih</div></div>
+                  </div>
+                  <div class="pbd">
+                    <div class="kv-grid">
+                      <div>
+                        <label class="flabel">Kas Dihitung (counted)</label>
+                        <input type="text" class="cashin" id="counted-cash" value="3.700.000" style="font-size:16px">
+                      </div>
+                      <div>
+                        <label class="flabel">Selisih</label>
+                        <div id="diff-cash" class="big" style="color:var(--err)">-Rp14.000</div>
+                      </div>
+                    </div>
+                    <div style="margin-top:18px">
+                      <label class="flabel">Catatan Penutupan</label>
+                      <textarea class="reason" id="close-reason" placeholder="Catatan…"></textarea>
+                    </div>
+                    <div class="actbar" style="margin-top:16px">
+                      <span class="btn" id="btn-close-shift">Tutup Shift</span>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-SHF-03..09 Shift &amp; Kas (FRD-08 · FR-SHF-01/02/05) · Perhitungan kas &amp; selisih final → SRS; mockup menampilkan data dummy.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: DASHBOARD RETAIL (Manager · SC-RPT-02) ============ -->
+            <section class="page" id="page-dashboard">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Dashboard Retail</h1>
+                    <p>Ringkasan performa outlet untuk Outlet Manager <span class="mono-tag">SC-RPT-02</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="chip on">Hari ini</span>
+                    <span class="chip">Minggu</span>
+                    <span class="chip">Bulan</span>
+                    <span class="badge ok"><span class="b-dot" style="background:var(--ok)"></span> Data tersinkron</span>
+                  </div>
+                </div>
+
+                <div class="ctx">
+                  <span class="org"><span class="logo">U</span> Outlet Senayan</span>
+                  <span>Business date <b>12-08-2026</b></span>
+                  <span class="right"><span>Outlet Manager <b data-p-name>Sari Dewi</b></span><span class="avatar" data-p-avatar>SD</span></span>
+                </div>
+
+                <div class="sum">
+                  <div class="card dark"><div class="l">Penjualan Hari Ini</div><div class="v">Rp28,4 Jt</div><div class="d"><span class="up">▲ 12,4%</span> vs kemarin</div></div>
+                  <div class="card light"><div class="l">Transaksi</div><div class="v">312</div><div class="d">AOV Rp91.000</div></div>
+                  <div class="card light"><div class="l">Retur Pending</div><div class="v">1</div><div class="d">Perlu review — <span class="badge warn">RTN-0812-03</span></div></div>
+                </div>
+
+                <div class="ana">
+                  <div class="panel">
+                    <div class="phd">
+                      <div><div class="t">Penjualan 7 Hari</div><div class="s">SC-RPT-02 · per outlet, periode</div></div>
+                    </div>
+                    <div class="pbd">
+                      <div class="bars">
+                        <div class="col"><div class="bar" style="height:42%"><b>18,2</b></div><small>Rab</small></div>
+                        <div class="col"><div class="bar" style="height:50%"><b>21,5</b></div><small>Kam</small></div>
+                        <div class="col"><div class="bar" style="height:38%"><b>16,9</b></div><small>Jum</small></div>
+                        <div class="col"><div class="bar" style="height:62%"><b>26,1</b></div><small>Sab</small></div>
+                        <div class="col"><div class="bar" style="height:55%"><b>23,7</b></div><small>Min</small></div>
+                        <div class="col"><div class="bar" style="height:58%"><b>25,3</b></div><small>Sen</small></div>
+                        <div class="col"><div class="bar hi" style="height:66%"><b>28,4</b></div><small>Sel</small></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="panel">
+                    <div class="phd">
+                      <div><div class="t">Perhatian</div><div class="s">Tindak lanjut manajer outlet</div></div>
+                    </div>
+                    <div class="pbd">
+                      <div class="attention" style="grid-template-columns:1fr">
+                        <div class="al">
+                          <span class="ic" style="width:26px;height:26px;border-radius:8px;background:var(--warn-bg);color:var(--warn);display:flex;align-items:center;justify-content:center;flex:none;font-weight:700">1</span>
+                          <div><div class="tt">Retur pending menunggu approval</div><div class="mm">RTN-0812-03 · Rp40.000 · di luar ambang kewenangan retail kasir</div></div>
+                        </div>
+                        <div class="al">
+                          <span class="ic" style="width:26px;height:26px;border-radius:8px;background:var(--warn-bg);color:var(--warn);display:flex;align-items:center;justify-content:center;flex:none;font-weight:700">2</span>
+                          <div><div class="tt">Stok menipis — 2 produk</div><div class="mm">Garnier Sakura Serum · Downy Molto (lihat Multi-Location Stock)</div></div>
+                        </div>
+                        <div class="al">
+                          <span class="ic" style="width:26px;height:26px;border-radius:8px;background:var(--ok-bg);color:var(--ok);display:flex;align-items:center;justify-content:center;flex:none;font-weight:700">✓</span>
+                          <div><div class="tt">Sinkronisasi stok OK</div><div class="mm">Terakhir 14:02 · semua lokasi tercatat PRD-09</div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-RPT-02 Dashboard Retail (FRD-16 · FR-RPT-02 · KPI-01/02) · Angka dummy untuk demonstrasi; sumber laporan → modul laporan terpusat.</p>
+              </div>
+            </section>
+
+            <!-- ============ PAGE: APPROVAL INBOX (Manager · SC-AUD-01..03) ============ -->
+            <section class="page" id="page-approval">
+              <div class="stack">
+                <div class="welcome">
+                  <div>
+                    <h1>Approval Inbox</h1>
+                    <p>Persetujuan aktivitas sensitif: retur &amp; penukaran di luar kewenangan <span class="mono-tag">SC-AUD-01..03</span></p>
+                  </div>
+                  <div class="right">
+                    <span class="badge warn"><span class="b-dot" style="background:var(--warn)"></span> 2 menunggu persetujuan</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Aktivitas Menunggu Persetujuan</div><div class="s">SC-AUD-01 · FR-AUD-02/03 · approval mencatat approver, waktu, keputusan (KPI-05)</div></div>
+                  </div>
+                  <div class="pbd">
+                    <div class="appr" data-appr="RTN-0812-03">
+                      <span class="aic">↩</span>
+                      <div class="ax"><b>Return RTN-0812-03</b><small>TRX-2026-0812-00067 · oleh Nadia Putri · 2 item</small></div>
+                      <span class="amt">Rp40.000</span>
+                      <span class="badge warn">Pending</span>
+                      <span class="btn sm" data-appr-detail="RTN-0812-03">Review</span>
+                    </div>
+                    <div class="appr" data-appr="EXC-0812-02">
+                      <span class="aic">⇄</span>
+                      <div class="ax"><b>Exchange EXC-0812-02</b><small>TRX-2026-0812-00061 · oleh Budi Santoso · SilverQueen → Oreo ×2</small></div>
+                      <span class="amt">+Rp3.500</span>
+                      <span class="badge warn">Pending</span>
+                      <span class="btn sm" data-appr-detail="EXC-0812-02">Review</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="phd">
+                    <div><div class="t">Syarat &amp; Alur Approval</div><div class="s">SC-AUD-02/03 · ambang kewenangan &amp; audit trail</div></div>
+                  </div>
+                  <div class="pbd">
+                    <div class="trace">
+                      <span class="step ok">Diajukan</span><span class="sep">→</span>
+                      <span class="step ok">Terkunci</span><span class="sep">→</span>
+                      <span class="step on">Menunggu Persetujuan</span><span class="sep">→</span>
+                      <span class="step">Disetujui / Ditolak</span>
+                    </div>
+                    <div class="pay-msg" style="margin-top:12px">Aktivitas di luar ambang kewenangan pengguna harus melewati approval. Semua keputusan tercatat pada audit trail (KPI-05 · FR-AUD-03).</div>
+                  </div>
+                </div>
+
+                <p class="foot-note">Data dummy untuk mockup · SC-AUD-01..03 Approval Inbox / Detail / Keputusan (FRD-16 · FR-AUD-02/03 · FRD-01 · FR-URP-09) · Approve/Reject mencatat approver &amp; timestamp.</p>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALS & OVERLAYS ================= -->
+
+  <!-- SCAN BARCODE OVERLAY (Retail Kasir · BR-POS-06) -->
+  <div class="overlay" id="scan-overlay">
+    <div class="modal">
+      <span class="mono-tag">BR-POS-06</span>
+      <h1>Scan Barcode</h1>
+      <p style="color:var(--muted);font-size:12.5px">Simulasikan pindai barcode/SKU produk retail. SKU unik per produk (BR-RTL-01).</p>
+      <div class="field">
+        <label for="scan-input">SKU / Barcode</label>
+        <input id="scan-input" type="text" placeholder="Contoh: 899123400004" style="font-family:Consolas,monospace">
+      </div>
+      <div class="errbox" id="scan-err"><span class="ic">!</span><span>Barcode tidak dikenali. Coba SKU 899123400001..009.</span></div>
+      <div class="actbar" style="margin-top:18px">
+        <span class="btn" id="btn-scan-close">Batal</span>
+        <span class="btn primary" id="btn-scan-go">Pindai &amp; Tambah</span>
+      </div>
+      <p class="modal-foot-note">Data dummy untuk mockup · Scan barcode menambahkan produk ke order T-101 (FRD-06 · BR-POS-06 · PRD-04).</p>
+    </div>
+  </div>
+
+  <!-- RETURN CREATE OVERLAY (SC-RTL-01 · FR-RTL-01/02) -->
+  <div class="overlay" id="return-overlay">
+    <div class="modal">
+      <span class="mono-tag">SC-RTL-01</span>
+      <h1>Buat Return</h1>
+      <p style="color:var(--muted);font-size:12.5px">Pengembalian berbasis transaksi asal; kondisi &amp; alasan dicatat (FR-RTL-01/02 · BRU-08).</p>
+      <div class="field">
+        <label for="r-trx">Transaksi Asal</label>
+        <input id="r-trx" type="text" placeholder="TRX-2026-0812-00068">
+      </div>
+      <div class="field">
+        <label for="r-item">Item Dikembalikan</label>
+        <input id="r-item" type="text" placeholder="Contoh: Oreo Vanilla ×1">
+      </div>
+      <div class="field">
+        <label for="r-cond">Kondisi Barang</label>
+        <select id="r-cond" class="cashin" style="font-size:13px;font-weight:600">
+          <option>Layak jual</option>
+          <option>Tidak layak</option>
+          <option>Repair</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="r-value">Nilai Return (Rp)</label>
+        <input id="r-value" type="text" placeholder="Contoh: 15.500">
+      </div>
+      <div class="field">
+        <label for="r-reason">Alasan</label>
+        <textarea class="reason" id="r-reason" placeholder="Alasan wajib…"></textarea>
+      </div>
+      <div class="actbar" style="margin-top:18px">
+        <span class="btn" id="btn-return-cancel">Batal</span>
+        <span class="btn primary" id="btn-return-save">Simpan Return</span>
+      </div>
+      <p class="modal-foot-note">Data dummy untuk mockup · Return pending memerlukan persetujuan sesuai kewenangan (SC-AUD-01..03).</p>
+    </div>
+  </div>
+
+  <!-- EXCHANGE CREATE OVERLAY (SC-RTL-03 · BR-RTL-06) -->
+  <div class="overlay" id="exc-overlay">
+    <div class="modal">
+      <span class="mono-tag">SC-RTL-03</span>
+      <h1>Buat Exchange</h1>
+      <p style="color:var(--muted);font-size:12.5px">Selisih = nilai pengganti − nilai dikembalikan; arah charge/refund (BR-RTL-06).</p>
+      <div class="field">
+        <label for="e-trx">Transaksi Asal</label>
+        <input id="e-trx" type="text" placeholder="TRX-2026-0812-00069">
+      </div>
+      <div class="field">
+        <label for="e-out">Barang Dikembalikan</label>
+        <input id="e-out" type="text" placeholder="Contoh: SilverQueen ×1">
+      </div>
+      <div class="field">
+        <label for="e-in">Barang Pengganti</label>
+        <input id="e-in" type="text" placeholder="Contoh: Oreo ×2">
+      </div>
+      <div class="field">
+        <label for="e-diff">Selisih (Rp)</label>
+        <input id="e-diff" type="text" placeholder="Contoh: 3.500">
+      </div>
+      <div class="field">
+        <label for="e-arah">Arah Selisih</label>
+        <select id="e-arah" class="cashin" style="font-size:13px;font-weight:600">
+          <option>Charge</option>
+          <option>Refund</option>
+        </select>
+      </div>
+      <div class="actbar" style="margin-top:18px">
+        <span class="btn" id="btn-exc-cancel">Batal</span>
+        <span class="btn primary" id="btn-exc-save">Simpan Exchange</span>
+      </div>
+      <p class="modal-foot-note">Data dummy untuk mockup · "Selisih penukaran Rp X akan ditagih/dikembalikan." · Aktivitas sensitif (KPI-05).</p>
+    </div>
+  </div>
+
+  <!-- PAYMENT MODAL (SC-PAY-01..08) -->
+  <div class="overlay" id="pay-overlay">
+    <div class="paymodal">
+      <div class="phd">
+        <div>
+          <div class="t">Pembayaran · T-101</div>
+          <div class="s">SC-PAY-01..08 · metode pembayaran retail · register REG-02</div>
+        </div>
+        <div class="right"><span class="btn sm" id="btn-pay-close">Batal</span></div>
+      </div>
+      <div class="pbd">
+        <div class="pay-bill">
+          <div class="bd">
+            <div class="kv"><span>Subtotal</span><b>Rp100.500</b></div>
+            <div class="kv"><span>PPN 11%</span><b>Rp11.055</b></div>
+            <div class="kv"><span>Discount</span><b>Rp0</b></div>
+          </div>
+          <div class="tot" id="pay-total">Rp111.555</div>
+        </div>
+
+        <div class="pay-grid">
+          <button class="pmeth on" data-method="tunai"><span class="pi">💵</span><b>Tunai</b><small>SC-PAY-03</small></button>
+          <button class="pmeth" data-method="debit"><span class="pi">💳</span><b>Kartu Debit</b><small>SC-PAY-04</small></button>
+          <button class="pmeth" data-method="qris"><span class="pi">▦</span><b>QRIS</b><small>SC-PAY-05</small></button>
+          <button class="pmeth" data-method="ewallet"><span class="pi">📱</span><b>E-Wallet</b><small>SC-PAY-06</small></button>
+          <button class="pmeth" data-method="kredit"><span class="pi">💳</span><b>Kartu Kredit</b><small>SC-PAY-07</small></button>
+        </div>
+
+        <div class="pay-sub">
+          <div class="ps-t">Detail Pembayaran</div>
+          <div class="pn">
+            <div class="money">
+              <label class="flabel">Uang Diterima (Tunai)</label>
+              <input type="text" class="cashin" id="cash-amount" value="120.000" style="font-size:16px">
+            </div>
+            <div class="change">
+              <label class="flabel">Kembalian</label>
+              <div><b id="pay-change">Rp8.445</b></div>
+            </div>
+          </div>
+          <div class="split-row" id="split-row" style="display:none;margin-top:14px">
+            <span class="sm">⇄</span>
+            <div class="sx"><b>Pembagian (Split)</b><span>Bagian 1 dari 2</span></div>
+            <input type="text" class="amt" value="55.778" placeholder="0">
+          </div>
+          <p class="pay-msg" id="pay-msg">Pesan: total terbayar harus ≥ Rp111.555; sisa pembayaran ditampilkan sebagai kembalian (SC-PAY-08).</p>
+        </div>
+      </div>
+      <div class="pfoot">
+        <span class="btn sm" id="btn-pay-split">Split</span>
+        <span class="sp"></span>
+        <span class="pay-msg" style="margin-top:0;margin-right:8px" id="pfoot-msg">Total Rp111.555</span>
+        <span class="btn primary" id="btn-pay-go">Bayar Rp111.555</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT STATUS OVERLAY (SC-PAY-08 · proses) -->
+  <div class="overlay" id="paystatus-overlay">
+    <div class="modal" style="text-align:center">
+      <div class="ok-check" style="margin:0 auto;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent-deep);width:64px;height:64px;border-radius:50%">
+        <div class="spin"></div>
+      </div>
+      <h1>Memproses Pembayaran</h1>
+      <p style="color:var(--muted);font-size:12.5px">Menghubungi payment provider… (SC-PAY-08)</p>
+    </div>
+  </div>
+
+  <!-- SUCCESS OVERLAY -->
+  <div class="overlay" id="success-overlay">
+    <div class="modal" style="text-align:center">
+      <div class="ok-check" style="margin:0 auto;display:inline-flex;align-items:center;justify-content:center">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <h1>Pembayaran Berhasil</h1>
+      <p style="color:var(--muted);font-size:12.5px">Order <b>T-101</b> selesai · Transaksi <b id="success-no">TRX-2026-0812-00084</b></p>
+      <div class="actbar" style="justify-content:center;margin-top:20px">
+        <span class="btn" id="btn-success-close">Kembali ke POS</span>
+        <span class="btn primary" id="btn-receipt">Cetak Struk</span>
+      </div>
+      <p class="modal-foot-note">Data dummy untuk mockup · Sukses pembayaran mengakhiri order &amp; mencatat stok ke PRD-09 (BR-POS-21).</p>
+    </div>
+  </div>
+
+  <!-- RECEIPT OVERLAY -->
+  <div class="overlay" id="receipt-overlay">
+    <div class="modal">
+      <span class="mono-tag">SC-PAY-09</span>
+      <h1>Struk Transaksi</h1>
+      <div class="receipt" style="margin-top:18px">
+        <div class="rh"><b>UniPOS — Outlet Senayan</b><small>Unit 01 · REG-02<br>12-08-2026 14:32 · T-101<br>Transaksi TRX-2026-0812-00084</small></div>
+        <div class="row"><span>Chitato Sapi Panggang ×2</span><b>Rp31.000</b></div>
+        <div class="row"><span>Coca-Cola 330ml ×2</span><b>Rp15.000</b></div>
+        <div class="row"><span>Garnier Sakura Serum ×1</span><b>Rp54.500</b></div>
+        <div class="row muted"><span>Subtotal</span><b>Rp100.500</b></div>
+        <div class="row muted"><span>PPN 11%</span><b>Rp11.055</b></div>
+        <div class="tot"><span>Total</span><span>Rp111.555</span></div>
+        <div class="row"><span>Tunai</span><b>Rp120.000</b></div>
+        <div class="row"><span>Kembalian</span><b>Rp8.445</b></div>
+        <div class="row muted" style="margin-top:8px"><span>Retail Kasir</span><span>Nadia Putri</span></div>
+      </div>
+      <div class="actbar" style="margin-top:18px">
+        <span class="btn" id="btn-receipt-close">Tutup</span>
+        <span class="btn primary">Cetak / Kirim Struk</span>
+      </div>
+      <p class="modal-foot-note">Data dummy untuk mockup · SC-PAY-09 (FRD-06) · Format struk, PPN, &amp; footer → SRS.</p>
+    </div>
+  </div>
+
+  <!-- APPROVAL DETAIL OVERLAY (SC-AUD-02/03) -->
+  <div class="overlay" id="approval-overlay">
+    <div class="modal">
+      <span class="mono-tag">SC-AUD-02/03</span>
+      <h1 id="appr-title">Review Return RTN-0812-03</h1>
+      <div class="identity" id="appr-identity">
+        <span class="avatar">↩</span>
+        <div><div class="nm">Return RTN-0812-03</div><div class="rl">TRX-2026-0812-00067 · oleh Nadia Putri · 2 item</div></div>
+        <span class="badge warn">Pending</span>
+      </div>
+      <div class="kv-grid" id="appr-detail">
+        <div><div class="kv-l">Nilai</div><div class="big">Rp40.000</div></div>
+        <div><div class="kv-l">Kondisi</div><span class="badge err">Tidak layak</span></div>
+      </div>
+      <div class="field" style="margin-top:4px">
+        <label for="appr-note">Catatan Keputusan</label>
+        <textarea class="reason" id="appr-note" placeholder="Catatan approver (opsional)…"></textarea>
+      </div>
+      <div class="actbar" style="margin-top:18px">
+        <span class="btn" id="btn-appr-reject">Tolak</span>
+        <span class="btn primary" id="btn-appr-approve">Setujui</span>
+      </div>
+      <p class="modal-foot-note">Data dummy untuk mockup · Keputusan mencatat approver &amp; timestamp (KPI-05 · FR-AUD-03).</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"><i>✓</i><span id="toast-txt">Tersimpan.</span></div>
+
+<script>
+  /* ===== ROLES & PERSONA (retail) ===== */
+  var ROLES = {
+    retail:    { name:'Nadia Putri', avatar:'NP', role:'Retail Kasir · Outlet Senayan', landing:'pos',         hr:false },
+    backoffice:{ name:'Budi Santoso', avatar:'BS', role:'Back Office / Inventory · Outlet Senayan', landing:'return', hr:false },
+    manager:   { name:'Sari Dewi', avatar:'SD', role:'Outlet Manager · Outlet Senayan', landing:'dashboard',   hr:true  }
+  };
+  var currentRole = 'retail';
+  var shiftOpen = false;
+
+  var toast = document.getElementById('toast');
+  var toastTxt = document.getElementById('toast-txt');
+  function showToast(msg){
+    toastTxt.textContent = msg;
+    toast.classList.add('on');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ toast.classList.remove('on'); }, 2600);
+  }
+  function fmt(n){ return 'Rp' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function openOv(id){ document.getElementById(id).classList.add('on'); }
+  function closeOv(id){ document.getElementById(id).classList.remove('on'); }
+
+  /* ===== PRODUCT CATALOG (retail) ===== */
+  var PRODUCTS = [
+    {sku:'899123400001', name:'Chitato Sapi Panggang', price:15500, cat:'snack'},
+    {sku:'899123400002', name:'Oreo Vanilla', price:13000, cat:'snack'},
+    {sku:'899123400003', name:'SilverQueen 3in1', price:22500, cat:'snack'},
+    {sku:'899123400004', name:'Coca-Cola 330ml', price:7500, cat:'minuman'},
+    {sku:'899123400005', name:'Teh Pucuk Harum', price:6000, cat:'minuman'},
+    {sku:'899123400006', name:'Garnier Sakura Serum', price:54500, cat:'skincare'},
+    {sku:'899123400007', name:'Wardah Crystal Secret', price:28000, cat:'skincare'},
+    {sku:'899123400008', name:'Downy Molto 850ml', price:42000, cat:'rumah'},
+    {sku:'899123400009', name:'Rinso AntiNoda 770g', price:45500, cat:'rumah'}
+  ];
+
+  /* ===== LOGIN ===== */
+  var segs = document.querySelectorAll('.seg[data-sc]');
+  segs.forEach(function(s){
+    s.addEventListener('click', function(){
+      segs.forEach(function(x){ x.classList.remove('on'); });
+      s.classList.add('on');
+      currentRole = s.getAttribute('data-sc');
+      applyPersonaPreview(currentRole);
+    });
+  });
+
+  function applyPersonaPreview(role){
+    var p = ROLES[role];
+    document.querySelectorAll('[data-p-name]').forEach(function(el){ el.textContent = p.name; });
+    document.querySelectorAll('[data-p-avatar]').forEach(function(el){ el.textContent = p.avatar; });
+    document.querySelectorAll('[data-p-role]').forEach(function(el){ el.textContent = p.role; });
+    document.querySelectorAll('[data-p-badge]').forEach(function(el){ el.style.display = p.hr ? 'inline-flex' : 'none'; });
+  }
+
+  document.getElementById('login-form').addEventListener('submit', function(){
+    var idn = document.getElementById('f-identifier').value.trim();
+    var pwd = document.getElementById('f-password').value;
+    if (!idn || !pwd){
+      document.getElementById('errbox-login').classList.add('on');
+      return;
+    }
+    document.getElementById('errbox-login').classList.remove('on');
+    if (ROLES[currentRole].hr){
+      openOv('pin-overlay');
+    } else {
+      proceedLogin();
+    }
+  });
+
+  /* ===== PIN (SC-AUTH-02) ===== */
+  var pinBoxes = ['pin-1','pin-2','pin-3','pin-4'].map(function(id){ return document.getElementById(id); });
+  pinBoxes.forEach(function(b, i){
+    b.addEventListener('input', function(){
+      if (b.value && i < pinBoxes.length - 1) pinBoxes[i+1].focus();
+      document.getElementById('btn-verify').disabled = pinBoxes.some(function(x){ return !x.value; });
+    });
+    b.addEventListener('keydown', function(e){
+      if (e.key === 'Backspace' && !b.value && i > 0) pinBoxes[i-1].focus();
+    });
+  });
+  function pinValue(){ var v=''; pinBoxes.forEach(function(b){ v+=b.value; }); return v; }
+
+  document.getElementById('pin-form').addEventListener('submit', function(){
+    var ok = pinValue() === '1234';
+    document.getElementById('errbox-pin').classList.toggle('on', !ok);
+    if (ok){ closeOv('pin-overlay'); pinBoxes.forEach(function(b){ b.value=''; }); document.getElementById('btn-verify').disabled = true; proceedLogin(); }
+  });
+
+  document.getElementById('btn-cancel').addEventListener('click', function(){
+    closeOv('pin-overlay');
+    pinBoxes.forEach(function(b){ b.value=''; });
+    document.getElementById('btn-verify').disabled = true;
+    document.getElementById('errbox-pin').classList.remove('on');
+  });
+
+  /* ===== PROCEED LOGIN → shift (retail) / app ===== */
+  function proceedLogin(){
+    applyPersonaPreview(currentRole);
+    if (currentRole === 'retail' && !shiftOpen){
+      showView('view-shift');
+    } else {
+      enterApp();
+    }
+  }
+  function showView(id){
+    document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('on'); });
+    document.getElementById(id).classList.add('on');
+  }
+
+  /* ===== OPEN SHIFT (SC-SHF-01/02) ===== */
+  document.getElementById('btn-open-shift').addEventListener('click', function(){
+    document.getElementById('shift-ok').classList.add('on');
+    document.getElementById('btn-shift-cancel').style.display = 'none';
+    document.getElementById('btn-open-shift').style.display = 'none';
+    document.getElementById('btn-to-pos').style.display = 'inline-flex';
+    document.getElementById('shift-badge').innerHTML = '<span class="b-dot" style="background:var(--ok)"></span> Shift aktif · REG-02';
+    shiftOpen = true;
+  });
+  document.getElementById('btn-shift-cancel').addEventListener('click', function(){ showView('view-login'); });
+  document.getElementById('btn-to-pos').addEventListener('click', enterApp);
+
+  /* ===== ENTER APP (per role) ===== */
+  function enterApp(){
+    showView('view-app');
+    applyRoleMenu();
+    go(ROLES[currentRole].landing);
+  }
+
+  function applyRoleMenu(){
+    var role = currentRole;
+    document.querySelectorAll('#hmenu [data-role]').forEach(function(el){
+      var roles = el.getAttribute('data-role').split(' ');
+      el.style.display = roles.indexOf(role) > -1 ? '' : 'none';
+    });
+    document.getElementById('pos-app').classList.toggle('no-side', role !== 'retail');
+  }
+
+  /* ===== NAVIGATION ===== */
+  function go(pageId){
+    document.querySelectorAll('.page').forEach(function(p){ p.classList.toggle('on', p.id === 'page-' + pageId); });
+    document.querySelectorAll('#hmenu a.pg').forEach(function(a){
+      a.classList.toggle('on', a.getAttribute('data-page') === pageId);
+    });
+    document.querySelectorAll('.content').forEach(function(c){ c.scrollTop = 0; });
+  }
+  document.querySelectorAll('#hmenu a.pg').forEach(function(a){
+    a.addEventListener('click', function(){
+      go(a.getAttribute('data-page'));
+      document.getElementById('hmenu').classList.remove('on');
+      document.getElementById('hbackdrop').classList.remove('on');
+    });
+  });
+
+  /* ===== HAMBURGER ===== */
+  document.getElementById('btn-hamburger').addEventListener('click', function(){
+    document.getElementById('hmenu').classList.add('on');
+    document.getElementById('hbackdrop').classList.add('on');
+  });
+  document.getElementById('hbackdrop').addEventListener('click', function(){
+    document.getElementById('hmenu').classList.remove('on');
+    document.getElementById('hbackdrop').classList.remove('on');
+  });
+  document.getElementById('btn-logout').addEventListener('click', function(){
+    showView('view-login');
+    document.getElementById('errbox-login').classList.remove('on');
+    document.getElementById('f-identifier').value = '';
+    document.getElementById('f-password').value = '';
+    showToast('Anda berhasil logout.');
+  });
+
+  /* ===== CATEGORY FILTER & PRODUCT ===== */
+  var cats = document.querySelectorAll('nav.menu a.cat');
+  cats.forEach(function(c){
+    c.addEventListener('click', function(){
+      cats.forEach(function(x){ x.classList.remove('on'); });
+      c.classList.add('on');
+      filterProducts(c.getAttribute('data-cat'));
+    });
+  });
+  function filterProducts(cat){
+    document.querySelectorAll('.prod').forEach(function(p){
+      p.style.display = (cat === 'all' || p.getAttribute('data-cat') === cat) ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('.prod').forEach(function(p){
+    p.addEventListener('click', function(){
+      showToast(p.querySelector('b').textContent + ' ditambahkan ke T-101.');
+    });
+  });
+
+  /* ===== SEARCH (topbar & scan-sku) ===== */
+  function bindSearch(inputId, onText){
+    document.getElementById(inputId).addEventListener('input', function(){ onText(this.value.toLowerCase()); });
+  }
+  bindSearch('search-input', function(t){
+    document.querySelectorAll('.prod').forEach(function(p){
+      var hit = p.textContent.toLowerCase().indexOf(t) > -1;
+      p.style.display = hit ? '' : 'none';
+    });
+  });
+  bindSearch('scan-sku', function(t){
+    document.querySelectorAll('.prod').forEach(function(p){
+      var hit = p.textContent.toLowerCase().indexOf(t) > -1;
+      p.style.display = hit ? '' : 'none';
+    });
+  });
+
+  /* order type tabs */
+  document.querySelectorAll('.orderbar .tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.orderbar .tab').forEach(function(x){ x.classList.remove('on'); });
+      t.classList.add('on');
+    });
+  });
+
+  /* ===== SCAN BARCODE ===== */
+  document.getElementById('btn-scan').addEventListener('click', function(){ openOv('scan-overlay'); });
+  document.getElementById('btn-scan-close').addEventListener('click', function(){ closeOv('scan-overlay'); document.getElementById('scan-input').value=''; document.getElementById('scan-err').classList.remove('on'); });
+  document.getElementById('btn-scan-go').addEventListener('click', doScan);
+  document.getElementById('scan-input').addEventListener('keydown', function(e){ if (e.key === 'Enter') doScan(); });
+  function doScan(){
+    var q = document.getElementById('scan-input').value.trim();
+    var prod = PRODUCTS.filter(function(p){ return p.sku.indexOf(q) > -1 || p.name.toLowerCase().indexOf(q.toLowerCase()) > -1; })[0];
+    if (!prod){
+      document.getElementById('scan-err').classList.add('on');
+      return;
+    }
+    document.getElementById('scan-err').classList.remove('on');
+    closeOv('scan-overlay');
+    document.getElementById('scan-input').value = '';
+    showToast(prod.name + ' (' + prod.sku + ') ditambahkan ke T-101.');
+  }
+
+  /* ===== SCALE BARCODE (SC-RTL-09) ===== */
+  function calcScale(){
+    var sel = document.getElementById('scale-plu').value.split('|');
+    var plu = sel[0], perKg = parseInt(sel[1], 10);
+    var w = parseFloat(document.getElementById('scale-weight').value.replace(',', '.')) || 0;
+    var price = Math.round(w * perKg);
+    document.getElementById('scale-price').textContent = fmt(price);
+    var name = document.getElementById('scale-plu').selectedOptions[0].textContent.split(' — ')[1];
+    document.getElementById('scale-detail').textContent = name + ' · ' + w.toFixed(2).replace('.', ',') + ' kg × ' + fmt(perKg) + '/kg';
+  }
+  document.getElementById('scale-plu').addEventListener('change', calcScale);
+  document.getElementById('scale-weight').addEventListener('input', calcScale);
+  document.getElementById('btn-scale-add').addEventListener('click', function(){
+    showToast(document.getElementById('scale-detail').textContent + ' → harga ' + document.getElementById('scale-price').textContent + ' ditambahkan ke order.');
+  });
+
+  /* ===== RETURN (SC-RTL-01/02) ===== */
+  document.getElementById('btn-open-return').addEventListener('click', function(){ openOv('return-overlay'); });
+  document.getElementById('btn-return-cancel').addEventListener('click', function(){ closeOv('return-overlay'); });
+  document.getElementById('btn-return-save').addEventListener('click', function(){
+    var trx = document.getElementById('r-trx').value.trim();
+    var item = document.getElementById('r-item').value.trim();
+    var cond = document.getElementById('r-cond').value;
+    var val = document.getElementById('r-value').value.trim();
+    var reason = document.getElementById('r-reason').value.trim();
+    if (!trx || !item || !val || !reason){ showToast('Lengkapi data return terlebih dahulu.'); return; }
+    var condBadge = { 'Layak jual':'ok', 'Tidak layak':'err', 'Repair':'violet' }[cond];
+    var no = 'RTN-0812-' + String(4 + Math.floor(Math.random()*90));
+    var row = document.createElement('tr');
+    row.innerHTML = '<td><b>' + no + '</b></td><td>' + trx + '</td><td class="num">1</td><td class="num">' + val + '</td><td><span class="badge ' + condBadge + '">' + cond + '</span></td><td><span class="badge warn">Pending</span></td><td><span class="btn sm">Detail</span></td>';
+    document.getElementById('return-tbody').appendChild(row);
+    closeOv('return-overlay');
+    document.getElementById('r-trx').value=''; document.getElementById('r-item').value=''; document.getElementById('r-value').value=''; document.getElementById('r-reason').value='';
+    showToast('Return ' + no + ' dibuat (pending).');
+  });
+  document.querySelectorAll('[data-rtn-detail]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var no = b.getAttribute('data-rtn-detail');
+      document.getElementById('appr-title').textContent = 'Detail Return ' + no;
+      showToast('Detail return ' + no + ' dibuka.');
+    });
+  });
+
+  /* ===== EXCHANGE (SC-RTL-03) ===== */
+  document.getElementById('btn-open-exchange').addEventListener('click', function(){ openOv('exc-overlay'); });
+  document.getElementById('btn-exc-cancel').addEventListener('click', function(){ closeOv('exc-overlay'); });
+  document.getElementById('btn-exc-save').addEventListener('click', function(){
+    var trx = document.getElementById('e-trx').value.trim();
+    var out = document.getElementById('e-out').value.trim();
+    var inn = document.getElementById('e-in').value.trim();
+    var diff = document.getElementById('e-diff').value.trim();
+    var arah = document.getElementById('e-arah').value;
+    if (!trx || !out || !inn || !diff){ showToast('Lengkapi data exchange terlebih dahulu.'); return; }
+    var no = 'EXC-0812-' + String(3 + Math.floor(Math.random()*90));
+    var sign = arah === 'Charge' ? '+' : '-';
+    var arahBadge = arah === 'Charge' ? 'warn' : 'ok';
+    var row = document.createElement('tr');
+    row.innerHTML = '<td><b>' + no + '</b></td><td>' + trx + '</td><td>' + out + '</td><td>' + inn + '</td><td class="num">' + sign + diff + '</td><td><span class="badge ' + arahBadge + '">' + arah + '</span></td><td><span class="badge warn">Pending</span></td>';
+    document.getElementById('exc-tbody').appendChild(row);
+    closeOv('exc-overlay');
+    document.getElementById('e-trx').value=''; document.getElementById('e-out').value=''; document.getElementById('e-in').value=''; document.getElementById('e-diff').value='';
+    showToast('Exchange ' + no + ' dibuat (pending).');
+  });
+
+  /* ===== CROSS-OUTLET (SC-RTL-04) ===== */
+  document.getElementById('btn-co-submit').addEventListener('click', function(){
+    showToast('Cross-Outlet Return dibuat (dummy) — menunggu sinkronisasi.');
+  });
+
+  /* ===== FULFILLMENT (SC-RTL-06) ===== */
+  document.querySelectorAll('[data-ff-act]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var act = b.getAttribute('data-ff-act');
+      var row = b.closest('tr');
+      var statusCell = row.children[5];
+      var next = { pick:['Picked','violet','Pack','pack'], pack:['Packed','violet','Ship','ship'], ship:['Shipped','ok','Selesai',null], hand:['Completed','ok','Selesai',null] }[act];
+      statusCell.innerHTML = '<span class="badge ' + next[1] + '">' + next[0] + '</span>';
+      if (next[3]){
+        b.textContent = next[2];
+        b.setAttribute('data-ff-act', next[3]);
+      } else {
+        b.textContent = next[2];
+        b.classList.add('disabled');
+      }
+      showToast('FF-' + row.getAttribute('data-ff') + ' → ' + next[0]);
+    });
+  });
+
+  /* ===== BATCH SEARCH (SC-RTL-07) ===== */
+  bindSearch('batch-search', function(t){
+    document.querySelectorAll('#batch-tbody tr').forEach(function(r){
+      r.style.display = r.textContent.toLowerCase().indexOf(t) > -1 ? '' : 'none';
+    });
+  });
+
+  /* ===== SERIAL SEARCH (SC-RTL-08) ===== */
+  bindSearch('serial-search', function(t){
+    document.querySelectorAll('#serial-tbody tr').forEach(function(r){
+      r.style.display = r.textContent.toLowerCase().indexOf(t) > -1 ? '' : 'none';
+    });
+  });
+
+  /* ===== SHIFT & KAS PAGE (SC-SHF-03..09) ===== */
+  var cmType = 'Masuk';
+  document.getElementById('cm-type-in').addEventListener('click', function(){ cmType='Masuk'; document.getElementById('cm-type-in').classList.add('on'); document.getElementById('cm-type-out').classList.remove('on'); });
+  document.getElementById('cm-type-out').addEventListener('click', function(){ cmType='Keluar'; document.getElementById('cm-type-out').classList.add('on'); document.getElementById('cm-type-in').classList.remove('on'); });
+  document.getElementById('btn-cm-save').addEventListener('click', function(){
+    if (!document.getElementById('cm-reason').value.trim()){ showToast('Alasan wajib diisi (FR-SHF-05).'); return; }
+    showToast('Kas ' + cmType.toLowerCase() + ' Rp' + document.getElementById('cm-amount').value + ' tersimpan.');
+    document.getElementById('cm-reason').value = '';
+  });
+  function calcDiff(){
+    var expected = 3714000;
+    var counted = parseInt(document.getElementById('counted-cash').value.replace(/\D/g,''), 10) || 0;
+    var diff = counted - expected;
+    var el = document.getElementById('diff-cash');
+    el.textContent = (diff < 0 ? '-' : '') + fmt(Math.abs(diff));
+    el.style.color = diff === 0 ? 'var(--ok)' : 'var(--err)';
+  }
+  document.getElementById('counted-cash').addEventListener('input', calcDiff);
+  document.getElementById('btn-close-shift').addEventListener('click', function(){
+    document.getElementById('shift-page-badge').innerHTML = '<span class="b-dot" style="background:var(--muted)"></span> Shift ditutup · REG-02';
+    showToast('Shift berhasil ditutup.');
+  });
+
+  /* ===== PAYMENT (SC-PAY-01..08) ===== */
+  var payTotal = 111555;
+  document.getElementById('btn-bayar').addEventListener('click', function(){ openOv('pay-overlay'); updatePayUI(); });
+  document.getElementById('btn-pay-close').addEventListener('click', function(){ closeOv('pay-overlay'); });
+  var methods = document.querySelectorAll('.pmeth');
+  methods.forEach(function(m){
+    m.addEventListener('click', function(){
+      methods.forEach(function(x){ x.classList.remove('on'); });
+      m.classList.add('on');
+      updatePayUI();
+    });
+  });
+  function currentMethod(){ var on = document.querySelector('.pmeth.on'); return on ? on.getAttribute('data-method') : 'tunai'; }
+  function updatePayUI(){
+    var cash = parseInt(document.getElementById('cash-amount').value.replace(/\D/g,''), 10) || 0;
+    var chg = cash - payTotal;
+    var el = document.getElementById('pay-change');
+    el.textContent = fmt(Math.max(chg, 0));
+    el.classList.toggle('err', chg < 0);
+    var msg = document.getElementById('pay-msg');
+    var pfoot = document.getElementById('pfoot-msg');
+    if (currentMethod() !== 'tunai'){
+      msg.textContent = 'Pesan: pembayaran non-tunai — proses provider dipicu setelah konfirmasi (SC-PAY-04..07).';
+      pfoot.textContent = 'Total ' + fmt(payTotal);
+    } else if (chg < 0){
+      msg.textContent = 'Uang diterima kurang dari total tagihan.';
+      msg.classList.add('err');
+      pfoot.textContent = 'Sisa ' + fmt(-chg);
+    } else {
+      msg.textContent = 'Pesan: total terbayar ≥ tagihan; kembalian ' + fmt(chg) + ' dikembalikan (SC-PAY-08).';
+      msg.classList.remove('err');
+      pfoot.textContent = 'Total ' + fmt(payTotal);
+    }
+  }
+  document.getElementById('cash-amount').addEventListener('input', updatePayUI);
+  document.getElementById('btn-pay-split').addEventListener('click', function(){
+    var row = document.getElementById('split-row');
+    row.style.display = row.style.display === 'none' ? 'flex' : 'none';
+  });
+  document.getElementById('btn-pay-go').addEventListener('click', function(){
+    var cash = parseInt(document.getElementById('cash-amount').value.replace(/\D/g,''), 10) || 0;
+    if (currentMethod() === 'tunai' && cash < payTotal){ showToast('Nominal kurang. Periksa uang diterima.'); return; }
+    closeOv('pay-overlay');
+    openOv('paystatus-overlay');
+    setTimeout(function(){
+      closeOv('paystatus-overlay');
+      openOv('success-overlay');
+      document.getElementById('success-no').textContent = 'TRX-2026-0812-00084';
+    }, 1500);
+  });
+
+  /* ===== SUCCESS / RECEIPT ===== */
+  document.getElementById('btn-success-close').addEventListener('click', function(){ closeOv('success-overlay'); });
+  document.getElementById('btn-receipt').addEventListener('click', function(){ closeOv('success-overlay'); openOv('receipt-overlay'); });
+  document.getElementById('btn-receipt-close').addEventListener('click', function(){ closeOv('receipt-overlay'); });
+
+  /* ===== APPROVAL (SC-AUD-01..03) ===== */
+  var apprCurrent = null;
+  document.querySelectorAll('[data-appr-detail]').forEach(function(b){
+    b.addEventListener('click', function(){
+      apprCurrent = b.getAttribute('data-appr-detail');
+      var item = b.closest('.appr');
+      var title = item.querySelector('.ax b').textContent;
+      var meta = item.querySelector('.ax small').textContent;
+      var amt = item.querySelector('.amt').textContent;
+      document.getElementById('appr-title').textContent = 'Review ' + title;
+      document.getElementById('appr-identity').querySelector('.nm').textContent = title;
+      document.getElementById('appr-identity').querySelector('.rl').textContent = meta;
+      document.getElementById('appr-detail').querySelector('.big').textContent = amt;
+      document.getElementById('appr-note').value = '';
+      openOv('approval-overlay');
+    });
+  });
+  function decideAppr(verdict){
+    if (!apprCurrent) return;
+    var item = document.querySelector('.appr[data-appr="' + apprCurrent + '"]');
+    if (item){
+      var badge = item.querySelector('.badge.warn');
+      badge.className = 'badge ' + (verdict === 'approve' ? 'ok' : 'err');
+      badge.textContent = verdict === 'approve' ? 'Approved' : 'Rejected';
+      var review = item.querySelector('[data-appr-detail]');
+      review.textContent = verdict === 'approve' ? 'Approved' : 'Rejected';
+      review.classList.add('disabled');
+      var cnt = document.querySelector('#hmenu a.pg[data-page="approval"] .cnt');
+      if (cnt){ cnt.textContent = Math.max(0, parseInt(cnt.textContent, 10) - 1); }
+    }
+    closeOv('approval-overlay');
+    apprCurrent = null;
+    showToast((verdict === 'approve' ? 'Persetujuan' : 'Penolakan') + ' tercatat (KPI-05).');
+  }
+  document.getElementById('btn-appr-approve').addEventListener('click', function(){ decideAppr('approve'); });
+  document.getElementById('btn-appr-reject').addEventListener('click', function(){ decideAppr('reject'); });
+</script>
+</body>
+</html>
