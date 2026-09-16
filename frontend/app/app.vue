@@ -1,6 +1,6 @@
 <template>
-  <div>
+  <div style="font-family: sans-serif; min-height: 100vh; background-color: #f8fafc; color: #1e293b;">
     <NuxtRouteAnnouncer />
-    <NuxtWelcome />
+    <NuxtPage />
   </div>
 </template>

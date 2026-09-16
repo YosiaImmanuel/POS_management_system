@@ -1,0 +1,166 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Permission;
+use App\Models\Role;
+use Illuminate\Database\Seeder;
+
+class RoleAndPermissionSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        $permissions = [
+            // Auth & Access
+            ['name' => 'auth:login', 'group_name' => 'auth', 'description' => 'Dapat melakukan login ke sistem'],
+            ['name' => 'auth:supervisor_override', 'group_name' => 'auth', 'description' => 'Dapat memberikan otorisasi PIN supervisor di kasir'],
+
+            // Organization & Outlet
+            ['name' => 'org:view', 'group_name' => 'organization', 'description' => 'Melihat data organisasi'],
+            ['name' => 'org:manage', 'group_name' => 'organization', 'description' => 'Mengelola profil organisasi dan brand'],
+            ['name' => 'outlet:view', 'group_name' => 'organization', 'description' => 'Melihat daftar outlet'],
+            ['name' => 'outlet:manage', 'group_name' => 'organization', 'description' => 'Membuat dan mengedit data outlet'],
+            ['name' => 'warehouse:view', 'group_name' => 'organization', 'description' => 'Melihat data gudang'],
+            ['name' => 'warehouse:manage', 'group_name' => 'organization', 'description' => 'Mengelola gudang dan central kitchen'],
+
+            // User & RBAC
+            ['name' => 'user:view', 'group_name' => 'user', 'description' => 'Melihat daftar pengguna'],
+            ['name' => 'user:create', 'group_name' => 'user', 'description' => 'Membuat pengguna baru'],
+            ['name' => 'user:update', 'group_name' => 'user', 'description' => 'Mengubah profil, role, dan scope pengguna'],
+            ['name' => 'user:delete', 'group_name' => 'user', 'description' => 'Menonaktifkan pengguna'],
+            ['name' => 'role:view', 'group_name' => 'user', 'description' => 'Melihat daftar role'],
+            ['name' => 'role:manage', 'group_name' => 'user', 'description' => 'Mengelola role dan matriks permission'],
+
+            // Catalog & Product
+            ['name' => 'product:view', 'group_name' => 'catalog', 'description' => 'Melihat katalog produk'],
+            ['name' => 'product:create', 'group_name' => 'catalog', 'description' => 'Membuat produk baru'],
+            ['name' => 'product:update', 'group_name' => 'catalog', 'description' => 'Mengedit informasi produk dan varian'],
+            ['name' => 'product:delete', 'group_name' => 'catalog', 'description' => 'Menonaktifkan produk'],
+            ['name' => 'category:manage', 'group_name' => 'catalog', 'description' => 'Mengelola kategori produk'],
+            ['name' => 'price:manage', 'group_name' => 'catalog', 'description' => 'Mengelola penetapan harga per outlet'],
+
+            // Customer
+            ['name' => 'customer:view', 'group_name' => 'customer', 'description' => 'Melihat database pelanggan'],
+            ['name' => 'customer:create', 'group_name' => 'customer', 'description' => 'Menambahkan pelanggan baru'],
+            ['name' => 'customer:update', 'group_name' => 'customer', 'description' => 'Mengubah data pelanggan'],
+
+            // POS & Order
+            ['name' => 'pos:access', 'group_name' => 'pos', 'description' => 'Akses terminal kasir POS'],
+            ['name' => 'pos:create_order', 'group_name' => 'pos', 'description' => 'Membuat order pesanan baru'],
+            ['name' => 'pos:hold_order', 'group_name' => 'pos', 'description' => 'Menyimpan dan melanjutkan keranjang belanja'],
+            ['name' => 'pos:split_bill', 'group_name' => 'pos', 'description' => 'Pecah tagihan pesanan'],
+            ['name' => 'pos:apply_discount', 'group_name' => 'pos', 'description' => 'Menerapkan diskon manual'],
+            ['name' => 'pos:void_item', 'group_name' => 'pos', 'description' => 'Membatalkan item dalam pesanan'],
+            ['name' => 'pos:void_order', 'group_name' => 'pos', 'description' => 'Membatalkan seluruh pesanan kasir'],
+            ['name' => 'pos:refund', 'group_name' => 'pos', 'description' => 'Memproses pengembalian dana transaksi'],
+
+            // Payment
+            ['name' => 'payment:process', 'group_name' => 'payment', 'description' => 'Memproses pembayaran (Cash, QRIS, EDC)'],
+            ['name' => 'payment:void', 'group_name' => 'payment', 'description' => 'Membatalkan transaksi pembayaran'],
+
+            // Shift & Cash
+            ['name' => 'shift:open', 'group_name' => 'shift', 'description' => 'Membuka shift kasir & input kas awal'],
+            ['name' => 'shift:close', 'group_name' => 'shift', 'description' => 'Menutup shift kasir & blind count'],
+            ['name' => 'shift:cash_in_out', 'group_name' => 'shift', 'description' => 'Mencatat kas masuk dan pengeluaran operasional'],
+            ['name' => 'shift:view_summary', 'group_name' => 'shift', 'description' => 'Melihat rekap laporan X/Z-Report kasir'],
+
+            // Inventory
+            ['name' => 'inventory:view', 'group_name' => 'inventory', 'description' => 'Melihat saldo stok fisik & pergerakan'],
+            ['name' => 'inventory:adjust', 'group_name' => 'inventory', 'description' => 'Melakukan penyesuaian stok rusak/hilang'],
+            ['name' => 'inventory:transfer', 'group_name' => 'inventory', 'description' => 'Membuat dan menerima transfer stok antar cabang'],
+            ['name' => 'inventory:opname', 'group_name' => 'inventory', 'description' => 'Menjalankan penghitungan stock opname'],
+
+            // Reports & Dashboard
+            ['name' => 'report:view_sales', 'group_name' => 'report', 'description' => 'Melihat laporan penjualan dan analitik'],
+            ['name' => 'report:view_financial', 'group_name' => 'report', 'description' => 'Melihat laporan finansial & rekonsiliasi'],
+            ['name' => 'report:export', 'group_name' => 'report', 'description' => 'Mengunduh ekspor data ke Excel/CSV/PDF'],
+
+            // Device Management
+            ['name' => 'device:view', 'group_name' => 'device', 'description' => 'Melihat daftar mesin kasir terdaftar'],
+            ['name' => 'device:pair', 'group_name' => 'device', 'description' => 'Generate kode pairing aktivasi perangkat'],
+            ['name' => 'device:manage', 'group_name' => 'device', 'description' => 'Mengelola register kasir dan konfigurasi printer'],
+        ];
+
+        foreach ($permissions as $perm) {
+            Permission::firstOrCreate(['name' => $perm['name']], $perm);
+        }
+
+        // Roles Definition
+        $roles = [
+            'SUPERADMIN_HQ' => [
+                'description' => 'Akses penuh ke seluruh sistem tanpa batasan outlet',
+                'is_system_role' => true,
+                'permissions' => Permission::all()->pluck('name')->toArray(),
+            ],
+            'BRAND_MANAGER' => [
+                'description' => 'Mengelola brand, katalog produk, dan laporan cabang dalam brand terkait',
+                'is_system_role' => false,
+                'permissions' => [
+                    'org:view', 'outlet:view', 'product:view', 'product:create', 'product:update',
+                    'category:manage', 'price:manage', 'customer:view', 'report:view_sales', 'report:export',
+                ],
+            ],
+            'STORE_MANAGER' => [
+                'description' => 'Manajer toko dengan wewenang operasional penuh dan otorisasi supervisor',
+                'is_system_role' => false,
+                'permissions' => [
+                    'auth:login', 'auth:supervisor_override', 'outlet:view', 'warehouse:view',
+                    'user:view', 'product:view', 'customer:view', 'customer:create', 'customer:update',
+                    'pos:access', 'pos:create_order', 'pos:hold_order', 'pos:split_bill', 'pos:apply_discount',
+                    'pos:void_item', 'pos:void_order', 'pos:refund', 'payment:process', 'payment:void',
+                    'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',
+                    'inventory:view', 'inventory:adjust', 'inventory:transfer', 'inventory:opname',
+                    'report:view_sales', 'report:export', 'device:view', 'device:manage',
+                ],
+            ],
+            'CASHIER' => [
+                'description' => 'Staf kasir operasional transaksi harian',
+                'is_system_role' => false,
+                'permissions' => [
+                    'auth:login', 'product:view', 'customer:view', 'customer:create',
+                    'pos:access', 'pos:create_order', 'pos:hold_order', 'pos:split_bill',
+                    'payment:process', 'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',
+                ],
+            ],
+            'KITCHEN_STAFF' => [
+                'description' => 'Staf dapur penerima tiket KDS',
+                'is_system_role' => false,
+                'permissions' => [
+                    'auth:login', 'pos:access',
+                ],
+            ],
+            'WAITER' => [
+                'description' => 'Pramusaji pencatat pesanan meja',
+                'is_system_role' => false,
+                'permissions' => [
+                    'auth:login', 'product:view', 'pos:access', 'pos:create_order', 'pos:hold_order',
+                ],
+            ],
+            'AUDITOR' => [
+                'description' => 'Akses pemeriksaan laporan dan log audit (Read-Only)',
+                'is_system_role' => false,
+                'permissions' => [
+                    'org:view', 'outlet:view', 'user:view', 'product:view', 'customer:view',
+                    'inventory:view', 'report:view_sales', 'report:view_financial', 'report:export',
+                ],
+            ],
+        ];
+
+        foreach ($roles as $roleName => $roleData) {
+            $role = Role::firstOrCreate(
+                ['name' => $roleName, 'organization_id' => null],
+                [
+                    'guard_name' => 'web',
+                    'description' => $roleData['description'],
+                    'is_system_role' => $roleData['is_system_role'],
+                ]
+            );
+
+            $permIds = Permission::whereIn('name', $roleData['permissions'])->pluck('id');
+            $role->permissions()->sync($permIds);
+        }
+    }
+}

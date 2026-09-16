@@ -1,0 +1,152 @@
+export interface User {
+  id: number
+  name: string
+  username: string | null
+  email: string
+  phone: string | null
+  roles: string[]
+  permissions: string[]
+  active_outlet: {
+    id: number
+    name: string
+    code: string
+    timezone: string
+    currency: string
+  } | null
+  available_outlets: Array<{
+    id: number
+    name: string
+    code: string
+  }>
+}
+
+export const useAuth = () => {
+  const config = useRuntimeConfig()
+  const apiBase = config.public.apiBase
+
+  const token = useCookie<string | null>('auth_token', {
+    maxAge: 60 * 60 * 24 * 7, // 7 days
+    sameSite: 'lax',
+  })
+
+  const user = useState<User | null>('auth_user', () => null)
+  const loading = useState<boolean>('auth_loading', () => false)
+
+  const isAuthenticated = computed(() => Boolean(token.value && user.value))
+
+  const login = async (identifier: string, password: string) => {
+    loading.value = true
+    try {
+      const res = await $fetch<{
+        success: boolean
+        message: string
+        data: { token: string; user: User }
+      }>(`${apiBase}/auth/login`, {
+        method: 'POST',
+        body: { identifier, password },
+      })
+
+      if (res.success) {
+        token.value = res.data.token
+        user.value = res.data.user
+        return { success: true, message: res.message }
+      }
+      return { success: false, message: 'Login gagal.' }
+    } catch (err: any) {
+      const msg = err.data?.message || 'Identifier atau password tidak valid.'
+      return { success: false, message: msg }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const posLogin = async (deviceUid: string, pin: string) => {
+    loading.value = true
+    try {
+      const res = await $fetch<{
+        success: boolean
+        message: string
+        data: { token: string; user: any; terminal: any }
+      }>(`${apiBase}/auth/pos-login`, {
+        method: 'POST',
+        body: { device_uid: deviceUid, pin },
+      })
+
+      if (res.success) {
+        token.value = res.data.token
+        user.value = {
+          ...res.data.user,
+          active_outlet: res.data.terminal.outlet,
+          available_outlets: [res.data.terminal.outlet],
+        }
+        return { success: true, message: res.message, terminal: res.data.terminal }
+      }
+      return { success: false, message: 'Login kasir gagal.' }
+    } catch (err: any) {
+      const msg = err.data?.message || 'PIN kasir tidak valid.'
+      return { success: false, message: msg }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const fetchMe = async () => {
+    if (!token.value) return null
+    try {
+      const res = await $fetch<{
+        success: boolean
+        data: { user: User }
+      }>(`${apiBase}/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${token.value}`,
+        },
+      })
+      if (res.success) {
+        user.value = res.data.user
+        return user.value
+      }
+    } catch (err) {
+      token.value = null
+      user.value = null
+    }
+    return null
+  }
+
+  const logout = async () => {
+    if (token.value) {
+      try {
+        await $fetch(`${apiBase}/auth/logout`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token.value}`,
+          },
+        })
+      } catch (err) {
+        // ignore
+      }
+    }
+    token.value = null
+    user.value = null
+    navigateTo('/login')
+  }
+
+  const can = (permission: string) => {
+    if (!user.value) return false
+    if (user.value.roles.includes('SUPERADMIN_HQ')) return true
+    if (user.value.permissions.includes('*')) return true
+    return user.value.permissions.includes(permission)
+  }
+
+  return {
+    token,
+    user,
+    loading,
+    isAuthenticated,
+    login,
+    posLogin,
+    fetchMe,
+    logout,
+    can,
+    apiBase,
+  }
+}
