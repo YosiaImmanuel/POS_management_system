@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\DiningTableStatusChanged;
+use App\Events\KdsTicketCreated;
+use App\Events\KdsTicketStatusChanged;
 use App\Http\Controllers\Controller;
+use App\Models\DiningTable;
 use App\Models\HeldOrder;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -13,7 +17,9 @@ use App\Models\Shift;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\InventoryService;
+use App\Services\KdsService;
 use App\Services\OrderCalculationService;
+use App\Services\TableService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +31,8 @@ class PosController extends Controller
     public function __construct(
         private OrderCalculationService $calculator,
         private InventoryService        $inventory,
+        private TableService            $tables,
+        private KdsService              $kds,
     ) {}
 
     // ─── Shift Management ─────────────────────────────────────────────────────
@@ -147,6 +155,7 @@ class PosController extends Controller
             'customer_id'               => 'nullable|exists:customers,id',
             'order_type'                => 'required|in:DINE_IN,TAKE_AWAY,DELIVERY',
             'table_identifier'          => 'nullable|string',
+            'dining_table_id'           => 'nullable|exists:dining_tables,id',
             'notes'                     => 'nullable|string',
             'discount_amount'           => 'numeric|min:0',
             'transaction_time'          => 'nullable|date', // For offline sync
@@ -186,7 +195,20 @@ class PosController extends Controller
 
         $orderNumber = $this->calculator->generateOrderNumber($outlet->code ?? 'OUT');
 
-        $order = DB::transaction(function () use ($validated, $calculated, $orderNumber, $outletId, $user) {
+        // Resolve & guard dining table (F&B dine-in flow)
+        $diningTable = null;
+        if (!empty($validated['dining_table_id'])) {
+            $diningTable = DiningTable::with('area')->findOrFail($validated['dining_table_id']);
+
+            if ($diningTable->area->outlet_id !== $outletId
+                || $diningTable->current_order_id !== null
+                || !in_array($diningTable->status, ['AVAILABLE', 'RESERVED'])
+            ) {
+                return response()->json(['message' => 'Meja tidak tersedia untuk pesanan baru.'], 422);
+            }
+        }
+
+        $order = DB::transaction(function () use ($validated, $calculated, $orderNumber, $outletId, $user, $diningTable) {
             $shift = Shift::findOrFail($validated['shift_id']);
 
             $order = Order::create([
@@ -198,7 +220,8 @@ class PosController extends Controller
                 'order_number'          => $orderNumber,
                 'idempotency_key'       => $validated['idempotency_key'],
                 'order_type'            => $validated['order_type'],
-                'table_identifier'      => $validated['table_identifier'] ?? null,
+                'table_identifier'      => $diningTable ? $diningTable->table_number : ($validated['table_identifier'] ?? null),
+                'dining_table_id'       => $diningTable?->id,
                 'subtotal'              => $calculated['subtotal'],
                 'discount_amount'       => $calculated['discount_amount'],
                 'tax_amount'            => $calculated['tax_amount'],
@@ -234,8 +257,25 @@ class PosController extends Controller
                 }
             }
 
-            return $order;
+            // F&B: occupy the table and route items to kitchen stations
+            if ($diningTable) {
+                $this->tables->occupyForOrder($diningTable, $order);
+            }
+
+            $tickets = $this->kds->createTicketsForOrder($order);
+
+            return [$order, $tickets];
         });
+
+        [$order, $tickets] = $order;
+
+        // Broadcast after commit
+        if ($diningTable) {
+            $this->broadcast(new DiningTableStatusChanged($diningTable->fresh(['area', 'currentOrder']));
+        }
+        foreach ($tickets as $ticket) {
+            $this->broadcast(new KdsTicketCreated($ticket);
+        }
 
         return response()->json(['data' => $order->load('items.modifiers')], 201);
     }
@@ -361,7 +401,7 @@ class PosController extends Controller
             }
         }
 
-        DB::transaction(function () use ($order, $validated) {
+        [$cancelledTickets, $releasedTable] = DB::transaction(function () use ($order, $validated) {
             $order->update(['status' => 'CANCELLED']);
 
             $order->items()->where('status', 'ACTIVE')->update([
@@ -370,9 +410,22 @@ class PosController extends Controller
                 'void_by'     => Auth::id(),
             ]);
 
+            // F&B: cancel pending kitchen tickets and release the dining table
+            $cancelledTickets = $this->kds->cancelTicketsForOrder($order);
+            $releasedTable    = $this->tables->releaseByOrder($order);
+
             // Restore inventory if order was already paid (COMPLETED)
             // For OPEN orders, stock was not yet deducted
+
+            return [$cancelledTickets, $releasedTable];
         });
+
+        if ($releasedTable) {
+            $this->broadcast(new DiningTableStatusChanged($releasedTable->fresh(['area', 'currentOrder']));
+        }
+        foreach ($cancelledTickets as $ticket) {
+            $this->broadcast(new KdsTicketStatusChanged($ticket);
+        }
 
         return response()->json(['data' => $order->fresh(), 'message' => 'Pesanan dibatalkan.']);
     }
@@ -498,6 +551,9 @@ class PosController extends Controller
             // Mark order as completed
             $order->update(['status' => 'COMPLETED']);
 
+            // F&B: release the dining table linked to this order
+            $releasedTable = $this->tables->releaseByOrder($order);
+
             // Deduct inventory
             $warehouse = Warehouse::where('outlet_id', $order->outlet_id)->first()
                 ?? Warehouse::where('organization_id', $order->organization_id)->first()
@@ -513,8 +569,14 @@ class PosController extends Controller
                 $this->inventory->deductForSale($warehouse->id, $itemsData, $order->id);
             }
 
-            return $payments;
+            return [$payments, $releasedTable];
         });
+
+        [$payments, $releasedTable] = $payments;
+
+        if ($releasedTable) {
+            $this->broadcast(new DiningTableStatusChanged($releasedTable->fresh(['area', 'currentOrder']));
+        }
 
         return response()->json([
             'data'    => $order->fresh(['payments.paymentMethod']),

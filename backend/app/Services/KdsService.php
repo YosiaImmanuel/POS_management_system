@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\KitchenStation;
+use App\Models\KdsTicket;
+use App\Models\Order;
+use Illuminate\Validation\ValidationException;
+
+class KdsService
+{
+    /**
+     * Split an order's active items into per-station KDS tickets based on
+     * the category → kitchen station routing.
+     * Only for DINE_IN / TAKE_AWAY orders. Returns created tickets.
+     *
+     * @return KdsTicket[]
+     */
+    public function createTicketsForOrder(Order $order): array
+    {
+        if (!in_array($order->order_type, ['DINE_IN', 'TAKE_AWAY'])) {
+            return [];
+        }
+
+        $items = $order->items()->where('status', 'ACTIVE')->with('product')->get();
+
+        // Group order items per kitchen station
+        $perStation = [];
+
+        foreach ($items as $item) {
+            $categoryId = $item->product?->category_id;
+
+            $stationIds = $categoryId
+                ? KitchenStation::where('outlet_id', $order->outlet_id)
+                    ->whereHas('categories', fn ($q) => $q->where('categories.id', $categoryId))
+                    ->pluck('id')
+                    ->toArray()
+                : [];
+
+            // Fallback: first KDS-enabled station of the outlet
+            if (empty($stationIds)) {
+                $fallback = KitchenStation::where('outlet_id', $order->outlet_id)
+                    ->where('is_kds_enabled', true)
+                    ->first();
+                $stationIds = $fallback ? [$fallback->id] : [];
+            }
+
+            foreach ($stationIds as $stationId) {
+                $perStation[$stationId][] = $item->id;
+            }
+        }
+
+        $tickets = [];
+
+        foreach ($perStation as $stationId => $orderItemIds) {
+            $ticket = KdsTicket::create([
+                'order_id'           => $order->id,
+                'kitchen_station_id' => $stationId,
+                'status'             => 'PENDING',
+                'priority'           => 'NORMAL',
+            ]);
+
+            foreach ($orderItemIds as $orderItemId) {
+                $ticket->items()->create([
+                    'order_item_id' => $orderItemId,
+                    'status'        => 'PENDING',
+                ]);
+            }
+
+            $tickets[] = $ticket->fresh(['items.orderItem.product', 'order']);
+        }
+
+        return $tickets;
+    }
+
+    /**
+     * Cancel all non-SERVED tickets of an order (on void).
+     *
+     * @return KdsTicket[] Cancelled tickets (for broadcasting)
+     */
+    public function cancelTicketsForOrder(Order $order): array
+    {
+        $tickets = KdsTicket::where('order_id', $order->id)
+            ->where('status', '!=', 'SERVED')
+            ->where('status', '!=', 'CANCELLED')
+            ->get();
+
+        foreach ($tickets as $ticket) {
+            $ticket->update(['status' => 'CANCELLED']);
+        }
+
+        return $tickets->map(fn ($t) => $t->fresh('order'))->all();
+    }
+
+    /**
+     * Advance a ticket through its lifecycle: PENDING → PREPARING → READY → SERVED.
+     */
+    public function advanceTicket(KdsTicket $ticket, string $status): KdsTicket
+    {
+        $allowedTransitions = [
+            'PENDING'   => ['PREPARING'],
+            'PREPARING' => ['READY'],
+            'READY'     => ['SERVED'],
+        ];
+
+        $allowed = $allowedTransitions[$ticket->status] ?? [];
+
+        if (!in_array($status, $allowed)) {
+            throw ValidationException::withMessages([
+                'status' => "Tiket berstatus {$ticket->status} tidak dapat diubah menjadi {$status}.",
+            ]);
+        }
+
+        $updates = ['status' => $status];
+
+        if ($status === 'PREPARING') {
+            $updates['started_at'] = now();
+        } elseif ($status === 'READY') {
+            $updates['completed_at'] = now();
+        }
+
+        $ticket->update($updates);
+
+        // Sync item statuses
+        $itemStatus = match ($status) {
+            'PREPARING'     => 'COOKING',
+            'READY', 'SERVED' => 'DONE',
+            default         => null,
+        };
+
+        if ($itemStatus) {
+            $ticket->items()->update(['status' => $itemStatus]);
+        }
+
+        return $ticket->fresh(['items.orderItem.product', 'order']);
+    }
+}

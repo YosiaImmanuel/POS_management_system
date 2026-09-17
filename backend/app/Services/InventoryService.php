@@ -18,6 +18,10 @@ use Illuminate\Validation\ValidationException;
 
 class InventoryService
 {
+    public function __construct(
+        private RecipeService $recipes,
+    ) {}
+
     /**
      * Atomically mutate stock and record the movement.
      * All stock changes MUST go through this method.
@@ -89,6 +93,34 @@ class InventoryService
         foreach ($orderItems as $item) {
             $product = Product::find($item['product_id']);
             if (!$product || !$product->is_track_stock) {
+                continue;
+            }
+
+            // Recipe/BOM: deduct raw ingredients instead of the finished product
+            $recipe = $this->recipes->resolveFor($item['product_id'], $item['variant_id'] ?? null);
+
+            if ($recipe) {
+                $portions = (float) $item['quantity'] / max((float) $recipe->yield_quantity, 0.001);
+
+                foreach ($recipe->ingredients as $ingredient) {
+                    $ingredientProduct = $ingredient->ingredientProduct;
+                    if (!$ingredientProduct || !$ingredientProduct->is_track_stock) {
+                        continue;
+                    }
+
+                    $this->mutateStock(
+                        warehouseId:    $warehouseId,
+                        productId:      $ingredient->ingredient_product_id,
+                        variantId:      null,
+                        type:           'SALE',
+                        quantityChange: -($portions * (float) $ingredient->quantity * (1 + (float) $ingredient->waste_percentage / 100)),
+                        costPerUnit:    (float) ($ingredientProduct->base_cost ?? 0),
+                        notes:          "BOM: {$product->name}",
+                        referenceType:  'App\Models\Order',
+                        referenceId:    $orderId,
+                    );
+                }
+
                 continue;
             }
 

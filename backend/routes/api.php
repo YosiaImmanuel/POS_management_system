@@ -4,10 +4,13 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\FnbController;
 use App\Http\Controllers\Api\InventoryController;
+use App\Http\Controllers\Api\KdsController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\OutletController;
 use App\Http\Controllers\Api\PosController;
+use App\Http\Controllers\Api\RecipeController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\CheckActiveOutlet;
@@ -166,6 +169,41 @@ Route::prefix('v1')->group(function () {
 
             // Offline Sync
             Route::post('/sync/batch-orders', [PosController::class, 'batchSync']);
+        });
+
+        // ─── FASE 2: F&B Operations (FRD-13) ─────────────────────────────────
+        Route::prefix('fnb')->group(function () {
+            // Areas & Tables management
+            Route::get('/areas', [FnbController::class, 'indexAreas']);
+            Route::post('/areas', [FnbController::class, 'storeArea'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
+            Route::put('/areas/{id}', [FnbController::class, 'updateArea'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
+            Route::delete('/areas/{id}', [FnbController::class, 'destroyArea'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
+
+            Route::get('/tables', [FnbController::class, 'indexTables']);
+            Route::post('/tables', [FnbController::class, 'storeTable'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
+            Route::get('/tables/status', [FnbController::class, 'tablesStatus']);
+            Route::post('/tables/move', [FnbController::class, 'moveTable'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
+            Route::post('/tables/merge', [FnbController::class, 'mergeTables'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
+            Route::get('/tables/{id}', [FnbController::class, 'showTable']);
+            Route::put('/tables/{id}', [FnbController::class, 'updateTable'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
+            Route::patch('/tables/{id}/status', [FnbController::class, 'updateTableStatus'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
+            Route::delete('/tables/{id}', [FnbController::class, 'destroyTable'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
+
+            // Recipes (BOM)
+            Route::get('/recipes', [RecipeController::class, 'index']);
+            Route::post('/recipes', [RecipeController::class, 'store'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
+            Route::get('/recipes/{id}', [RecipeController::class, 'show']);
+            Route::put('/recipes/{id}', [RecipeController::class, 'update'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
+            Route::delete('/recipes/{id}', [RecipeController::class, 'destroy'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
+        });
+
+        // ─── FASE 2: Kitchen Display System (KDS) ────────────────────────────
+        Route::prefix('kds')->group(function () {
+            Route::get('/stations', [KdsController::class, 'stations']);
+            Route::post('/stations', [KdsController::class, 'storeStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
+            Route::put('/stations/{id}', [KdsController::class, 'updateStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
+            Route::get('/stations/{id}/tickets', [KdsController::class, 'tickets'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
+            Route::patch('/tickets/{id}/status', [KdsController::class, 'updateTicketStatus'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
         });
     });
 });

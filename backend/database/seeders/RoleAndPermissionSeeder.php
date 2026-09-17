@@ -82,6 +82,13 @@ class RoleAndPermissionSeeder extends Seeder
             ['name' => 'device:view', 'group_name' => 'device', 'description' => 'Melihat daftar mesin kasir terdaftar'],
             ['name' => 'device:pair', 'group_name' => 'device', 'description' => 'Generate kode pairing aktivasi perangkat'],
             ['name' => 'device:manage', 'group_name' => 'device', 'description' => 'Mengelola register kasir dan konfigurasi printer'],
+
+            // F&B Operations (Fase 2)
+            ['name' => 'fnb:view_tables', 'group_name' => 'fnb', 'description' => 'Melihat denah meja, pindah & gabung meja'],
+            ['name' => 'fnb:manage_tables', 'group_name' => 'fnb', 'description' => 'Mengelola area, meja, dan layout denah'],
+            ['name' => 'fnb:manage_recipes', 'group_name' => 'fnb', 'description' => 'Mengelola resep & BOM produk'],
+            ['name' => 'fnb:manage_kds', 'group_name' => 'fnb', 'description' => 'Mengelola stasiun dapur & routing kategori'],
+            ['name' => 'fnb:operate_kds', 'group_name' => 'fnb', 'description' => 'Mengoperasikan layar KDS & update status tiket'],
         ];
 
         foreach ($permissions as $perm) {
@@ -101,6 +108,7 @@ class RoleAndPermissionSeeder extends Seeder
                 'permissions' => [
                     'org:view', 'outlet:view', 'product:view', 'product:create', 'product:update',
                     'category:manage', 'price:manage', 'customer:view', 'report:view_sales', 'report:export',
+                    'fnb:manage_recipes',
                 ],
             ],
             'STORE_MANAGER' => [
@@ -114,6 +122,7 @@ class RoleAndPermissionSeeder extends Seeder
                     'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',
                     'inventory:view', 'inventory:adjust', 'inventory:transfer', 'inventory:opname',
                     'report:view_sales', 'report:export', 'device:view', 'device:manage',
+                    'fnb:view_tables', 'fnb:manage_tables', 'fnb:manage_recipes', 'fnb:manage_kds', 'fnb:operate_kds',
                 ],
             ],
             'CASHIER' => [
@@ -123,13 +132,14 @@ class RoleAndPermissionSeeder extends Seeder
                     'auth:login', 'product:view', 'customer:view', 'customer:create',
                     'pos:access', 'pos:create_order', 'pos:hold_order', 'pos:split_bill',
                     'payment:process', 'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',
+                    'fnb:view_tables',
                 ],
             ],
             'KITCHEN_STAFF' => [
                 'description' => 'Staf dapur penerima tiket KDS',
                 'is_system_role' => false,
                 'permissions' => [
-                    'auth:login', 'pos:access',
+                    'auth:login', 'pos:access', 'fnb:operate_kds',
                 ],
             ],
             'WAITER' => [
@@ -137,6 +147,7 @@ class RoleAndPermissionSeeder extends Seeder
                 'is_system_role' => false,
                 'permissions' => [
                     'auth:login', 'product:view', 'pos:access', 'pos:create_order', 'pos:hold_order',
+                    'fnb:view_tables',
                 ],
             ],
             'AUDITOR' => [
