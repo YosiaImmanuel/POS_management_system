@@ -32,8 +32,8 @@ const handlePosLogin = async () => {
   if (res.success) {
     statusMessage.value = `Berhasil login: ${res.terminal?.outlet?.name}`
     setTimeout(() => {
-      navigateTo('/')
-    }, 800)
+      navigateTo('/pos')
+    }, 500)
   } else {
     statusMessage.value = ''
     errorMessage.value = res.message
@@ -47,88 +47,98 @@ const setCashierPin = (p: string) => {
 </script>
 
 <template>
-  <div style="display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background: #0f172a;">
-    <div style="background: #1e293b; color: white; padding: 32px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); text-align: center;">
-      <h1 style="font-size: 22px; font-weight: bold; margin: 0 0 6px;">Terminal Kasir POS</h1>
-      <p style="color: #94a3b8; font-size: 13px; margin: 0 0 16px;">Device ID: {{ deviceUid }}</p>
+  <div class="min-h-screen bg-slate-950 flex items-center justify-center p-4 touch-manipulation select-none">
+    <div class="bg-slate-900 border border-slate-800 text-white rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-sm tablet:max-w-md text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-sky-500/10 text-sky-400 mb-3 text-2xl font-bold">
+        POS
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">Terminal Kasir POS</h1>
+      <p class="text-xs sm:text-sm text-slate-400 mt-1 mb-4">Device ID: <span class="font-mono text-sky-400">{{ deviceUid }}</span></p>
 
-      <div v-if="errorMessage" style="background: #ef444422; color: #f87171; border: 1px solid #ef444455; padding: 10px; border-radius: 6px; font-size: 13px; margin-bottom: 12px;">
+      <!-- Alert Error -->
+      <div v-if="errorMessage" class="bg-red-500/10 border border-red-500/30 text-red-400 text-xs sm:text-sm p-3 rounded-lg mb-4">
         {{ errorMessage }}
       </div>
 
-      <div v-if="statusMessage" style="background: #10b98122; color: #34d399; border: 1px solid #10b98155; padding: 10px; border-radius: 6px; font-size: 13px; margin-bottom: 12px;">
+      <!-- Alert Success -->
+      <div v-if="statusMessage" class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs sm:text-sm p-3 rounded-lg mb-4">
         {{ statusMessage }}
       </div>
 
       <!-- PIN Display Dots -->
-      <div style="display: flex; justify-content: center; gap: 12px; margin: 20px 0;">
+      <div class="flex justify-center gap-3 sm:gap-4 my-4 sm:my-6">
         <span
           v-for="i in 6"
           :key="i"
-          :style="{
-            width: '16px',
-            height: '16px',
-            borderRadius: '50%',
-            background: i <= pin.length ? '#38bdf8' : '#334155',
-            transition: 'background 0.15s ease'
-          }"
+          class="w-4 h-4 rounded-full transition-all duration-150"
+          :class="i <= pin.length ? 'bg-sky-400 scale-110 shadow-lg shadow-sky-400/50' : 'bg-slate-700'"
         />
       </div>
 
-      <!-- Numpad Grid -->
-      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
+      <!-- Numpad Grid for Tablet Touchscreen -->
+      <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
         <button
           v-for="n in ['1', '2', '3', '4', '5', '6', '7', '8', '9']"
           :key="n"
           type="button"
           @click="appendPin(n)"
-          style="background: #334155; color: white; border: none; font-size: 24px; font-weight: 600; padding: 16px 0; border-radius: 8px; cursor: pointer;"
+          class="bg-slate-800 hover:bg-slate-700 active:bg-sky-600 active:scale-95 text-white font-semibold text-2xl py-4 sm:py-5 rounded-xl transition-all touch-manipulation shadow-sm"
         >
           {{ n }}
         </button>
         <button
           type="button"
           @click="clearPin"
-          style="background: #475569; color: #fca5a5; border: none; font-size: 16px; font-weight: 600; padding: 16px 0; border-radius: 8px; cursor: pointer;"
+          class="bg-slate-800/80 hover:bg-red-500/20 active:scale-95 text-red-400 font-semibold text-lg py-4 sm:py-5 rounded-xl transition-all touch-manipulation"
         >
           C
         </button>
         <button
           type="button"
           @click="appendPin('0')"
-          style="background: #334155; color: white; border: none; font-size: 24px; font-weight: 600; padding: 16px 0; border-radius: 8px; cursor: pointer;"
+          class="bg-slate-800 hover:bg-slate-700 active:bg-sky-600 active:scale-95 text-white font-semibold text-2xl py-4 sm:py-5 rounded-xl transition-all touch-manipulation shadow-sm"
         >
           0
         </button>
         <button
           type="button"
           @click="backspace"
-          style="background: #475569; color: white; border: none; font-size: 18px; font-weight: 600; padding: 16px 0; border-radius: 8px; cursor: pointer;"
+          class="bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-slate-300 font-semibold text-xl py-4 sm:py-5 rounded-xl transition-all touch-manipulation"
         >
           ⌫
         </button>
       </div>
 
+      <!-- Tombol Submit -->
       <button
         type="button"
         :disabled="pin.length !== 6 || loading"
         @click="handlePosLogin"
-        style="width: 100%; background: #0284c7; color: white; border: none; padding: 14px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; opacity: pin.length === 6 ? 1 : 0.5;"
+        class="w-full bg-sky-600 hover:bg-sky-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-3.5 sm:py-4 rounded-xl transition-all text-base shadow-lg shadow-sky-600/30"
       >
-        {{ loading ? 'Masuk...' : 'Buka Kasir' }}
+        {{ loading ? 'Memverifikasi...' : 'Buka Kasir' }}
       </button>
 
-      <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid #334155; display: flex; justify-content: center; gap: 8px;">
-        <button type="button" @click="setCashierPin('998877')" style="font-size: 11px; background: #334155; color: #cbd5e1; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+      <!-- Demo PIN Buttons -->
+      <div class="mt-5 pt-4 border-t border-slate-800 flex flex-wrap justify-center gap-2">
+        <button
+          type="button"
+          @click="setCashierPin('998877')"
+          class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg transition"
+        >
           Demo PIN Kasir: 998877
         </button>
-        <button type="button" @click="setCashierPin('112233')" style="font-size: 11px; background: #334155; color: #cbd5e1; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+        <button
+          type="button"
+          @click="setCashierPin('112233')"
+          class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg transition"
+        >
           Demo PIN Manager: 112233
         </button>
       </div>
 
-      <div style="margin-top: 16px;">
-        <NuxtLink to="/login" style="font-size: 13px; color: #38bdf8; text-decoration: none;">
+      <div class="mt-4">
+        <NuxtLink to="/login" class="text-xs text-sky-400 hover:underline">
           &larr; Kembali ke Login Backoffice Web
         </NuxtLink>
       </div>

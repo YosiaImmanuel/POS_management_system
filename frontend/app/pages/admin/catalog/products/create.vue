@@ -1,0 +1,205 @@
+<template>
+  <div class="p-6 max-w-4xl">
+    <div class="flex items-center gap-3 mb-6">
+      <NuxtLink to="/admin/catalog/products" class="text-gray-400 hover:text-gray-700 transition-colors">← Kembali</NuxtLink>
+      <h1 class="text-2xl font-bold text-gray-900">{{ isEdit ? 'Edit Produk' : 'Tambah Produk' }}</h1>
+    </div>
+
+    <form @submit.prevent="save" class="space-y-6">
+      <!-- Basic Info -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="font-semibold text-gray-800 mb-4">Informasi Utama</h2>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Produk *</label>
+            <input v-model="form.name" type="text" required class="input-field" placeholder="Contoh: Nasi Goreng Spesial" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">SKU *</label>
+            <input v-model="form.sku" type="text" required class="input-field" placeholder="NGS-001" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Barcode</label>
+            <input v-model="form.barcode" type="text" class="input-field" placeholder="8801234567890" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+            <select v-model="form.category_id" class="input-field">
+              <option value="">Tanpa Kategori</option>
+              <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tipe</label>
+            <select v-model="form.type" class="input-field">
+              <option value="STANDARD">Standard</option>
+              <option value="VARIANT_PARENT">Memiliki Varian</option>
+              <option value="COMBO">Paket / Combo</option>
+              <option value="INGREDIENT">Bahan Baku</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Harga Jual (Rp) *</label>
+            <input v-model.number="form.base_price" type="number" min="0" required class="input-field" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Harga Pokok (Rp)</label>
+            <input v-model.number="form.base_cost" type="number" min="0" class="input-field" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Satuan</label>
+            <select v-model="form.unit" class="input-field">
+              <option value="PCS">PCS</option>
+              <option value="KG">KG</option>
+              <option value="PORTION">Porsi</option>
+              <option value="LITER">Liter</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+            <textarea v-model="form.description" rows="3" class="input-field resize-none" placeholder="Deskripsi singkat produk..."></textarea>
+          </div>
+          <div class="flex items-center gap-6">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input v-model="form.is_track_stock" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
+              <span class="text-sm text-gray-700">Lacak Stok</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input v-model="form.tax_included" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
+              <span class="text-sm text-gray-700">Harga sudah include pajak</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input v-model="form.is_active" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
+              <span class="text-sm text-gray-700">Aktif</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modifier Groups -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="font-semibold text-gray-800 mb-4">Modifier Groups</h2>
+        <p class="text-sm text-gray-500 mb-4">Pilih grup modifier yang berlaku untuk produk ini (topping, level pedas, dll.)</p>
+        <div class="grid grid-cols-2 gap-2">
+          <label
+            v-for="group in modifierGroups"
+            :key="group.id"
+            class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors"
+          >
+            <input
+              type="checkbox"
+              :value="group.id"
+              v-model="form.modifier_group_ids"
+              class="w-4 h-4 text-blue-600 rounded"
+            />
+            <div>
+              <div class="text-sm font-medium text-gray-800">{{ group.name }}</div>
+              <div class="text-xs text-gray-400">{{ group.options?.length ?? 0 }} opsi</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div v-if="error" class="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{{ error }}</div>
+
+      <div class="flex gap-3">
+        <NuxtLink to="/admin/catalog/products" class="px-6 py-3 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+          Batal
+        </NuxtLink>
+        <button type="submit" :disabled="saving" class="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors">
+          <span v-if="saving">Menyimpan...</span>
+          <span v-else>{{ isEdit ? 'Update Produk' : 'Simpan Produk' }}</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+definePageMeta({ middleware: 'auth' })
+
+const route = useRoute()
+const router = useRouter()
+const { $api } = useNuxtApp()
+
+const isEdit = computed(() => route.params.id !== undefined)
+useHead({ title: isEdit.value ? 'Edit Produk' : 'Tambah Produk' })
+
+const categories = ref<any[]>([])
+const modifierGroups = ref<any[]>([])
+const saving = ref(false)
+const error = ref('')
+
+const form = ref({
+  name: '',
+  sku: '',
+  barcode: '',
+  category_id: '',
+  type: 'STANDARD',
+  base_price: 0,
+  base_cost: 0,
+  unit: 'PCS',
+  description: '',
+  is_track_stock: true,
+  tax_included: false,
+  is_active: true,
+  modifier_group_ids: [] as number[],
+})
+
+onMounted(async () => {
+  const [catData, modData] = await Promise.all([
+    $api('/categories'),
+    $api('/modifier-groups'),
+  ])
+  categories.value = catData.data
+  modifierGroups.value = modData.data
+
+  if (isEdit.value) {
+    const data = await $api(`/products/${route.params.id}`)
+    const p = data.data
+    form.value = {
+      name: p.name,
+      sku: p.sku,
+      barcode: p.barcode ?? '',
+      category_id: p.category_id ?? '',
+      type: p.type,
+      base_price: p.base_price,
+      base_cost: p.base_cost,
+      unit: p.unit,
+      description: p.description ?? '',
+      is_track_stock: p.is_track_stock,
+      tax_included: p.tax_included,
+      is_active: p.is_active,
+      modifier_group_ids: p.modifier_groups?.map((g: any) => g.id) ?? [],
+    }
+  }
+})
+
+async function save() {
+  saving.value = true
+  error.value = ''
+  try {
+    const payload = { ...form.value, category_id: form.value.category_id || null }
+    if (isEdit.value) {
+      await $api(`/products/${route.params.id}`, { method: 'PUT', body: payload })
+    } else {
+      await $api('/products', { method: 'POST', body: payload })
+    }
+    router.push('/admin/catalog/products')
+  } catch (e: any) {
+    const errors = e?.data?.errors
+    error.value = errors ? Object.values(errors).flat().join(', ') : (e?.data?.message ?? 'Gagal menyimpan produk.')
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<style scoped>
+.input-field {
+  @apply w-full border border-gray-200 rounded-xl px-4 py-2.5 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400;
+}
+</style>

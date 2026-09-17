@@ -1,0 +1,170 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+
+export interface ModifierOption {
+  modifier_option_id: number
+  name: string
+  price: number
+}
+
+export interface CartItem {
+  product_id: number
+  variant_id: number | null
+  name: string
+  variant_name?: string
+  quantity: number
+  unit_price: number
+  discount_amount: number
+  notes: string
+  modifiers: ModifierOption[]
+  image_url?: string
+}
+
+export const usePosCartStore = defineStore('posCart', () => {
+  const items = ref<CartItem[]>([])
+  const customerId = ref<number | null>(null)
+  const customerName = ref<string>('')
+  const orderType = ref<'DINE_IN' | 'TAKE_AWAY' | 'DELIVERY'>('DINE_IN')
+  const tableIdentifier = ref<string>('')
+  const orderNotes = ref<string>('')
+  const manualDiscount = ref<number>(0)
+
+  // Settings (loaded from outlet)
+  const taxRate = ref<number>(0.11)         // 11% PPN default
+  const serviceChargeRate = ref<number>(0)
+  const taxIncluded = ref<boolean>(false)
+
+  // ─── Computed ──────────────────────────────────────────────────────────────
+
+  const subtotal = computed(() => {
+    return items.value.reduce((sum, item) => {
+      const modifierTotal = item.modifiers.reduce((m, mod) => m + mod.price, 0)
+      const linePrice = (item.unit_price + modifierTotal) * item.quantity - item.discount_amount
+      return sum + linePrice
+    }, 0)
+  })
+
+  const discountableSubtotal = computed(() => subtotal.value - manualDiscount.value)
+
+  const serviceCharge = computed(() => {
+    if (taxIncluded.value) {
+      const exclTax = discountableSubtotal.value / (1 + taxRate.value)
+      return exclTax * serviceChargeRate.value
+    }
+    return discountableSubtotal.value * serviceChargeRate.value
+  })
+
+  const taxAmount = computed(() => {
+    if (taxIncluded.value) {
+      return discountableSubtotal.value - (discountableSubtotal.value / (1 + taxRate.value))
+    }
+    return (discountableSubtotal.value + serviceCharge.value) * taxRate.value
+  })
+
+  const preRounding = computed(() => discountableSubtotal.value + serviceCharge.value + taxAmount.value)
+
+  const roundingAmount = computed(() => {
+    const rounded = Math.round(preRounding.value / 100) * 100
+    return rounded - preRounding.value
+  })
+
+  const totalAmount = computed(() => Math.round(preRounding.value / 100) * 100)
+
+  const itemCount = computed(() => items.value.reduce((sum, i) => sum + i.quantity, 0))
+
+  // ─── Actions ───────────────────────────────────────────────────────────────
+
+  function addItem(item: Omit<CartItem, 'quantity'> & { quantity?: number }) {
+    const existing = items.value.find(
+      (i) =>
+        i.product_id === item.product_id &&
+        i.variant_id === item.variant_id &&
+        JSON.stringify(i.modifiers) === JSON.stringify(item.modifiers)
+    )
+
+    if (existing && !item.notes) {
+      existing.quantity += item.quantity ?? 1
+    } else {
+      items.value.push({ ...item, quantity: item.quantity ?? 1 })
+    }
+  }
+
+  function removeItem(index: number) {
+    items.value.splice(index, 1)
+  }
+
+  function updateQuantity(index: number, qty: number) {
+    if (qty <= 0) {
+      removeItem(index)
+    } else {
+      items.value[index].quantity = qty
+    }
+  }
+
+  function setCustomer(id: number | null, name: string) {
+    customerId.value = id
+    customerName.value = name
+  }
+
+  function setManualDiscount(amount: number) {
+    manualDiscount.value = amount
+  }
+
+  function clearCart() {
+    items.value = []
+    customerId.value = null
+    customerName.value = ''
+    orderNotes.value = ''
+    manualDiscount.value = 0
+    tableIdentifier.value = ''
+  }
+
+  function toOrderPayload(registerId: number, shiftId: number, idempotencyKey: string) {
+    return {
+      idempotency_key: idempotencyKey,
+      shift_id: shiftId,
+      register_id: registerId,
+      customer_id: customerId.value,
+      order_type: orderType.value,
+      table_identifier: tableIdentifier.value,
+      notes: orderNotes.value,
+      discount_amount: manualDiscount.value,
+      items: items.value.map((item) => ({
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        discount_amount: item.discount_amount,
+        notes: item.notes,
+        modifiers: item.modifiers,
+      })),
+    }
+  }
+
+  return {
+    items,
+    customerId,
+    customerName,
+    orderType,
+    tableIdentifier,
+    orderNotes,
+    manualDiscount,
+    taxRate,
+    serviceChargeRate,
+    taxIncluded,
+    subtotal,
+    discountableSubtotal,
+    serviceCharge,
+    taxAmount,
+    roundingAmount,
+    totalAmount,
+    itemCount,
+    addItem,
+    removeItem,
+    updateQuantity,
+    setCustomer,
+    setManualDiscount,
+    clearCart,
+    toOrderPayload,
+  }
+})

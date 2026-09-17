@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { login, loading } = useAuth()
+const { login, loading, user } = useAuth()
 
 const identifier = ref('admin@pos.com')
 const password = ref('password123')
@@ -9,7 +9,11 @@ const handleLogin = async () => {
   errorMessage.value = ''
   const res = await login(identifier.value, password.value)
   if (res.success) {
-    navigateTo('/')
+    if (user.value?.roles?.includes('CASHIER') && !user.value?.roles?.includes('SUPERADMIN_HQ')) {
+      navigateTo('/pos')
+    } else {
+      navigateTo('/')
+    }
   } else {
     errorMessage.value = res.message
   }
@@ -22,64 +26,76 @@ const fillCredential = (email: string) => {
 </script>
 
 <template>
-  <div style="display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px;">
-    <div style="background: white; padding: 32px; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); width: 100%; max-width: 420px; border: 1px solid #e2e8f0;">
-      <div style="text-align: center; margin-bottom: 24px;">
-        <h1 style="font-size: 24px; font-weight: bold; margin: 0 0 8px;">POS Multibranch</h1>
-        <p style="color: #64748b; font-size: 14px; margin: 0;">Backoffice & Store Management</p>
+  <div class="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-8 w-full max-w-md">
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold text-slate-900">POS Multibranch</h1>
+        <p class="text-sm text-slate-500 mt-1">Backoffice & Store Management</p>
       </div>
 
-      <div v-if="errorMessage" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 12px; border-radius: 6px; font-size: 14px; margin-bottom: 16px;">
+      <div v-if="errorMessage" class="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg mb-4">
         {{ errorMessage }}
       </div>
 
-      <form @submit.prevent="handleLogin">
-        <div style="margin-bottom: 16px;">
-          <label style="display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px;">Email atau Username</label>
+      <form @submit.prevent="handleLogin" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Email atau Username</label>
           <input
             v-model="identifier"
             type="text"
             required
-            style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; box-sizing: border-box;"
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
           />
         </div>
 
-        <div style="margin-bottom: 20px;">
-          <label style="display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px;">Password</label>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
           <input
             v-model="password"
             type="password"
             required
-            style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; box-sizing: border-box;"
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
           />
         </div>
 
         <button
           type="submit"
           :disabled="loading"
-          style="width: 100%; background: #2563eb; color: white; border: none; padding: 12px; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer;"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg text-sm transition shadow-sm disabled:opacity-50"
         >
-          {{ loading ? 'Memproses...' : 'Masuk' }}
+          {{ loading ? 'Memproses...' : 'Masuk ke Sistem' }}
         </button>
       </form>
 
-      <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #f1f5f9;">
-        <p style="font-size: 12px; color: #64748b; margin-bottom: 8px; font-weight: 600;">Akun Demo Cepat:</p>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-          <button type="button" @click="fillCredential('admin@pos.com')" style="padding: 6px 10px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; cursor: pointer;">
+      <div class="mt-6 pt-5 border-t border-slate-100">
+        <p class="text-xs font-semibold text-slate-400 mb-2">Akun Demo Cepat:</p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            @click="fillCredential('admin@pos.com')"
+            class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md border border-slate-200 transition"
+          >
             Superadmin HQ
           </button>
-          <button type="button" @click="fillCredential('manager@pos.com')" style="padding: 6px 10px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; cursor: pointer;">
+          <button
+            type="button"
+            @click="fillCredential('manager@pos.com')"
+            class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md border border-slate-200 transition"
+          >
             Store Manager
           </button>
-          <button type="button" @click="fillCredential('cashier@pos.com')" style="padding: 6px 10px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; cursor: pointer;">
+          <button
+            type="button"
+            @click="fillCredential('cashier@pos.com')"
+            class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md border border-slate-200 transition"
+          >
             Kasir
           </button>
         </div>
       </div>
 
-      <div style="margin-top: 16px; text-align: center;">
-        <NuxtLink to="/pos/login" style="font-size: 13px; color: #2563eb; text-decoration: none;">
+      <div class="mt-4 text-center">
+        <NuxtLink to="/pos/login" class="text-xs font-medium text-blue-600 hover:underline">
           Beralih ke Layar Kasir POS (PIN Login) &rarr;
         </NuxtLink>
       </div>

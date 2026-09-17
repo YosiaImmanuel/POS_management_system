@@ -119,4 +119,32 @@ class User extends Authenticatable
     {
         return $this->status === 'ACTIVE' && ($this->locked_until === null || $this->locked_until->isPast());
     }
+
+    public function getCurrentOutletIdAttribute(): ?int
+    {
+        if (request()->hasHeader('X-Outlet-Id')) {
+            return (int) request()->header('X-Outlet-Id');
+        }
+        if (request()->filled('outlet_id')) {
+            return (int) request()->input('outlet_id');
+        }
+
+        $primary = $this->outlets()->wherePivot('is_primary', true)->first();
+        if ($primary) {
+            return $primary->id;
+        }
+
+        $first = $this->outlets()->first();
+        if ($first) {
+            return $first->id;
+        }
+
+        return Outlet::where('organization_id', $this->organization_id)->value('id');
+    }
+
+    public function getCurrentOutletAttribute(): ?Outlet
+    {
+        $id = $this->current_outlet_id;
+        return $id ? Outlet::find($id) : null;
+    }
 }

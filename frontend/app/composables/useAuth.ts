@@ -29,6 +29,11 @@ export const useAuth = () => {
     sameSite: 'lax',
   })
 
+  const terminal = useCookie<any>('pos_terminal', {
+    maxAge: 60 * 60 * 24 * 7,
+    sameSite: 'lax',
+  })
+
   const user = useState<User | null>('auth_user', () => null)
   const loading = useState<boolean>('auth_loading', () => false)
 
@@ -74,6 +79,7 @@ export const useAuth = () => {
 
       if (res.success) {
         token.value = res.data.token
+        terminal.value = res.data.terminal
         user.value = {
           ...res.data.user,
           active_outlet: res.data.terminal.outlet,
@@ -139,6 +145,7 @@ export const useAuth = () => {
 
   return {
     token,
+    terminal,
     user,
     loading,
     isAuthenticated,

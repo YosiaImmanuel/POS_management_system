@@ -1,9 +1,8 @@
 <script setup lang="ts">
-const { user, fetchMe, logout, can, apiBase, token } = useAuth()
+const { user, fetchMe, logout, can, apiBase, token, terminal } = useAuth()
 
 const supervisorPin = ref('')
 const supervisorResult = ref<{ success: boolean; message: string; name?: string } | null>(null)
-const showSupervisorModal = ref(false)
 
 onMounted(async () => {
   await fetchMe()
@@ -44,108 +43,244 @@ const handleVerifySupervisor = async () => {
 </script>
 
 <template>
-  <div style="padding: 24px; max-width: 1000px; margin: 0 auto;">
-    <!-- Top Header Navbar -->
-    <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 16px 20px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
+  <div class="min-h-screen bg-slate-50 text-slate-800 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <!-- Top Header Bar -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-sm gap-4">
       <div>
-        <h1 style="font-size: 20px; font-weight: bold; margin: 0 0 4px;">POS Multibranch Platform</h1>
-        <p style="margin: 0; font-size: 13px; color: #64748b;">
-          Organisasi: <strong>{{ user?.organization ? user.organization.name : 'Pusat' }}</strong>
-          <span style="margin: 0 8px;">•</span>
-          Outlet Aktif: <span style="background: #e0f2fe; color: #0284c7; padding: 2px 8px; border-radius: 4px; font-weight: 600;">{{ user?.active_outlet?.name || 'Semua Outlet' }}</span>
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-blue-700 tracking-wide">POS RESTORAN</span>
+          <span class="text-xs text-slate-400">v1.2 (Fase 1 Active)</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          {{ user?.organization ? user.organization.name : 'POS Multibranch Platform' }}
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5 flex items-center gap-2">
+          <span>Outlet:</span>
+          <span class="font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
+            {{ user?.active_outlet?.name || 'Semua Cabang' }}
+          </span>
         </p>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <div style="text-align: right;">
-          <div style="font-weight: 600; font-size: 14px;">{{ user?.name }}</div>
-          <div style="font-size: 12px; color: #64748b;">Role: {{ user?.roles?.join(', ') }}</div>
+      <div class="flex items-center gap-4 justify-between sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+        <div class="text-right">
+          <div class="font-bold text-sm text-slate-900">{{ user?.name || 'Pengguna' }}</div>
+          <div class="text-xs text-slate-500 flex items-center justify-end gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span>Role: {{ user?.roles?.join(', ') || 'Staff' }}</span>
+          </div>
         </div>
         <button
           type="button"
           @click="logout"
-          style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;"
+          class="px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-all shadow-sm active:scale-95"
         >
           Logout
         </button>
       </div>
+    </header>
+
+    <!-- SECTION: Terminal Kasir POS (Highlighted Action Hero) -->
+    <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden">
+      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="max-w-xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-medium border border-blue-400/30 mb-3">
+            <span class="animate-pulse w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Workstation Kasir Siap Pakai</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">
+            Terminal Kasir POS
+          </h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Antarmuka pemesanan cepat layar sentuh (katalog menu, modifier varian, keranjang, buka/tutup shift, dan checkout pembayaran).
+          </p>
+        </div>
+
+        <div class="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
+          <NuxtLink
+            to="/pos"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-sm font-bold rounded-2xl shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
+          >
+            <span>🛒</span>
+            <span>Buka Mesin Kasir POS</span>
+          </NuxtLink>
+
+          <NuxtLink
+            to="/pos/login"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-slate-200 text-sm font-semibold rounded-2xl border border-slate-700 transition-all cursor-pointer"
+          >
+            <span>🔢</span>
+            <span>Login Kasir via PIN</span>
+          </NuxtLink>
+        </div>
+      </div>
     </div>
 
-    <!-- Modul Fase 0 Navigasi Card Grid -->
-    <h2 style="font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #334155;">Menu Fondasi & Administrasi (Fase 0)</h2>
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 32px;">
-      
-      <!-- Card 1: Outlets -->
-      <NuxtLink to="/admin/outlets" style="text-decoration: none; color: inherit;">
-        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; cursor: pointer; transition: transform 0.1s; height: 100%; box-sizing: border-box;">
-          <div style="font-size: 24px; margin-bottom: 8px;">🏢</div>
-          <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 6px;">Manajemen Outlet & Cabang</h3>
-          <p style="font-size: 13px; color: #64748b; margin: 0;">Kelola daftar cabang, alamat, timezone, konfigurasi pajak, dan jam buka (FRD-02).</p>
+    <!-- SECTION: Modul Fase 1 (Core Operasional) -->
+    <div class="mb-8">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>📦</span>
+            <span>Modul Operasional & Inventori (Fase 1)</span>
+          </h2>
+          <p class="text-xs text-slate-500">Katalog menu restoran, varian modifier, bahan baku stok, dan data pelanggan.</p>
         </div>
-      </NuxtLink>
-
-      <!-- Card 2: Users & Roles -->
-      <NuxtLink to="/admin/users" style="text-decoration: none; color: inherit;">
-        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; cursor: pointer; transition: transform 0.1s; height: 100%; box-sizing: border-box;">
-          <div style="font-size: 24px; margin-bottom: 8px;">👥</div>
-          <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 6px;">Pengguna, Role & Hak Akses</h3>
-          <p style="font-size: 13px; color: #64748b; margin: 0;">Daftar staf, matriks RBAC permissions, dan batasan outlet scope (FRD-01 & FRD-03).</p>
-        </div>
-      </NuxtLink>
-
-      <!-- Card 3: Devices & Registers -->
-      <NuxtLink to="/admin/devices" style="text-decoration: none; color: inherit;">
-        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; cursor: pointer; transition: transform 0.1s; height: 100%; box-sizing: border-box;">
-          <div style="font-size: 24px; margin-bottom: 8px;">💻</div>
-          <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 6px;">Perangkat & Kasir Register</h3>
-          <p style="font-size: 13px; color: #64748b; margin: 0;">Kelola nomor register, aktivasi pairing code terminal kasir POS, dan printer (FRD-19).</p>
-        </div>
-      </NuxtLink>
-
-      <!-- Card 4: Terminal POS Quick Launch -->
-      <NuxtLink to="/pos/login" style="text-decoration: none; color: inherit;">
-        <div style="background: #0f172a; color: white; border-radius: 8px; padding: 20px; cursor: pointer; transition: transform 0.1s; height: 100%; box-sizing: border-box;">
-          <div style="font-size: 24px; margin-bottom: 8px;">⚡</div>
-          <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 6px;">Buka Terminal Kasir POS</h3>
-          <p style="font-size: 13px; color: #94a3b8; margin: 0;">Masuk ke antarmuka kasir cepat menggunakan numpad PIN 6 digit.</p>
-        </div>
-      </NuxtLink>
-    </div>
-
-    <!-- Test Otorisasi PIN Supervisor (SC-AUTH-02) -->
-    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
-      <h3 style="font-size: 15px; font-weight: 600; margin: 0 0 8px;">Uji Coba Autentikasi Berlapis / PIN Supervisor (SC-AUTH-02)</h3>
-      <p style="font-size: 13px; color: #64748b; margin: 0 0 14px;">
-        Verifikasi otorisasi supervisor untuk aksi sensitif (void/refund). Coba masukkan PIN Store Manager: <code>112233</code>.
-      </p>
-
-      <div style="display: flex; gap: 10px; max-width: 400px;">
-        <input
-          v-model="supervisorPin"
-          type="password"
-          maxlength="6"
-          placeholder="PIN Supervisor (6 digit)"
-          style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px;"
-        />
-        <button
-          type="button"
-          @click="handleVerifySupervisor"
-          style="background: #0284c7; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer;"
-        >
-          Otorisasi
-        </button>
       </div>
 
-      <div v-if="supervisorResult" :style="{
-        marginTop: '12px',
-        padding: '10px 14px',
-        borderRadius: '6px',
-        fontSize: '13px',
-        background: supervisorResult.success ? '#dcfce7' : '#fee2e2',
-        color: supervisorResult.success ? '#15803d' : '#b91c1c',
-      }">
-        <strong>{{ supervisorResult.message }}</strong>
-        <span v-if="supervisorResult.name"> Disetujui oleh: {{ supervisorResult.name }}</span>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Card 1: Produk Menu -->
+        <NuxtLink to="/admin/catalog/products" class="group block bg-white border border-slate-200 hover:border-blue-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            🍔
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-blue-600 transition-colors">Produk & Menu</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Kelola daftar menu makanan, minuman, harga dasar, SKU, dan barcode.</p>
+          <div class="mt-3 text-xs font-semibold text-blue-600 flex items-center gap-1">
+            <span>Buka Katalog Produk</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
+
+        <!-- Card 2: Kategori Menu -->
+        <NuxtLink to="/admin/catalog/categories" class="group block bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            📂
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-indigo-600 transition-colors">Kategori Menu</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Hierarki klasifikasi kategori menu (Makanan Utama, Kopi, Snack, Dessert).</p>
+          <div class="mt-3 text-xs font-semibold text-indigo-600 flex items-center gap-1">
+            <span>Kelola Kategori</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
+
+        <!-- Card 3: Modifiers & Topping -->
+        <NuxtLink to="/admin/catalog/modifiers" class="group block bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            🌶️
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-purple-600 transition-colors">Modifier & Opsi</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Grup opsi kustomisasi: level pedas, ukuran cup, topping keju, dan extra telur.</p>
+          <div class="mt-3 text-xs font-semibold text-purple-600 flex items-center gap-1">
+            <span>Atur Modifier</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
+
+        <!-- Card 4: Inventori & Bahan Baku -->
+        <NuxtLink to="/admin/inventory" class="group block bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            📊
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-amber-600 transition-colors">Stok & Inventori</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Monitoring stok gudang, mutasi stok, transfer antar cabang, dan stock opname.</p>
+          <div class="mt-3 text-xs font-semibold text-amber-600 flex items-center gap-1">
+            <span>Buka Inventori</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
+      </div>
+    </div>
+
+    <!-- SECTION: Modul Pelanggan (CRM) & Fondasi (Fase 0) -->
+    <div class="mb-8">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>⚙️</span>
+            <span>Pelanggan (CRM) & Fondasi Organisasi</span>
+          </h2>
+          <p class="text-xs text-slate-500">Database pelanggan loyalty, manajemen cabang outlet, akses staf, dan perangkat kasir.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Card 5: Customers -->
+        <NuxtLink to="/admin/customers" class="group block bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            👥
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-emerald-600 transition-colors">Database Pelanggan</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Data riwayat member, nomor kontak, preferensi, dan riwayat pesanan (CRM).</p>
+          <div class="mt-3 text-xs font-semibold text-emerald-600 flex items-center gap-1">
+            <span>Kelola Member</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
+
+        <!-- Card 6: Outlets -->
+        <NuxtLink to="/admin/outlets" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            🏢
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-slate-800 transition-colors">Outlet & Cabang</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Daftar cabang, konfigurasi pajak/service charge, dan jam operasional cabang.</p>
+          <div class="mt-3 text-xs font-semibold text-slate-600 flex items-center gap-1">
+            <span>Lihat Cabang</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
+
+        <!-- Card 7: Users & Roles -->
+        <NuxtLink to="/admin/users" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            🛡️
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-slate-800 transition-colors">Staf & Hak Akses</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Daftar akun staf, matriks peran RBAC, dan batasan cakupan cabang outlet.</p>
+          <div class="mt-3 text-xs font-semibold text-slate-600 flex items-center gap-1">
+            <span>Kelola Staf</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
+
+        <!-- Card 8: Devices & Registers -->
+        <NuxtLink to="/admin/devices" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            💻
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-slate-800 transition-colors">Perangkat Kasir POS</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Register mesin kasir, pairing code aktivasi terminal baru, printer & scanner.</p>
+          <div class="mt-3 text-xs font-semibold text-slate-600 flex items-center gap-1">
+            <span>Kelola Perangkat</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
+      </div>
+    </div>
+
+    <!-- SECTION: Test Otorisasi PIN Supervisor (SC-AUTH-02) -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      <div class="max-w-xl">
+        <h3 class="text-base font-bold text-slate-900 mb-1">
+          🔐 Uji Coba Otorisasi Supervisor / Manager PIN (SC-AUTH-02)
+        </h3>
+        <p class="text-xs text-slate-500 mb-4">
+          Verifikasi otorisasi supervisor untuk void pesanan atau diskon manual. Masukkan PIN demo Store Manager: <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-bold">112233</code>.
+        </p>
+
+        <div class="flex gap-2">
+          <input
+            v-model="supervisorPin"
+            type="password"
+            maxlength="6"
+            placeholder="PIN Supervisor (6 digit)"
+            class="flex-1 px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          />
+          <button
+            type="button"
+            @click="handleVerifySupervisor"
+            class="px-5 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition cursor-pointer shadow-sm active:scale-95"
+          >
+            Verifikasi
+          </button>
+        </div>
+
+        <div v-if="supervisorResult" class="mt-3 p-3 text-xs font-medium rounded-xl border" :class="supervisorResult.success ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'">
+          <strong>{{ supervisorResult.message }}</strong>
+          <span v-if="supervisorResult.name"> Disetujui oleh: {{ supervisorResult.name }}</span>
+        </div>
       </div>
     </div>
   </div>

@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Category;
+use App\Models\ModifierGroup;
+use App\Models\Outlet;
+use App\Models\OutletProduct;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class ProductCatalogService
+{
+    /**
+     * Get the full POS catalog for a specific outlet.
+     * Optimized single-query for use on the POS terminal.
+     */
+    public function getPoscatalog(Outlet $outlet): array
+    {
+        $organizationId = $outlet->organization_id;
+
+        $categories = Category::where('organization_id', $organizationId)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
+        $products = Product::with(['variants', 'modifierGroups.options'])
+            ->where('organization_id', $organizationId)
+            ->where('is_active', true)
+            ->get();
+
+        // Build outlet product availability & pricing map
+        $outletProductMap = OutletProduct::where('outlet_id', $outlet->id)
+            ->get()
+            ->keyBy('product_id');
+
+        return $categories->map(function (Category $category) use ($products, $outletProductMap) {
+            $categoryProducts = $products->where('category_id', $category->id)->values();
+
+            return [
+                'id'       => $category->id,
+                'name'     => $category->name,
+                'image_url' => $category->image_url,
+                'products' => $categoryProducts->map(function (Product $product) use ($outletProductMap) {
+                    $outletProduct = $outletProductMap->get($product->id);
+
+                    // Skip product if explicitly unavailable at this outlet
+                    if ($outletProduct && !$outletProduct->is_available) {
+                        return null;
+                    }
+
+                    return [
+                        'id'             => $product->id,
+                        'name'           => $product->name,
+                        'sku'            => $product->sku,
+                        'barcode'        => $product->barcode,
+                        'type'           => $product->type,
+                        'price'          => $outletProduct?->custom_price ?? $product->base_price,
+                        'base_price'     => $product->base_price,
+                        'image_url'      => $product->image_url,
+                        'unit'           => $product->unit,
+                        'is_track_stock' => $product->is_track_stock,
+                        'tax_included'   => $product->tax_included,
+                        'is_featured'    => $outletProduct?->is_featured ?? false,
+                        'variants'       => $product->variants->where('is_active', true)->values(),
+                        'modifier_groups' => $product->modifierGroups->map(function (ModifierGroup $group) {
+                            return [
+                                'id'            => $group->id,
+                                'name'          => $group->name,
+                                'min_selection' => $group->min_selection,
+                                'max_selection' => $group->max_selection,
+                                'is_required'   => $group->is_required,
+                                'options'       => $group->options->where('is_active', true)->values(),
+                            ];
+                        }),
+                    ];
+                })->filter()->values(),
+            ];
+        })->toArray();
+    }
+
+    /**
+     * Resolve effective selling price for a product at a specific outlet.
+     */
+    public function getEffectivePrice(Product $product, int $outletId): float
+    {
+        $outletProduct = OutletProduct::where('outlet_id', $outletId)
+            ->where('product_id', $product->id)
+            ->first();
+
+        return (float) ($outletProduct?->custom_price ?? $product->base_price);
+    }
+
+    /**
+     * Create or update a product with its variants and modifier group associations.
+     */
+    public function upsertProduct(array $data, ?Product $product = null): Product
+    {
+        return DB::transaction(function () use ($data, $product) {
+            $productData = collect($data)->only([
+                'organization_id', 'category_id', 'name', 'sku', 'barcode',
+                'description', 'type', 'base_cost', 'base_price', 'unit',
+                'image_url', 'is_track_stock', 'tax_included', 'is_active',
+            ])->toArray();
+
+            if (!$product) {
+                $product = Product::create($productData);
+            } else {
+                $product->update($productData);
+            }
+
+            // Sync modifier groups
+            if (isset($data['modifier_group_ids'])) {
+                $product->modifierGroups()->sync($data['modifier_group_ids']);
+            }
+
+            // Handle variants
+            if (isset($data['variants'])) {
+                foreach ($data['variants'] as $variantData) {
+                    if (isset($variantData['id'])) {
+                        ProductVariant::where('id', $variantData['id'])
+                            ->where('product_id', $product->id)
+                            ->update($variantData);
+                    } else {
+                        $product->variants()->create($variantData);
+                    }
+                }
+            }
+
+            return $product->fresh(['variants', 'modifierGroups.options', 'category']);
+        });
+    }
+
+    /**
+     * Generate a unique slug for a category within an organization.
+     */
+    public function generateCategorySlug(string $name, int $organizationId, ?int $excludeId = null): string
+    {
+        $base = Str::slug($name);
+        $slug = $base;
+        $counter = 1;
+
+        while (
+            Category::where('organization_id', $organizationId)
+                ->where('slug', $slug)
+                ->when($excludeId, fn($q) => $q->where('id', '!=', $excludeId))
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
+    }
+}

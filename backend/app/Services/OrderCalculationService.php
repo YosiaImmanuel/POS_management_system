@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\OutletSetting;
+use App\Models\Shift;
+use Illuminate\Support\Str;
+
+class OrderCalculationService
+{
+    /**
+     * Calculate all financial totals for an order.
+     * Formula: (Subtotal - Discount) + Tax + Service Charge + Rounding = Total
+     *
+     * @param array $items  Each item: [product_id, variant_id, quantity, unit_price, discount_amount, modifiers[]]
+     * @param array $outlet_settings
+     * @param float $manualDiscountAmount  Global discount applied to the whole order
+     * @return array Computed totals
+     */
+    public function calculate(array $items, array $outletSettings = [], float $manualDiscountAmount = 0): array
+    {
+        $taxRate           = (float) ($outletSettings['tax_rate'] ?? 0);       // e.g. 0.11 = 11%
+        $serviceChargeRate = (float) ($outletSettings['service_charge_rate'] ?? 0); // e.g. 0.05 = 5%
+        $taxIsInclusive    = (bool)  ($outletSettings['tax_included'] ?? false);
+
+        $subtotal         = 0;
+        $totalItemDiscount = 0;
+        $computedItems    = [];
+
+        foreach ($items as $item) {
+            $qty           = (int) $item['quantity'];
+            $unitPrice     = (float) $item['unit_price'];
+            $itemDiscount  = (float) ($item['discount_amount'] ?? 0);
+            $modifierTotal = 0;
+
+            foreach ($item['modifiers'] ?? [] as $modifier) {
+                $modifierTotal += (float) ($modifier['price'] ?? 0);
+            }
+
+            $effectiveUnitPrice = $unitPrice + $modifierTotal;
+            $lineTotal          = ($effectiveUnitPrice * $qty) - $itemDiscount;
+
+            $subtotal          += $lineTotal;
+            $totalItemDiscount += $itemDiscount;
+
+            $computedItems[] = array_merge($item, [
+                'total_price' => $lineTotal,
+            ]);
+        }
+
+        $discountableSubtotal = $subtotal - $manualDiscountAmount;
+        $totalDiscount        = $totalItemDiscount + $manualDiscountAmount;
+
+        if ($taxIsInclusive) {
+            // Tax already embedded in price — extract it for display
+            $taxAmount     = $discountableSubtotal - ($discountableSubtotal / (1 + $taxRate));
+            $serviceCharge = ($discountableSubtotal - $taxAmount) * $serviceChargeRate;
+        } else {
+            $serviceCharge = $discountableSubtotal * $serviceChargeRate;
+            $taxAmount     = ($discountableSubtotal + $serviceCharge) * $taxRate;
+        }
+
+        $preRounding = $discountableSubtotal + $serviceCharge + $taxAmount;
+
+        // Round to nearest 100 (Indonesian Rupiah convention)
+        $rounded        = round($preRounding / 100) * 100;
+        $roundingAmount = $rounded - $preRounding;
+        $totalAmount    = $rounded;
+
+        return [
+            'items'                  => $computedItems,
+            'subtotal'               => round($subtotal, 2),
+            'discount_amount'        => round($totalDiscount, 2),
+            'tax_amount'             => round($taxAmount, 2),
+            'service_charge_amount'  => round($serviceCharge, 2),
+            'rounding_amount'        => round($roundingAmount, 2),
+            'total_amount'           => round($totalAmount, 2),
+        ];
+    }
+
+    /**
+     * Generate a unique, human-readable order number.
+     * Format: ORD-{OUTLET_CODE}-{YYYYMMDD}-{SEQUENCE}
+     */
+    public function generateOrderNumber(string $outletCode): string
+    {
+        $date   = now()->format('Ymd');
+        $prefix = "ORD-{$outletCode}-{$date}";
+
+        $latest = Order::where('order_number', 'like', "{$prefix}%")
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->value('order_number');
+
+        $sequence = $latest ? ((int) substr($latest, -4)) + 1 : 1;
+
+        return $prefix . '-' . str_pad($sequence, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Check if an order with the given idempotency key already exists.
+     * Returns the existing order or null.
+     */
+    public function findByIdempotencyKey(string $key): ?Order
+    {
+        return Order::where('idempotency_key', $key)->first();
+    }
+
+    /**
+     * Update the expected ending cash of the shift after a payment.
+     */
+    public function updateShiftExpectedCash(Shift $shift, float $cashAmountPaid, float $cashChangeReturned): void
+    {
+        $netCash = $cashAmountPaid - $cashChangeReturned;
+        $shift->increment('expected_ending_cash', $netCash);
+    }
+}

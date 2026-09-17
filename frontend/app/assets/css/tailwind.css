@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.touch-press {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}

@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom POS utilities */
+.touch-press {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
