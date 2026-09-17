@@ -112,7 +112,7 @@ class KdsController extends Controller
     private function broadcast(object $event): void
     {
         try {
-            $event::dispatch($event);
+            event($event);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Broadcast gagal: ' . $e->getMessage());
         }

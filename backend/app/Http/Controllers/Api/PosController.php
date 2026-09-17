@@ -271,10 +271,10 @@ class PosController extends Controller
 
         // Broadcast after commit
         if ($diningTable) {
-            $this->broadcast(new DiningTableStatusChanged($diningTable->fresh(['area', 'currentOrder']));
+            $this->broadcast(new DiningTableStatusChanged($diningTable->fresh(['area', 'currentOrder'])));
         }
         foreach ($tickets as $ticket) {
-            $this->broadcast(new KdsTicketCreated($ticket);
+            $this->broadcast(new KdsTicketCreated($ticket));
         }
 
         return response()->json(['data' => $order->load('items.modifiers')], 201);
@@ -421,10 +421,10 @@ class PosController extends Controller
         });
 
         if ($releasedTable) {
-            $this->broadcast(new DiningTableStatusChanged($releasedTable->fresh(['area', 'currentOrder']));
+            $this->broadcast(new DiningTableStatusChanged($releasedTable->fresh(['area', 'currentOrder'])));
         }
         foreach ($cancelledTickets as $ticket) {
-            $this->broadcast(new KdsTicketStatusChanged($ticket);
+            $this->broadcast(new KdsTicketStatusChanged($ticket));
         }
 
         return response()->json(['data' => $order->fresh(), 'message' => 'Pesanan dibatalkan.']);
@@ -575,7 +575,7 @@ class PosController extends Controller
         [$payments, $releasedTable] = $payments;
 
         if ($releasedTable) {
-            $this->broadcast(new DiningTableStatusChanged($releasedTable->fresh(['area', 'currentOrder']));
+            $this->broadcast(new DiningTableStatusChanged($releasedTable->fresh(['area', 'currentOrder'])));
         }
 
         return response()->json([
@@ -642,5 +642,17 @@ class PosController extends Controller
         }
 
         return response()->json(['authorized' => true, 'supervisor' => $supervisor->only(['id', 'name', 'role_id'])]);
+    }
+
+    /**
+     * Dispatch a broadcast event; never let a websocket failure break the API.
+     */
+    private function broadcast(object $event): void
+    {
+        try {
+            event($event);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Broadcast gagal: ' . $e->getMessage());
+        }
     }
 }

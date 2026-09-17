@@ -179,7 +179,7 @@ class FnbController extends Controller
 
         $table = $this->tables->setManualStatus($table, $validated['status']);
 
-        $this->broadcast(new DiningTableStatusChanged($table->fresh(['area', 'currentOrder']));
+        $this->broadcast(new DiningTableStatusChanged($table->fresh(['area', 'currentOrder'])));
 
         return response()->json(['data' => $table, 'message' => 'Status meja diperbarui.']);
     }
@@ -204,11 +204,11 @@ class FnbController extends Controller
         if ($oldTableId) {
             $old = DiningTable::with(['area', 'currentOrder'])->find($oldTableId);
             if ($old) {
-                $this->broadcast(new DiningTableStatusChanged($old);
+                $this->broadcast(new DiningTableStatusChanged($old));
             }
         }
 
-        $this->broadcast(new DiningTableStatusChanged($target->fresh(['area', 'currentOrder']));
+        $this->broadcast(new DiningTableStatusChanged($target->fresh(['area', 'currentOrder'])));
 
         return response()->json(['data' => $order->fresh(), 'message' => "Pesanan dipindahkan ke meja {$target->table_number}."]);
     }
@@ -234,14 +234,14 @@ class FnbController extends Controller
         if ($sourceTableId) {
             $sourceTable = DiningTable::with(['area', 'currentOrder'])->find($sourceTableId);
             if ($sourceTable) {
-                $this->broadcast(new DiningTableStatusChanged($sourceTable);
+                $this->broadcast(new DiningTableStatusChanged($sourceTable));
             }
         }
 
         if ($target->dining_table_id) {
             $targetTable = DiningTable::with(['area', 'currentOrder'])->find($target->dining_table_id);
             if ($targetTable) {
-                $this->broadcast(new DiningTableStatusChanged($targetTable);
+                $this->broadcast(new DiningTableStatusChanged($targetTable));
             }
         }
 
@@ -272,7 +272,7 @@ class FnbController extends Controller
     private function broadcast(object $event): void
     {
         try {
-            $event::dispatch($event);
+            event($event);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Broadcast gagal: ' . $e->getMessage());
         }
