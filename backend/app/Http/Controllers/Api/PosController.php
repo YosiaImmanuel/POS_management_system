@@ -252,6 +252,90 @@ class PosController extends Controller
         return response()->json(['data' => $orders]);
     }
 
+    public function splitOrder(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'item_ids'   => 'required|array|min:1',
+            'item_ids.*' => 'required|integer',
+        ]);
+
+        $order = Order::with('items.modifiers')
+            ->where('outlet_id', Auth::user()->current_outlet_id)
+            ->where('status', 'OPEN')
+            ->findOrFail($id);
+
+        if ($order->items->count() <= count($validated['item_ids'])) {
+            return response()->json(['message' => 'Tidak dapat memecah seluruh item sekaligus.'], 422);
+        }
+
+        $user           = Auth::user();
+        $outlet         = \App\Models\Outlet::findOrFail($order->outlet_id);
+        $outletSettings = \App\Models\OutletSetting::where('outlet_id', $order->outlet_id)->first();
+        $settingsArr    = $outletSettings ? $outletSettings->toArray() : [];
+
+        $newOrder = DB::transaction(function () use ($order, $validated, $outlet, $settingsArr, $user) {
+            $orderNumber = $this->calculator->generateOrderNumber($outlet->code ?? 'OUT');
+
+            $newOrder = Order::create([
+                'organization_id'       => $order->organization_id,
+                'outlet_id'             => $order->outlet_id,
+                'register_id'           => $order->register_id,
+                'shift_id'              => $order->shift_id,
+                'customer_id'           => $order->customer_id,
+                'order_number'          => $orderNumber,
+                'idempotency_key'       => (string) \Illuminate\Support\Str::uuid(),
+                'order_type'            => $order->order_type,
+                'table_identifier'      => $order->table_identifier,
+                'subtotal'              => 0,
+                'discount_amount'       => 0,
+                'tax_amount'            => 0,
+                'service_charge_amount' => 0,
+                'rounding_amount'       => 0,
+                'total_amount'          => 0,
+                'status'                => 'OPEN',
+                'notes'                 => "Split dari {$order->order_number}",
+                'cashier_id'            => $user->id,
+            ]);
+
+            OrderItem::where('order_id', $order->id)
+                ->whereIn('id', $validated['item_ids'])
+                ->update(['order_id' => $newOrder->id]);
+
+            foreach ([$order, $newOrder] as $ord) {
+                $freshItems = OrderItem::with('modifiers')->where('order_id', $ord->id)->get();
+                $itemsData = $freshItems->map(fn($item) => [
+                    'product_id'      => $item->product_id,
+                    'variant_id'      => $item->variant_id,
+                    'quantity'        => $item->quantity,
+                    'unit_price'      => $item->unit_price,
+                    'discount_amount' => $item->discount_amount,
+                    'modifiers'       => $item->modifiers->map(fn($m) => [
+                        'modifier_option_id' => $m->modifier_option_id,
+                        'name'               => $m->name,
+                        'price'              => $m->price,
+                    ])->toArray(),
+                ])->toArray();
+
+                $calc = $this->calculator->calculate($itemsData, $settingsArr, (float) $ord->discount_amount);
+                $ord->update([
+                    'subtotal'              => $calc['subtotal'],
+                    'tax_amount'            => $calc['tax_amount'],
+                    'service_charge_amount' => $calc['service_charge_amount'],
+                    'rounding_amount'       => $calc['rounding_amount'],
+                    'total_amount'          => $calc['total_amount'],
+                ]);
+            }
+
+            return $newOrder;
+        });
+
+        return response()->json([
+            'message'        => 'Order berhasil dipecah.',
+            'original_order' => $order->fresh('items.modifiers'),
+            'new_order'      => $newOrder->fresh('items.modifiers'),
+        ]);
+    }
+
     public function voidOrder(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
@@ -415,7 +499,9 @@ class PosController extends Controller
             $order->update(['status' => 'COMPLETED']);
 
             // Deduct inventory
-            $warehouse = Warehouse::where('outlet_id', $order->outlet_id)->first();
+            $warehouse = Warehouse::where('outlet_id', $order->outlet_id)->first()
+                ?? Warehouse::where('organization_id', $order->organization_id)->first()
+                ?? Warehouse::first();
             if ($warehouse) {
                 $itemsData = $order->items->where('status', 'ACTIVE')->map(fn($item) => [
                     'product_id' => $item->product_id,

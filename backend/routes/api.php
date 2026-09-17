@@ -43,6 +43,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/logout', [AuthController::class, 'logout']);
             Route::post('/switch-outlet', [AuthController::class, 'switchOutlet']);
             Route::post('/verify-supervisor', [AuthController::class, 'verifySupervisor']);
+            Route::post('/verify-pin', [AuthController::class, 'verifyPin']);
         });
 
         // Organization & Brands
@@ -88,6 +89,8 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::prefix('products')->group(function () {
+            Route::get('/export', [CatalogController::class, 'exportProducts']);
+            Route::post('/import', [CatalogController::class, 'importProducts']);
             Route::get('/', [CatalogController::class, 'indexProducts']);
             Route::post('/', [CatalogController::class, 'storeProduct']);
             Route::get('/{id}', [CatalogController::class, 'showProduct']);
@@ -150,6 +153,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/orders/hold', [PosController::class, 'holdOrder']);
             Route::get('/orders/held', [PosController::class, 'heldOrders']);
             Route::post('/orders/held/{id}/resume', [PosController::class, 'resumeHeldOrder']);
+            Route::post('/orders/{id}/split', [PosController::class, 'splitOrder']);
             Route::post('/orders/{id}/void', [PosController::class, 'voidOrder']);
             Route::get('/orders/{id}/receipt', [PosController::class, 'receiptData']);
 

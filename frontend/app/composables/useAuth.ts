@@ -34,7 +34,17 @@ export const useAuth = () => {
     sameSite: 'lax',
   })
 
-  const user = useState<User | null>('auth_user', () => null)
+  const pinVerified = useCookie<boolean>('pin_verified', {
+    maxAge: 60 * 60 * 24,
+    sameSite: 'lax',
+    default: () => false,
+  })
+
+  const user = useCookie<User | null>('auth_user', {
+    maxAge: 60 * 60 * 24 * 7,
+    sameSite: 'lax',
+    default: () => null,
+  })
   const loading = useState<boolean>('auth_loading', () => false)
 
   const isAuthenticated = computed(() => Boolean(token.value && user.value))
@@ -54,7 +64,8 @@ export const useAuth = () => {
       if (res.success) {
         token.value = res.data.token
         user.value = res.data.user
-        return { success: true, message: res.message }
+        pinVerified.value = false // Require PIN next
+        return { success: true, message: res.message, user: res.data.user }
       }
       return { success: false, message: 'Login gagal.' }
     } catch (err: any) {
@@ -80,6 +91,7 @@ export const useAuth = () => {
       if (res.success) {
         token.value = res.data.token
         terminal.value = res.data.terminal
+        pinVerified.value = true
         user.value = {
           ...res.data.user,
           active_outlet: res.data.terminal.outlet,
@@ -90,6 +102,34 @@ export const useAuth = () => {
       return { success: false, message: 'Login kasir gagal.' }
     } catch (err: any) {
       const msg = err.data?.message || 'PIN kasir tidak valid.'
+      return { success: false, message: msg }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const verifyMyPin = async (pin: string) => {
+    loading.value = true
+    try {
+      const res = await $fetch<{
+        success: boolean
+        message: string
+        data: any
+      }>(`${apiBase}/auth/verify-pin`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token.value}`,
+        },
+        body: { pin },
+      })
+
+      if (res.success) {
+        pinVerified.value = true
+        return { success: true, message: res.message }
+      }
+      return { success: false, message: 'PIN tidak valid.' }
+    } catch (err: any) {
+      const msg = err.data?.message || 'PIN keamanan tidak valid.'
       return { success: false, message: msg }
     } finally {
       loading.value = false
@@ -114,6 +154,7 @@ export const useAuth = () => {
     } catch (err) {
       token.value = null
       user.value = null
+      pinVerified.value = false
     }
     return null
   }
@@ -133,6 +174,8 @@ export const useAuth = () => {
     }
     token.value = null
     user.value = null
+    pinVerified.value = false
+    terminal.value = null
     navigateTo('/login')
   }
 
@@ -146,11 +189,13 @@ export const useAuth = () => {
   return {
     token,
     terminal,
+    pinVerified,
     user,
     loading,
     isAuthenticated,
     login,
     posLogin,
+    verifyMyPin,
     fetchMe,
     logout,
     can,

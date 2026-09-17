@@ -243,6 +243,34 @@ class AuthController extends Controller
     }
 
     /**
+     * Verifikasi PIN akun aktif saat login berlapis.
+     */
+    public function verifyPin(Request $request): JsonResponse
+    {
+        $request->validate([
+            'pin' => 'required|string|size:6',
+        ]);
+
+        $user = $request->user();
+        if (! $user || ! $user->verifyPin($request->input('pin'))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'PIN keamanan tidak sesuai.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Verifikasi PIN berhasil.',
+            'data' => [
+                'user_id' => $user->id,
+                'name' => $user->name,
+                'verified_at' => now()->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /**
      * Dapatkan data sesi pengguna saat ini.
      */
     public function me(Request $request): JsonResponse

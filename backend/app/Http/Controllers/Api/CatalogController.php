@@ -12,6 +12,7 @@ use App\Services\ProductCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CatalogController extends Controller
@@ -269,5 +270,110 @@ class CatalogController extends Controller
             'data'    => $outletProduct,
             'message' => $outletProduct->is_available ? 'Produk tersedia.' : 'Produk habis.',
         ]);
+    }
+
+    // ─── CSV Export & Import ──────────────────────────────────────────────────
+
+    public function exportProducts(Request $request)
+    {
+        $orgId = Auth::user()->organization_id;
+        $products = Product::with('category')->where('organization_id', $orgId)->get();
+
+        $headers = [
+            'Content-Type'        => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="products_export_' . date('Ymd_His') . '.csv"',
+        ];
+
+        $callback = function () use ($products) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['sku', 'name', 'category', 'type', 'base_cost', 'base_price', 'unit', 'barcode', 'is_active']);
+
+            foreach ($products as $p) {
+                fputcsv($handle, [
+                    $p->sku,
+                    $p->name,
+                    $p->category?->name ?? '',
+                    $p->type,
+                    $p->base_cost,
+                    $p->base_price,
+                    $p->unit,
+                    $p->barcode ?? '',
+                    $p->is_active ? '1' : '0',
+                ]);
+            }
+
+            fclose($handle);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    public function importProducts(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:csv,txt|max:5120',
+        ]);
+
+        $orgId = Auth::user()->organization_id;
+        $file = $request->file('file');
+        $handle = fopen($file->getRealPath(), 'r');
+
+        $header = fgetcsv($handle);
+        if (!$header) {
+            return response()->json(['message' => 'File CSV kosong.'], 422);
+        }
+
+        $headerMap = array_flip(array_map('strtolower', array_map('trim', $header)));
+        $imported = 0;
+
+        DB::beginTransaction();
+        try {
+            while (($row = fgetcsv($handle)) !== false) {
+                if (empty($row) || !isset($row[$headerMap['sku'] ?? 0])) continue;
+
+                $sku = trim($row[$headerMap['sku'] ?? 0]);
+                $name = trim($row[$headerMap['name'] ?? 1] ?? $sku);
+                $categoryName = isset($headerMap['category']) ? trim($row[$headerMap['category']] ?? '') : '';
+                $type = isset($headerMap['type']) ? trim($row[$headerMap['type']] ?? 'STANDARD') : 'STANDARD';
+                $baseCost = isset($headerMap['base_cost']) ? (float) ($row[$headerMap['base_cost']] ?? 0) : 0;
+                $basePrice = isset($headerMap['base_price']) ? (float) ($row[$headerMap['base_price']] ?? 0) : 0;
+                $unit = isset($headerMap['unit']) ? trim($row[$headerMap['unit']] ?? 'PCS') : 'PCS';
+                $barcode = isset($headerMap['barcode']) ? trim($row[$headerMap['barcode']] ?? '') : null;
+                $isActive = isset($headerMap['is_active']) ? (bool) ($row[$headerMap['is_active']] ?? true) : true;
+
+                $categoryId = null;
+                if (!empty($categoryName)) {
+                    $cat = Category::firstOrCreate(
+                        ['organization_id' => $orgId, 'name' => $categoryName],
+                        ['slug' => Str::slug($categoryName), 'is_active' => true]
+                    );
+                    $categoryId = $cat->id;
+                }
+
+                Product::updateOrCreate(
+                    ['organization_id' => $orgId, 'sku' => $sku],
+                    [
+                        'name' => $name,
+                        'category_id' => $categoryId,
+                        'type' => in_array($type, ['STANDARD', 'VARIANT_PARENT', 'COMBO', 'INGREDIENT']) ? $type : 'STANDARD',
+                        'base_cost' => $baseCost,
+                        'base_price' => $basePrice,
+                        'unit' => $unit,
+                        'barcode' => $barcode ?: null,
+                        'is_active' => $isActive,
+                        'is_track_stock' => true,
+                    ]
+                );
+                $imported++;
+            }
+            DB::commit();
+            fclose($handle);
+
+            return response()->json(['message' => "Berhasil mengimpor {$imported} produk.", 'imported_count' => $imported]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            fclose($handle);
+            return response()->json(['message' => 'Gagal mengimpor CSV: ' . $e->getMessage()], 422);
+        }
     }
 }

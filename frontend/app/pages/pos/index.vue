@@ -1,214 +1,251 @@
 <template>
-  <div class="flex h-screen bg-gray-100 overflow-hidden">
+  <div class="flex flex-col h-screen bg-gray-100 overflow-hidden select-none">
+    <!-- ─── Offline Banner Indicator ───────────────────────────────────────── -->
+    <OfflineStatusBar />
 
-    <!-- ─── Left: Catalog Panel ──────────────────────────────────────────── -->
-    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
+    <!-- ─── Main POS Layout (2 Columns) ────────────────────────────────────── -->
+    <div class="flex flex-1 min-h-0 overflow-hidden">
+      <!-- ─── Left: Catalog Panel ──────────────────────────────────────────── -->
+      <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
 
-      <!-- Top Bar -->
-      <div class="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
-        <NuxtLink
-          to="/"
-          class="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition shrink-0"
-          title="Kembali ke Dashboard Backoffice"
-        >
-          <span>&larr;</span>
-          <span class="hidden sm:inline">Dashboard</span>
-        </NuxtLink>
-        <div class="flex-1">
-          <input
-            v-model="search"
-            type="text"
-            placeholder="Cari produk atau scan barcode..."
-            class="w-full bg-gray-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
-        </div>
-        <div class="flex items-center gap-2 text-sm text-gray-600 bg-gray-100 px-3 py-2 rounded-xl">
-          <span class="w-2 h-2 rounded-full" :class="shiftStore.currentShift ? 'bg-green-500' : 'bg-red-500'"></span>
-          <span>{{ shiftStore.currentShift ? `Shift #${shiftStore.currentShift.id}` : 'Shift Belum Dibuka' }}</span>
-        </div>
-        <button
-          v-if="!shiftStore.currentShift"
-          @click="showOpenShift = true"
-          class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition-colors"
-        >
-          Buka Shift
-        </button>
-        <button
-          v-else
-          @click="showCloseShift = true"
-          class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl hover:bg-gray-300 transition-colors"
-        >
-          Tutup Shift
-        </button>
-      </div>
-
-      <!-- Category Tabs -->
-      <div class="bg-white border-b border-gray-200 flex gap-1 px-4 py-2 overflow-x-auto scrollbar-hide">
-        <button
-          @click="selectedCategory = null"
-          class="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
-          :class="selectedCategory === null ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
-        >
-          Semua
-        </button>
-        <button
-          v-for="cat in catalog"
-          :key="cat.id"
-          @click="selectedCategory = cat.id"
-          class="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
-          :class="selectedCategory === cat.id ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
-        >
-          {{ cat.name }}
-        </button>
-      </div>
-
-      <!-- Product Grid -->
-      <div class="flex-1 overflow-y-auto p-4">
-        <div v-if="loadingCatalog" class="flex items-center justify-center h-full">
-          <div class="animate-spin w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full"></div>
-        </div>
-
-        <div v-else class="grid grid-cols-3 xl:grid-cols-4 gap-3">
+        <!-- Top Bar -->
+        <div class="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
+          <!-- Button Toggle Sidebar Kasir (Drawer) -->
           <button
-            v-for="product in filteredProducts"
-            :key="product.id"
-            @click="openModifierModal(product)"
-            class="bg-white rounded-2xl p-3 text-left shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0"
+            type="button"
+            @click="isPosDrawerOpen = true"
+            class="flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition shrink-0 cursor-pointer"
+            title="Buka Menu Kasir & Navigasi"
           >
-            <div class="aspect-square bg-gray-100 rounded-xl mb-3 overflow-hidden">
-              <img
-                v-if="product.image_url"
-                :src="product.image_url"
-                :alt="product.name"
-                class="w-full h-full object-cover"
-              />
-              <div v-else class="w-full h-full flex items-center justify-center text-3xl">
-                🍽️
-              </div>
-            </div>
-            <div class="font-medium text-gray-800 text-sm leading-snug mb-1">{{ product.name }}</div>
-            <div class="font-bold text-blue-600">{{ formatCurrency(product.price) }}</div>
-            <div v-if="product.variants?.length" class="text-xs text-gray-400 mt-0.5">
-              {{ product.variants.length }} varian
-            </div>
+            <span class="text-base leading-none">☰</span>
+            <span class="hidden sm:inline">Menu Kasir</span>
+          </button>
+
+          <div class="flex-1">
+            <input
+              v-model="search"
+              type="text"
+              placeholder="Cari produk atau scan barcode..."
+              class="w-full bg-gray-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+
+          <div class="flex items-center gap-2 text-sm text-gray-600 bg-gray-100 px-3 py-2 rounded-xl shrink-0">
+            <span class="w-2 h-2 rounded-full" :class="shiftStore.currentShift ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+            <span class="font-medium text-xs">{{ shiftStore.currentShift ? `Shift #${shiftStore.currentShift.id}` : 'Shift Belum Dibuka' }}</span>
+          </div>
+
+          <button
+            v-if="!shiftStore.currentShift"
+            @click="showOpenShift = true"
+            class="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-colors shrink-0 cursor-pointer"
+          >
+            Buka Shift
+          </button>
+          <button
+            v-else
+            @click="showCloseShift = true"
+            class="px-4 py-2 bg-gray-200 text-gray-700 text-xs font-bold rounded-xl hover:bg-gray-300 transition-colors shrink-0 cursor-pointer"
+          >
+            Tutup Shift
           </button>
         </div>
 
-        <div v-if="!loadingCatalog && filteredProducts.length === 0" class="flex flex-col items-center justify-center h-64 text-gray-400">
-          <div class="text-5xl mb-3">🔍</div>
-          <div>Produk tidak ditemukan</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── Right: Cart Panel ──────────────────────────────────────────────── -->
-    <div class="w-96 bg-white border-l border-gray-200 flex flex-col">
-
-      <!-- Cart Header -->
-      <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-        <div>
-          <h2 class="font-bold text-gray-800">Keranjang</h2>
-          <p class="text-xs text-gray-500">{{ cart.itemCount }} item</p>
-        </div>
-        <div class="flex gap-2">
-          <select
-            v-model="cart.orderType"
-            class="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-gray-50"
-          >
-            <option value="DINE_IN">Dine In</option>
-            <option value="TAKE_AWAY">Take Away</option>
-            <option value="DELIVERY">Delivery</option>
-          </select>
+        <!-- Category Tabs -->
+        <div class="bg-white border-b border-gray-200 flex gap-1 px-4 py-2 overflow-x-auto scrollbar-hide">
           <button
-            v-if="cart.items.length"
-            @click="cart.clearCart()"
-            class="text-xs text-red-500 hover:text-red-700 px-2 py-1.5 hover:bg-red-50 rounded-lg transition-colors"
+            @click="selectedCategory = null"
+            class="flex-shrink-0 px-4 py-1.5 rounded-xl text-xs font-bold transition-colors"
+            :class="selectedCategory === null ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
           >
-            Hapus Semua
+            Semua
+          </button>
+          <button
+            v-for="cat in catalog"
+            :key="cat.id"
+            @click="selectedCategory = cat.id"
+            class="flex-shrink-0 px-4 py-1.5 rounded-xl text-xs font-bold transition-colors"
+            :class="selectedCategory === cat.id ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+          >
+            {{ cat.name }}
           </button>
         </div>
-      </div>
 
-      <!-- Cart Items -->
-      <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-        <div v-if="cart.items.length === 0" class="flex flex-col items-center justify-center h-full text-gray-400">
-          <div class="text-5xl mb-3">🛒</div>
-          <div class="text-sm">Keranjang kosong</div>
-          <div class="text-xs mt-1">Pilih produk untuk mulai transaksi</div>
-        </div>
+        <!-- Product Grid -->
+        <div class="flex-1 overflow-y-auto p-4">
+          <div v-if="loadingCatalog" class="flex items-center justify-center h-full">
+            <div class="animate-spin w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+          </div>
 
-        <div
-          v-for="(item, idx) in cart.items"
-          :key="idx"
-          class="bg-gray-50 rounded-xl p-3"
-        >
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex-1 min-w-0">
-              <div class="font-medium text-gray-800 text-sm truncate">{{ item.name }}</div>
-              <div v-if="item.variant_id" class="text-xs text-gray-500">{{ item.variant_name }}</div>
-              <div v-if="item.modifiers.length" class="text-xs text-blue-600 mt-0.5">
-                + {{ item.modifiers.map(m => m.name).join(', ') }}
+          <div v-else class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5">
+            <button
+              v-for="product in filteredProducts"
+              :key="product.id"
+              @click="openModifierModal(product)"
+              class="bg-white rounded-2xl p-3 text-left shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0 border border-gray-100 flex flex-col cursor-pointer"
+            >
+              <div class="aspect-square bg-slate-50 rounded-xl mb-2.5 overflow-hidden flex items-center justify-center">
+                <img
+                  v-if="product.image_url"
+                  :src="product.image_url"
+                  :alt="product.name"
+                  class="w-full h-full object-cover"
+                />
+                <div v-else class="text-4xl">
+                  🍽️
+                </div>
               </div>
-              <div v-if="item.notes" class="text-xs text-amber-600 italic mt-0.5">📝 {{ item.notes }}</div>
-            </div>
-            <button @click="cart.removeItem(idx)" class="text-gray-300 hover:text-red-400 transition-colors flex-shrink-0">✕</button>
+              <div class="font-bold text-gray-900 text-sm leading-snug line-clamp-1 mb-1">{{ product.name }}</div>
+              <div class="font-extrabold text-blue-600 text-sm mt-auto">{{ formatCurrency(product.price) }}</div>
+              <div v-if="product.variants?.length" class="text-[10px] text-gray-400 mt-0.5">
+                {{ product.variants.length }} varian pilihan
+              </div>
+            </button>
           </div>
 
-          <div class="flex items-center justify-between mt-2">
-            <div class="flex items-center border border-gray-200 rounded-lg overflow-hidden">
-              <button
-                @click="cart.updateQuantity(idx, item.quantity - 1)"
-                class="px-3 py-1.5 text-gray-600 hover:bg-gray-200 transition-colors font-bold"
-              >−</button>
-              <span class="px-3 text-sm font-bold text-gray-800">{{ item.quantity }}</span>
-              <button
-                @click="cart.updateQuantity(idx, item.quantity + 1)"
-                class="px-3 py-1.5 text-gray-600 hover:bg-gray-200 transition-colors font-bold"
-              >+</button>
-            </div>
-            <div class="font-bold text-gray-800 text-sm">
-              {{ formatCurrency((item.unit_price + item.modifiers.reduce((s,m) => s+m.price, 0)) * item.quantity) }}
-            </div>
+          <div v-if="!loadingCatalog && filteredProducts.length === 0" class="flex flex-col items-center justify-center h-64 text-gray-400">
+            <div class="text-4xl mb-2">🔍</div>
+            <div class="text-sm font-medium">Produk tidak ditemukan</div>
           </div>
         </div>
       </div>
 
-      <!-- Order Summary & Payment -->
-      <div class="border-t border-gray-200 px-5 py-4">
-        <div class="space-y-1.5 text-sm mb-4">
-          <div class="flex justify-between text-gray-600">
-            <span>Subtotal</span>
-            <span>{{ formatCurrency(cart.subtotal) }}</span>
+      <!-- ─── Right: Cart Panel ──────────────────────────────────────────────── -->
+      <div class="w-96 bg-white border-l border-gray-200 flex flex-col">
+
+        <!-- Cart Header -->
+        <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-extrabold text-gray-900 text-base">Keranjang</h2>
+            <p class="text-[11px] text-gray-500">{{ cart.itemCount }} item belanja</p>
           </div>
-          <div v-if="cart.taxAmount > 0" class="flex justify-between text-gray-600">
-            <span>PPN ({{ (cart.taxRate * 100).toFixed(0) }}%)</span>
-            <span>{{ formatCurrency(cart.taxAmount) }}</span>
-          </div>
-          <div v-if="cart.serviceCharge > 0" class="flex justify-between text-gray-600">
-            <span>Service Charge</span>
-            <span>{{ formatCurrency(cart.serviceCharge) }}</span>
-          </div>
-          <div v-if="cart.roundingAmount !== 0" class="flex justify-between text-gray-400 text-xs">
-            <span>Pembulatan</span>
-            <span>{{ formatCurrency(cart.roundingAmount) }}</span>
-          </div>
-          <div class="flex justify-between font-bold text-gray-900 text-base pt-2 border-t border-gray-200">
-            <span>Total</span>
-            <span>{{ formatCurrency(cart.totalAmount) }}</span>
+          <div class="flex items-center gap-1.5">
+            <select
+              v-model="cart.orderType"
+              class="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-gray-50 font-semibold text-gray-700"
+            >
+              <option value="DINE_IN">Dine In</option>
+              <option value="TAKE_AWAY">Take Away</option>
+              <option value="DELIVERY">Delivery</option>
+            </select>
+
+            <button
+              type="button"
+              @click="showHoldModal = true"
+              class="text-xs text-amber-600 hover:text-amber-800 px-2 py-1.5 hover:bg-amber-50 rounded-lg transition-colors font-bold flex items-center gap-1 cursor-pointer"
+              title="Tahan atau Buka Pesanan Tertahan"
+            >
+              <span>⏸️</span>
+              <span>Hold</span>
+            </button>
+
+            <button
+              v-if="cart.items.length"
+              @click="cart.clearCart()"
+              class="text-xs text-rose-500 hover:text-rose-700 px-2 py-1.5 hover:bg-rose-50 rounded-lg transition font-medium cursor-pointer"
+            >
+              Kosongkan
+            </button>
           </div>
         </div>
 
-        <button
-          @click="submitOrder"
-          :disabled="cart.items.length === 0 || !shiftStore.currentShift || submitting"
-          class="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg hover:bg-blue-700 disabled:opacity-40 transition-colors"
-        >
-          <span v-if="submitting">Memproses...</span>
-          <span v-else>Bayar {{ formatCurrency(cart.totalAmount) }}</span>
-        </button>
+        <!-- Customer Row -->
+        <div class="px-5 py-2 bg-blue-50/50 border-b border-gray-100 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-1.5 truncate">
+            <span class="text-blue-600 font-bold">👤</span>
+            <span v-if="cart.customerName" class="font-bold text-gray-900 truncate">{{ cart.customerName }}</span>
+            <span v-else class="text-gray-400">Pelanggan Umum (Anonim)</span>
+          </div>
+          <button
+            type="button"
+            @click="showCustomerLookup = true"
+            class="text-blue-600 hover:text-blue-800 font-bold text-xs shrink-0 ml-2 cursor-pointer hover:underline"
+          >
+            {{ cart.customerName ? 'Ganti' : '+ Pelanggan' }}
+          </button>
+        </div>
 
-        <div v-if="!shiftStore.currentShift" class="text-center text-xs text-red-500 mt-2">
-          Buka shift terlebih dahulu untuk memulai transaksi.
+        <!-- Cart Items -->
+        <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+          <div v-if="cart.items.length === 0" class="flex flex-col items-center justify-center h-full text-gray-400">
+            <div class="text-4xl mb-2">🛒</div>
+            <div class="text-sm font-semibold text-gray-600">Keranjang kosong</div>
+            <div class="text-xs text-gray-400 mt-0.5">Pilih produk di katalog untuk transaksi</div>
+          </div>
+
+          <div
+            v-for="(item, idx) in cart.items"
+            :key="idx"
+            class="bg-gray-50 rounded-xl p-3 border border-gray-100"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-gray-900 text-sm truncate">{{ item.name }}</div>
+                <div v-if="item.variant_id" class="text-xs text-gray-500 font-medium">{{ item.variant_name }}</div>
+                <div v-if="item.modifiers.length" class="text-xs text-blue-600 mt-0.5">
+                  + {{ item.modifiers.map(m => m.name).join(', ') }}
+                </div>
+                <div v-if="item.notes" class="text-xs text-amber-600 italic mt-0.5">📝 {{ item.notes }}</div>
+              </div>
+              <button @click="cart.removeItem(idx)" class="text-gray-300 hover:text-rose-500 transition-colors flex-shrink-0 cursor-pointer">✕</button>
+            </div>
+
+            <div class="flex items-center justify-between mt-2.5">
+              <div class="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white">
+                <button
+                  @click="cart.updateQuantity(idx, item.quantity - 1)"
+                  class="px-2.5 py-1 text-gray-600 hover:bg-gray-100 transition-colors font-bold cursor-pointer"
+                >−</button>
+                <span class="px-2.5 text-xs font-extrabold text-gray-900">{{ item.quantity }}</span>
+                <button
+                  @click="cart.updateQuantity(idx, item.quantity + 1)"
+                  class="px-2.5 py-1 text-gray-600 hover:bg-gray-100 transition-colors font-bold cursor-pointer"
+                >+</button>
+              </div>
+              <div class="font-extrabold text-gray-900 text-sm">
+                {{ formatCurrency((item.unit_price + item.modifiers.reduce((s,m) => s+m.price, 0)) * item.quantity) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Order Summary & Payment -->
+        <div class="border-t border-gray-200 px-5 py-4 bg-white">
+          <div class="space-y-1.5 text-xs mb-4">
+            <div class="flex justify-between text-gray-600">
+              <span>Subtotal</span>
+              <span class="font-semibold">{{ formatCurrency(cart.subtotal) }}</span>
+            </div>
+            <div v-if="cart.taxAmount > 0" class="flex justify-between text-gray-600">
+              <span>PPN ({{ (cart.taxRate * 100).toFixed(0) }}%)</span>
+              <span>{{ formatCurrency(cart.taxAmount) }}</span>
+            </div>
+            <div v-if="cart.serviceCharge > 0" class="flex justify-between text-gray-600">
+              <span>Service Charge</span>
+              <span>{{ formatCurrency(cart.serviceCharge) }}</span>
+            </div>
+            <div v-if="cart.roundingAmount !== 0" class="flex justify-between text-gray-400 text-[11px]">
+              <span>Pembulatan</span>
+              <span>{{ formatCurrency(cart.roundingAmount) }}</span>
+            </div>
+            <div class="flex justify-between font-extrabold text-gray-900 text-base pt-2 border-t border-gray-200">
+              <span>Total Tagihan</span>
+              <span class="text-blue-600">{{ formatCurrency(cart.totalAmount) }}</span>
+            </div>
+          </div>
+
+          <button
+            @click="submitOrder"
+            :disabled="cart.items.length === 0 || !shiftStore.currentShift || submitting"
+            class="w-full py-3.5 bg-blue-600 text-white rounded-2xl font-extrabold text-base hover:bg-blue-700 disabled:opacity-40 transition-colors shadow-xs cursor-pointer"
+          >
+            <span v-if="submitting">Memproses...</span>
+            <span v-else>Bayar {{ formatCurrency(cart.totalAmount) }}</span>
+          </button>
+
+          <div v-if="!shiftStore.currentShift" class="text-center text-xs text-rose-500 font-bold mt-2">
+            Buka shift terlebih dahulu untuk memulai transaksi.
+          </div>
         </div>
       </div>
     </div>
@@ -246,6 +283,198 @@
       @close="showPayment = false"
       @paid="onPaid"
     />
+
+    <CustomerLookupModal
+      :show="showCustomerLookup"
+      :selected-id="cart.customerId"
+      @close="showCustomerLookup = false"
+      @select="onCustomerSelected"
+    />
+
+    <ReceiptPreviewModal
+      :show="showReceipt"
+      :receipt-data="lastPaidOrder"
+      :change="lastChange"
+      @close="showReceipt = false"
+    />
+
+    <CashInOutModal
+      :show="showCashInOut"
+      :shift-id="shiftStore.currentShift?.id ?? 0"
+      @close="showCashInOut = false"
+      @saved="onCashTransactionSaved"
+    />
+
+    <ShiftSummaryPrint
+      :show="showShiftSummary"
+      :summary="currentShiftSummaryData"
+      @close="showShiftSummary = false"
+    />
+
+    <HoldOrderModal
+      :show="showHoldModal"
+      :has-active-cart="cart.items.length > 0"
+      :cart-data="{ items: cart.items, customer_id: cart.customerId, order_type: cart.orderType }"
+      :register-id="registerId"
+      @close="showHoldModal = false"
+      @held="onOrderHeld"
+      @resumed="onOrderResumed"
+    />
+
+    <!-- ─── Off-Canvas Collapsible Sidebar (Menu Kasir) ───────────────────── -->
+    <transition
+      enter-active-class="transition-opacity duration-200"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition-opacity duration-150"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="isPosDrawerOpen"
+        @click="isPosDrawerOpen = false"
+        class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50"
+      />
+    </transition>
+
+    <!-- Slide-over Drawer -->
+    <div
+      class="fixed inset-y-0 left-0 z-50 w-80 bg-slate-900 text-slate-100 shadow-2xl flex flex-col transition-transform duration-300 ease-out"
+      :class="isPosDrawerOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+      <!-- Drawer Header -->
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-blue-600 flex items-center justify-center text-xl font-bold text-white shadow-md shadow-blue-500/20">
+            ⚡
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm text-white">Menu Kasir POS</h3>
+            <p class="text-xs text-slate-400">{{ terminal?.device_name || 'Terminal Kasir' }}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          @click="isPosDrawerOpen = false"
+          class="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Cashier Info Badge -->
+      <div class="p-4 mx-4 mt-4 bg-slate-800/70 rounded-2xl border border-slate-700/60">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs text-slate-400">Kasir Bertugas</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">ONLINE</span>
+        </div>
+        <div class="font-bold text-sm text-white">{{ user?.name || 'Kasir' }}</div>
+        <div class="text-xs text-slate-400 mt-0.5">Outlet: <span class="text-slate-200">{{ user?.active_outlet?.name || 'Nusantara Bistro' }}</span></div>
+        <div class="text-xs text-slate-400">Register: <span class="font-mono text-blue-400 font-bold">REG-01</span></div>
+      </div>
+
+      <!-- Shift Quick Control -->
+      <div class="p-4 mx-4 mt-3 bg-slate-800/40 rounded-2xl border border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-300">Status Shift</span>
+          <span class="text-xs font-bold" :class="shiftStore.currentShift ? 'text-emerald-400' : 'text-rose-400'">
+            {{ shiftStore.currentShift ? `Shift #${shiftStore.currentShift.id}` : 'Shift Belum Dibuka' }}
+          </span>
+        </div>
+        <button
+          v-if="!shiftStore.currentShift"
+          @click="showOpenShift = true; isPosDrawerOpen = false"
+          class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+        >
+          Buka Shift Sekarang
+        </button>
+        <button
+          v-else
+          @click="showCloseShift = true; isPosDrawerOpen = false"
+          class="w-full py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold rounded-xl transition cursor-pointer"
+        >
+          Tutup Shift Kasir
+        </button>
+      </div>
+
+      <!-- Action Nav Links -->
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-2">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1">Operasional Kasir</div>
+
+        <!-- Cash In / Out -->
+        <button
+          v-if="shiftStore.currentShift"
+          type="button"
+          @click="showCashInOut = true; isPosDrawerOpen = false"
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+        >
+          <span>💵</span>
+          <span>Catat Kas Masuk / Kas Keluar</span>
+        </button>
+
+        <!-- X-Report -->
+        <button
+          v-if="shiftStore.currentShift"
+          type="button"
+          @click="openShiftSummary"
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+        >
+          <span>📊</span>
+          <span>Laporan Ringkasan Shift (X-Report)</span>
+        </button>
+
+        <!-- Held Orders -->
+        <button
+          type="button"
+          @click="showHoldModal = true; isPosDrawerOpen = false"
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+        >
+          <span>⏸️</span>
+          <span>Daftar Pesanan Tertahan (Hold)</span>
+        </button>
+
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mt-4 mb-1">Aksi & Navigasi</div>
+
+        <!-- Lock / Switch Cashier PIN -->
+        <NuxtLink
+          to="/login/pin"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
+        >
+          <span>🔒</span>
+          <span>Kunci Sesi / Ganti Kasir (PIN)</span>
+        </NuxtLink>
+
+        <!-- Backoffice Link (Only if Manager / Superadmin) -->
+        <NuxtLink
+          v-if="user?.roles?.includes('SUPERADMIN_HQ') || user?.roles?.includes('STORE_MANAGER')"
+          to="/"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-blue-400 hover:text-blue-300 hover:bg-slate-800 transition"
+        >
+          <span>🏢</span>
+          <span>Buka Dashboard Backoffice</span>
+        </NuxtLink>
+        <div
+          v-else
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 bg-slate-900/50 cursor-not-allowed"
+          title="Hanya Store Manager dan Superadmin yang dapat mengakses Backoffice"
+        >
+          <span>🔒</span>
+          <span>Backoffice (Khusus Manager)</span>
+        </div>
+      </div>
+
+      <!-- Drawer Footer -->
+      <div class="p-4 border-t border-slate-800">
+        <button
+          type="button"
+          @click="logout"
+          class="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white text-xs font-bold rounded-xl border border-rose-500/20 transition cursor-pointer"
+        >
+          <span>🚪</span>
+          <span>Keluar Sesi Kasir</span>
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -255,25 +484,48 @@ import { v4 as uuidv4 } from 'uuid'
 import { usePosCartStore } from '~/stores/usePosCartStore'
 import { usePosShiftStore } from '~/stores/usePosShiftStore'
 
+import OfflineStatusBar from '~/components/pos/OfflineStatusBar.vue'
+import OpenShiftModal from '~/components/pos/OpenShiftModal.vue'
+import CloseShiftModal from '~/components/pos/CloseShiftModal.vue'
+import ProductModifierModal from '~/components/pos/ProductModifierModal.vue'
+import PaymentModal from '~/components/pos/PaymentModal.vue'
+import CustomerLookupModal from '~/components/pos/CustomerLookupModal.vue'
+import ReceiptPreviewModal from '~/components/pos/ReceiptPreviewModal.vue'
+import CashInOutModal from '~/components/pos/CashInOutModal.vue'
+import ShiftSummaryPrint from '~/components/pos/ShiftSummaryPrint.vue'
+import HoldOrderModal from '~/components/pos/HoldOrderModal.vue'
+
 definePageMeta({ layout: false, middleware: 'auth' })
 useHead({ title: 'POS - Kasir' })
 
 const cart = usePosCartStore()
 const shiftStore = usePosShiftStore()
 const { $api } = useNuxtApp()
-const { terminal, user } = useAuth()
+const { terminal, user, logout } = useAuth()
 
 // State
+const isPosDrawerOpen = ref(false)
 const catalog = ref<any[]>([])
 const loadingCatalog = ref(true)
 const search = ref('')
 const selectedCategory = ref<number | null>(null)
 const selectedProduct = ref<any>(null)
+
+// Modals visibility
 const showModifierModal = ref(false)
 const showOpenShift = ref(false)
 const showCloseShift = ref(false)
 const showPayment = ref(false)
+const showCustomerLookup = ref(false)
+const showReceipt = ref(false)
+const showCashInOut = ref(false)
+const showShiftSummary = ref(false)
+const showHoldModal = ref(false)
+
 const pendingOrderId = ref<number | null>(null)
+const lastPaidOrder = ref<any>(null)
+const lastChange = ref<number>(0)
+const currentShiftSummaryData = ref<any>(null)
 const submitting = ref(false)
 
 const registerId = computed(() => terminal.value?.register?.id || 1)
@@ -299,7 +551,7 @@ const filteredProducts = computed(() => {
   return products
 })
 
-// Load catalog
+// Load catalog & shift
 onMounted(async () => {
   try {
     const data = await $api('/pos/catalog')
@@ -310,7 +562,6 @@ onMounted(async () => {
     loadingCatalog.value = false
   }
 
-  // Load current shift
   try {
     const regId = registerId.value
     const data = await $api(`/pos/shifts/current?register_id=${regId}`)
@@ -339,22 +590,78 @@ async function submitOrder() {
   }
 }
 
-function onPaid(result: any) {
-  alert(`✅ Pembayaran berhasil!\nKembalian: ${formatCurrency(result.change)}`)
+async function onPaid(result: any) {
+  lastPaidOrder.value = result.order
+  lastChange.value = result.change ?? 0
+
+  // Fetch full receipt data including items & outlet
+  try {
+    if (result.order?.id) {
+      const receiptRes = await $api(`/pos/orders/${result.order.id}/receipt`)
+      if (receiptRes.data) lastPaidOrder.value = receiptRes.data
+    }
+  } catch {}
+
+  showReceipt.value = true
   cart.clearCart()
   pendingOrderId.value = null
+}
+
+function onCustomerSelected(customer: any) {
+  if (customer) {
+    cart.setCustomer(customer.id, customer.name)
+  } else {
+    cart.setCustomer(null, '')
+  }
 }
 
 function onShiftOpened(shift: any) {
   shiftStore.setShift(shift)
 }
 
-function onShiftClosed() {
+async function onShiftClosed(closedShift?: any) {
+  const shiftId = closedShift?.id || shiftStore.currentShift?.id
   shiftStore.clearShift()
+  if (shiftId) {
+    try {
+      const res = await $api(`/pos/shifts/${shiftId}/summary`)
+      currentShiftSummaryData.value = res.data
+      showShiftSummary.value = true
+    } catch {}
+  }
+}
+
+async function openShiftSummary() {
+  if (!shiftStore.currentShift?.id) return
+  isPosDrawerOpen.value = false
+  try {
+    const res = await $api(`/pos/shifts/${shiftStore.currentShift.id}/summary`)
+    currentShiftSummaryData.value = res.data
+    showShiftSummary.value = true
+  } catch (e: any) {
+    alert(e?.data?.message || 'Gagal memuat ringkasan shift.')
+  }
+}
+
+function onCashTransactionSaved(tx: any) {
+  alert(`✅ Kas ${tx.type === 'CASH_IN' ? 'Masuk' : 'Keluar'} senilai ${formatCurrency(tx.amount)} berhasil dicatat.`)
+}
+
+function onOrderHeld() {
+  alert('Pesanan berhasil ditahan.')
+  cart.clearCart()
+}
+
+function onOrderResumed(cartData: any) {
+  if (cartData?.items) {
+    cart.items = cartData.items
+    cart.customerId = cartData.customer_id ?? null
+    cart.orderType = cartData.order_type ?? 'DINE_IN'
+  }
 }
 
 const formatCurrency = (v: number) =>
-  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v)
+  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v || 0)
 </script>
 
 <style scoped>
