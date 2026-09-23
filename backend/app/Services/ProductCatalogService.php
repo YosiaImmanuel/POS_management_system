@@ -103,6 +103,8 @@ class ProductCatalogService
     public function upsertProduct(array $data, ?Product $product = null): Product
     {
         return DB::transaction(function () use ($data, $product) {
+            // Ingat harga master lama untuk sinkronisasi harga per-outlet
+            $oldBasePrice = $product ? (float) $product->base_price : null;
             $productData = collect($data)->only([
                 'organization_id', 'category_id', 'name', 'sku', 'barcode',
                 'description', 'type', 'base_cost', 'base_price', 'unit',
@@ -118,6 +120,14 @@ class ProductCatalogService
             // Sync modifier groups
             if (isset($data['modifier_group_ids'])) {
                 $product->modifierGroups()->sync($data['modifier_group_ids']);
+            }
+
+            // Jika harga master berubah, harga per-outlet yang masih mengikuti harga lama
+            // ikut diperbarui agar POS menampilkan harga terbaru (FRD-04: custom_price meng-override base_price).
+            if (isset($productData['base_price']) && $oldBasePrice !== null && (float) $productData['base_price'] !== $oldBasePrice) {
+                OutletProduct::where('product_id', $product->id)
+                    ->where('custom_price', $oldBasePrice)
+                    ->update(['custom_price' => (float) $productData['base_price']]);
             }
 
             // Handle variants

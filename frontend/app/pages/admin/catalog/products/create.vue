@@ -76,6 +76,60 @@
         </div>
       </div>
 
+      <!-- Harga per Outlet (khusus mode edit) -->
+      <div v-if="isEdit" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="font-semibold text-gray-800 mb-1">Harga per Outlet</h2>
+        <p class="text-sm text-gray-500 mb-4">
+          Harga khusus meng-override harga master ({{ formatCurrency(form.base_price) }}) di outlet terkait.
+          Kosongkan untuk mengikuti harga master.
+        </p>
+        <div v-if="loadingOutlePrices" class="text-sm text-gray-400 py-3">Memuat data harga outlet...</div>
+        <div v-else class="space-y-2">
+          <div
+            v-for="row in outletPrices"
+            :key="row.outlet_id"
+            class="flex flex-wrap items-center gap-3 p-3 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold text-gray-800 truncate">{{ row.outlet_name }}</div>
+              <div class="text-xs text-gray-400 font-mono">{{ row.outlet_code }}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+                <input
+                  v-model="row.is_available"
+                  type="checkbox"
+                  class="w-4 h-4 rounded text-blue-600"
+                  @change="saveOutletPrice(row)"
+                />
+                Tersedia
+              </label>
+              <input
+                v-model.number="row.customPriceInput"
+                type="number"
+                min="0"
+                :placeholder="formatCurrency(row.base_price)"
+                class="w-40 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+              <button
+                type="button"
+                :disabled="row.saving"
+                @click="saveOutletPrice(row)"
+                class="px-3 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {{ row.saving ? '...' : 'Simpan' }}
+              </button>
+            </div>
+            <div
+              v-if="row.custom_price !== null && Number(row.custom_price) !== Number(row.base_price)"
+              class="w-full text-[11px] font-bold text-amber-600"
+            >
+              ⚠ Harga khusus aktif: {{ formatCurrency(row.custom_price) }} (berbeda dari master)
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Modifier Groups -->
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <h2 class="font-semibold text-gray-800 mb-4">Modifier Groups</h2>
@@ -133,6 +187,51 @@ const modifierGroups = ref<any[]>([])
 const saving = ref(false)
 const error = ref('')
 
+const outletPrices = ref<any[]>([])
+const loadingOutlePrices = ref(false)
+
+const formatCurrency = (v: number) =>
+  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v || 0)
+
+async function loadOutletPrices() {
+  if (!isEdit.value) return
+  loadingOutlePrices.value = true
+  try {
+    const data = await $api(`/products/${route.params.id}/outlet-prices`)
+    outletPrices.value = (data.data || []).map((row: any) => ({
+      ...row,
+      customPriceInput: row.custom_price !== null ? Number(row.custom_price) : null,
+      saving: false,
+    }))
+  } catch (e: any) {
+    console.error('Gagal memuat harga outlet:', e)
+  } finally {
+    loadingOutlePrices.value = false
+  }
+}
+
+async function saveOutletPrice(row: any) {
+  row.saving = true
+  try {
+    const customPrice =
+      row.customPriceInput === null || row.customPriceInput === undefined || (row.customPriceInput as number) <= 0
+        ? null
+        : Number(row.customPriceInput)
+
+    const res = await $api(`/outlets/${row.outlet_id}/products/${route.params.id}/price`, {
+      method: 'PUT',
+      body: { custom_price: customPrice, is_available: row.is_available },
+    })
+    row.custom_price = res.data?.custom_price ?? customPrice
+    row.is_available = res.data?.is_available ?? row.is_available
+  } catch (e: any) {
+    const errors = e?.data?.errors
+    alert(errors ? Object.values(errors).flat().join(', ') : (e?.data?.message ?? 'Gagal menyimpan harga outlet.'))
+  } finally {
+    row.saving = false
+  }
+}
+
 const form = ref({
   name: '',
   sku: '',
@@ -175,6 +274,8 @@ onMounted(async () => {
       is_active: p.is_active,
       modifier_group_ids: p.modifier_groups?.map((g: any) => g.id) ?? [],
     }
+
+    await loadOutletPrices()
   }
 })
 

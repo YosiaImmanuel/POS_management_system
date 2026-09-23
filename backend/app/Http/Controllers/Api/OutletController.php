@@ -3,10 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Device;
 use App\Models\Outlet;
+use App\Models\OutletProduct;
 use App\Models\OutletSetting;
+use App\Models\Product;
+use App\Models\Register;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class OutletController extends Controller
 {
@@ -62,10 +68,49 @@ class OutletController extends Controller
             'organization_id' => $request->user()->organization_id,
         ]);
 
+        // Auto-provision: outlet langsung siap pakai untuk transaksi POS.
+        // 1) Daftarkan seluruh produk aktif ke outlet (ikut harga master)
+        // 2) Buat Register kasir pertama + Device demo terdaftar (status ACTIVE)
+        $provisioning = DB::transaction(function () use ($outlet) {
+            $products = Product::where('organization_id', $outlet->organization_id)
+                ->where('is_active', true)
+                ->get(['id']);
+
+            foreach ($products as $product) {
+                OutletProduct::firstOrCreate(
+                    ['outlet_id' => $outlet->id, 'product_id' => $product->id],
+                    ['is_available' => true, 'is_featured' => false]
+                );
+            }
+
+            $register = Register::firstOrCreate(
+                ['outlet_id' => $outlet->id, 'register_number' => 'REG-01'],
+                ['name' => 'Kasir Utama 1', 'is_active' => true]
+            );
+
+            $device = Device::firstOrCreate(
+                ['device_uid' => 'DEV-' . strtoupper($outlet->code) . '-001'],
+                [
+                    'outlet_id'           => $outlet->id,
+                    'register_id'         => $register->id,
+                    'device_name'         => 'Terminal POS ' . $outlet->name,
+                    'platform'            => 'WEB',
+                    'app_version'         => '1.0.0',
+                    'status'              => 'ACTIVE',
+                    'last_heartbeat_at'   => now(),
+                    'ip_address'          => '127.0.0.1',
+                ]
+            );
+
+            return ['products_registered' => $products->count(), 'register' => $register, 'device_uid' => $device->device_uid];
+        });
+
         return response()->json([
             'success' => true,
             'message' => 'Outlet berhasil dibuat.',
-            'data' => $outlet->load(['brand', 'region']),
+            'data' => array_merge($outlet->load(['brand', 'region'])->toArray(), [
+                'provisioning' => $provisioning,
+            ]),
         ], 201);
     }
 

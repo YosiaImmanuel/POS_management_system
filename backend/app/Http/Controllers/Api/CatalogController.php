@@ -254,7 +254,65 @@ class CatalogController extends Controller
         return response()->json(['data' => $catalog]);
     }
 
-    // ─── Toggle Outlet Product Availability ───────────────────────────────────
+    // ─── Harga per Outlet (FRD-04: custom_price meng-override base_price) ────
+
+    /**
+     * Daftar harga produk ini di seluruh outlet organisasi (untuk form admin).
+     */
+    public function outletProductPrices(int $productId): JsonResponse
+    {
+        $organizationId = Auth::user()->organization_id;
+        $product = Product::where('organization_id', $organizationId)->findOrFail($productId);
+        $outlets = Outlet::where('organization_id', $organizationId)->orderBy('name')->get();
+        $map = OutletProduct::where('product_id', $productId)->get()->keyBy('outlet_id');
+
+        return response()->json(['data' => $outlets->map(fn (Outlet $outlet) => [
+            'outlet_id'     => $outlet->id,
+            'outlet_name'   => $outlet->name,
+            'outlet_code'   => $outlet->code,
+            'base_price'    => $product->base_price,
+            'custom_price'  => $map->get($outlet->id)?->custom_price,
+            'is_available'  => $map->get($outlet->id)?->is_available ?? true,
+            'is_registered' => $map->has($outlet->id),
+        ])]);
+    }
+
+    /**
+     * Set harga khusus per outlet. Kirim custom_price = null untuk reset ke harga master.
+     */
+    public function setOutletProductPrice(Request $request, int $outletId, int $productId): JsonResponse
+    {
+        $validated = $request->validate([
+            'custom_price' => 'nullable|numeric|min:0',
+            'is_available' => 'nullable|boolean',
+        ]);
+
+        $organizationId = Auth::user()->organization_id;
+        $outlet  = Outlet::where('organization_id', $organizationId)->findOrFail($outletId);
+        $product = Product::where('organization_id', $organizationId)->findOrFail($productId);
+
+        $outletProduct = OutletProduct::firstOrCreate(
+            ['outlet_id' => $outlet->id, 'product_id' => $product->id],
+            ['is_available' => true, 'is_featured' => false]
+        );
+
+        if (array_key_exists('custom_price', $validated)) {
+            $outletProduct->custom_price = $validated['custom_price'];
+        }
+        if (array_key_exists('is_available', $validated)) {
+            $outletProduct->is_available = $validated['is_available'];
+        }
+        $outletProduct->save();
+
+        return response()->json([
+            'data'    => $outletProduct->fresh(),
+            'message' => $outletProduct->custom_price !== null
+                ? "Harga {$product->name} di outlet {$outlet->name} diubah menjadi {$outletProduct->custom_price}."
+                : "Harga {$product->name} di outlet {$outlet->name} direset mengikuti harga master.",
+        ]);
+    }
+
+    // ─── Toggle Outlet Product Availability ───────────────────────────────
 
     public function toggleProductAvailability(Request $request, int $outletId, int $productId): JsonResponse
     {

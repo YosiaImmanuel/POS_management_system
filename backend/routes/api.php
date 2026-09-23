@@ -118,6 +118,10 @@ Route::prefix('v1')->group(function () {
 
         Route::patch('/outlets/{outlet_id}/products/{product_id}/availability', [CatalogController::class, 'toggleProductAvailability'])->middleware(CheckUserPermission::class . ':product:update');
 
+        // Harga per outlet (FRD-04)
+        Route::get('/products/{id}/outlet-prices', [CatalogController::class, 'outletProductPrices'])->middleware(CheckUserPermission::class . ':price:manage');
+        Route::put('/outlets/{outlet_id}/products/{product_id}/price', [CatalogController::class, 'setOutletProductPrice'])->middleware([CheckActiveOutlet::class, CheckUserPermission::class . ':price:manage']);
+
         // ─── FASE 1: Customers ────────────────────────────────────────────────
         Route::get('/customers', [CustomerController::class, 'index'])->middleware(CheckUserPermission::class . ':customer:view');
         Route::get('/customers/search', [CustomerController::class, 'search']);

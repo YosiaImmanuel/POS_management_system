@@ -122,7 +122,7 @@ class RoleAndPermissionSeeder extends Seeder
                     'pos:void_item', 'pos:void_order', 'pos:refund', 'payment:process', 'payment:void',
                     'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',
                     'inventory:view', 'inventory:adjust', 'inventory:transfer', 'inventory:opname',
-                    'report:view_sales', 'report:export', 'device:view', 'device:manage',
+                    'report:view_sales', 'report:export', 'device:view', 'device:manage', 'price:manage',
                     'fnb:view_tables', 'fnb:manage_tables', 'fnb:manage_recipes', 'fnb:manage_kds', 'fnb:operate_kds',
                 ],
             ],

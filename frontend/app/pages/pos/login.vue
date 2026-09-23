@@ -1,10 +1,34 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+
 const { posLogin, loading } = useAuth()
 
-const deviceUid = ref('DEV-POS-001')
+const DEVICE_HISTORY_KEY = 'pos_device_history'
+
+const loadSavedDevices = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(DEVICE_HISTORY_KEY) || '[]')
+  } catch {
+    return []
+  }
+}
+
+const savedDevices = ref<string[]>(loadSavedDevices())
+const deviceUid = ref(localStorage.getItem('pos_last_device_uid') || 'DEV-POS-001')
 const pin = ref('')
 const errorMessage = ref('')
 const statusMessage = ref('')
+
+watch(deviceUid, (val) => {
+  localStorage.setItem('pos_last_device_uid', val.trim().toUpperCase())
+})
+
+const rememberDevice = (uid: string) => {
+  const list = loadSavedDevices().filter((d) => d !== uid)
+  list.unshift(uid)
+  localStorage.setItem(DEVICE_HISTORY_KEY, JSON.stringify(list.slice(0, 5)))
+  savedDevices.value = list.slice(0, 5)
+}
 
 const appendPin = (digit: string) => {
   if (pin.value.length < 6) {
@@ -21,6 +45,11 @@ const backspace = () => {
 }
 
 const handlePosLogin = async () => {
+  const uid = deviceUid.value.trim().toUpperCase()
+  if (!uid) {
+    errorMessage.value = 'Device ID wajib diisi.'
+    return
+  }
   if (pin.value.length !== 6) {
     errorMessage.value = 'PIN kasir harus 6 digit.'
     return
@@ -28,8 +57,9 @@ const handlePosLogin = async () => {
 
   errorMessage.value = ''
   statusMessage.value = 'Memverifikasi kasir...'
-  const res = await posLogin(deviceUid.value, pin.value)
+  const res = await posLogin(uid, pin.value)
   if (res.success) {
+    rememberDevice(uid)
     statusMessage.value = `Berhasil login: ${res.terminal?.outlet?.name}`
     // Arahkan sesuai peran: staf dapur masuk KDS, lainnya ke terminal kasir
     const roles: string[] = useCookie<any>('auth_user').value?.roles || []
@@ -56,7 +86,38 @@ const setCashierPin = (p: string) => {
         POS
       </div>
       <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">Terminal Kasir POS</h1>
-      <p class="text-xs sm:text-sm text-slate-400 mt-1 mb-4">Device ID: <span class="font-mono text-sky-400">{{ deviceUid }}</span></p>
+
+      <!-- Device ID (editable + riwayat) -->
+      <div class="mt-4 mb-3 text-left">
+        <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">Device ID Terminal</label>
+        <input
+          v-model="deviceUid"
+          type="text"
+          spellcheck="false"
+          class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 font-mono text-sm text-sky-300 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+          placeholder="DEV-POS-001"
+        />
+        <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
+          Format per outlet: <span class="font-mono text-slate-400">DEV-&lt;KODE-OUTLET&gt;-001</span>.
+          Daftar lengkap ada di menu <b class="text-slate-400">Perangkat Register</b> backoffice.
+        </p>
+        <div v-if="savedDevices.length" class="flex flex-wrap gap-1.5 mt-2">
+          <button
+            v-for="d in savedDevices"
+            :key="d"
+            type="button"
+            @click="deviceUid = d"
+            class="text-[10px] font-mono px-2 py-1 rounded-lg border transition"
+            :class="deviceUid === d
+              ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
+              : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'"
+          >
+            {{ d }}
+          </button>
+        </div>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-400 mb-4">Outlet: <span class="font-mono text-emerald-400">{{ deviceUid.trim().toUpperCase() }}</span></p>
 
       <!-- Alert Error -->
       <div v-if="errorMessage" class="bg-red-500/10 border border-red-500/30 text-red-400 text-xs sm:text-sm p-3 rounded-lg mb-4">
