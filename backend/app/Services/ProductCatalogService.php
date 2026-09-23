@@ -36,13 +36,17 @@ class ProductCatalogService
             ->get()
             ->keyBy('product_id');
 
-        return $categories->map(function (Category $category) use ($products, $outletProductMap) {
+        // Pengaturan pajak/service normalisasi agar kalkulasi kasir = kalkulasi server
+        $settings = OrderCalculationService::settingsForOutlet($outlet->id);
+
+        return $categories->map(function (Category $category) use ($products, $outletProductMap, $settings) {
             $categoryProducts = $products->where('category_id', $category->id)->values();
 
             return [
                 'id'       => $category->id,
                 'name'     => $category->name,
                 'image_url' => $category->image_url,
+                'settings' => $settings,
                 'products' => $categoryProducts->map(function (Product $product) use ($outletProductMap) {
                     $outletProduct = $outletProductMap->get($product->id);
 

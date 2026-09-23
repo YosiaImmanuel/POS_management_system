@@ -43,8 +43,8 @@
             <div class="flex-1">
               <span class="font-medium text-gray-800">{{ option.name }}</span>
             </div>
-            <span v-if="option.additional_price > 0" class="text-sm text-green-600 font-medium">
-              +{{ formatCurrency(option.additional_price) }}
+            <span v-if="Number(option.additional_price) > 0" class="text-sm text-green-600 font-medium">
+              +{{ formatCurrency(Number(option.additional_price)) }}
             </span>
           </label>
         </div>
@@ -65,7 +65,7 @@
       <div class="bg-gray-50 rounded-xl p-4 mb-6">
         <div class="flex justify-between text-gray-600 text-sm">
           <span>Harga Dasar</span>
-          <span>{{ formatCurrency(basePrice) }}</span>
+          <span>{{ formatCurrency(safeBasePrice) }}</span>
         </div>
         <div v-if="modifierTotal > 0" class="flex justify-between text-green-600 text-sm mt-1">
           <span>Modifier</span>
@@ -73,7 +73,7 @@
         </div>
         <div class="flex justify-between font-bold text-gray-800 mt-2 pt-2 border-t border-gray-200">
           <span>Total per item</span>
-          <span>{{ formatCurrency(basePrice + modifierTotal) }}</span>
+          <span>{{ formatCurrency(safeBasePrice + modifierTotal) }}</span>
         </div>
       </div>
 
@@ -89,7 +89,7 @@
           :disabled="!isValid"
           class="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors"
         >
-          Tambah ke Keranjang • {{ formatCurrency((basePrice + modifierTotal) * qty) }}
+          Tambah ke Keranjang • {{ formatCurrency((safeBasePrice + modifierTotal) * qty) }}
         </button>
       </div>
     </div>
@@ -119,9 +119,28 @@ const qty = ref(1)
 const notes = ref('')
 const selectedOptions = ref<Record<number, ModifierOption[]>>({})
 
+// Normalisasi tipe angka: backend mengirim decimal sebagai string ("35000.00").
+// Tanpa konversi, basePrice + modifierTotal menghasilkan konkatenasi string -> NaN.
+const safeBasePrice = computed(() => Number(props.basePrice) || 0)
+
 const modifierTotal = computed(() => {
-  return Object.values(selectedOptions.value).flat().reduce((s, o) => s + o.additional_price, 0)
+  return Object.values(selectedOptions.value)
+    .flat()
+    .reduce((s, o) => s + (Number(o.additional_price) || 0), 0)
 })
+
+// Pilih otomatis opsi default (is_default) agar modifier wajib langsung valid
+const initDefaults = () => {
+  const init: Record<number, ModifierOption[]> = {}
+  for (const group of props.modifierGroups) {
+    if (group.is_required && group.min_selection > 0) {
+      const def = group.options?.find((o) => (o as any).is_default) ?? group.options?.[0]
+      if (def) init[group.id] = [def]
+    }
+  }
+  selectedOptions.value = init
+}
+initDefaults()
 
 const isValid = computed(() => {
   for (const group of props.modifierGroups) {
@@ -163,7 +182,7 @@ function addToCart() {
     variant_id: props.variantId ?? null,
     name: props.productName,
     quantity: qty.value,
-    unit_price: props.basePrice,
+    unit_price: safeBasePrice.value,
     discount_amount: 0,
     notes: notes.value,
     modifiers,
@@ -172,7 +191,7 @@ function addToCart() {
   emit('close')
   qty.value = 1
   notes.value = ''
-  selectedOptions.value = {}
+  initDefaults()
 }
 
 const formatCurrency = (v: number) =>

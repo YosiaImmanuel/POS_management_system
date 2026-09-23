@@ -31,8 +31,11 @@ const handlePosLogin = async () => {
   const res = await posLogin(deviceUid.value, pin.value)
   if (res.success) {
     statusMessage.value = `Berhasil login: ${res.terminal?.outlet?.name}`
+    // Arahkan sesuai peran: staf dapur masuk KDS, lainnya ke terminal kasir
+    const roles: string[] = useCookie<any>('auth_user').value?.roles || []
+    const destination = roles.includes('KITCHEN_STAFF') ? '/kds' : '/pos'
     setTimeout(() => {
-      navigateTo('/pos')
+      navigateTo(destination)
     }, 500)
   } else {
     statusMessage.value = ''

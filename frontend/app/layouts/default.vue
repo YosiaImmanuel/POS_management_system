@@ -1,41 +1,62 @@
 <script setup lang="ts">
-const { user, logout } = useAuth()
+const { user, logout, can } = useAuth()
 const route = useRoute()
 
 const isMobileSidebarOpen = ref(false)
 
+// Setiap menu wajib punya `permission` — hanya tampil jika user punya akses.
+// SUPERADMIN_HQ otomatis lolos semua (ditangani helper can()).
 const navGroups = [
   {
     title: 'Operasional',
     items: [
-      { name: 'Dashboard', to: '/', icon: '🏠' },
-      { name: 'Terminal Kasir POS', to: '/pos', icon: '🛒', highlight: true },
+      { name: 'Dashboard', to: '/', icon: '🏠', permission: null },
+      { name: 'Terminal Kasir POS', to: '/pos', icon: '🛒', permission: 'pos:access', highlight: true },
+    ],
+  },
+  {
+    title: 'F&B & Dapur (Fase 2)',
+    items: [
+      { name: 'Denah Meja', to: '/pos/tables', icon: '🪑', permission: 'fnb:view_tables' },
+      { name: 'KDS Dapur', to: '/kds', icon: '🍳', permission: 'fnb:operate_kds' },
+      { name: 'Layout Meja', to: '/admin/fnb/table-layout', icon: '🗺️', permission: 'fnb:manage_tables' },
+      { name: 'Resep & BOM', to: '/admin/fnb/recipes', icon: '📋', permission: 'fnb:manage_recipes' },
     ],
   },
   {
     title: 'Katalog & Menu (Fase 1)',
     items: [
-      { name: 'Produk & Menu', to: '/admin/catalog/products', icon: '🍔' },
-      { name: 'Kategori Menu', to: '/admin/catalog/categories', icon: '📂' },
-      { name: 'Modifier & Topping', to: '/admin/catalog/modifiers', icon: '🌶️' },
+      { name: 'Produk & Menu', to: '/admin/catalog/products', icon: '🍔', permission: 'product:view' },
+      { name: 'Kategori Menu', to: '/admin/catalog/categories', icon: '📂', permission: 'category:manage' },
+      { name: 'Modifier & Topping', to: '/admin/catalog/modifiers', icon: '🌶️', permission: 'category:manage' },
     ],
   },
   {
     title: 'Inventori & CRM (Fase 1)',
     items: [
-      { name: 'Stok & Inventori', to: '/admin/inventory', icon: '📊' },
-      { name: 'Pelanggan (CRM)', to: '/admin/customers', icon: '👥' },
+      { name: 'Stok & Inventori', to: '/admin/inventory', icon: '📊', permission: 'inventory:view' },
+      { name: 'Pelanggan (CRM)', to: '/admin/customers', icon: '👥', permission: 'customer:view' },
     ],
   },
   {
     title: 'Administrasi (Fase 0)',
     items: [
-      { name: 'Outlet & Cabang', to: '/admin/outlets', icon: '🏢' },
-      { name: 'Staf & Hak Akses', to: '/admin/users', icon: '🛡️' },
-      { name: 'Perangkat Register', to: '/admin/devices', icon: '💻' },
+      { name: 'Outlet & Cabang', to: '/admin/outlets', icon: '🏢', permission: 'outlet:view' },
+      { name: 'Staf & Hak Akses', to: '/admin/users', icon: '🛡️', permission: 'user:view' },
+      { name: 'Perangkat Register', to: '/admin/devices', icon: '💻', permission: 'device:view' },
     ],
   },
 ]
+
+// Sembunyikan grup yang seluruh menu-nya tidak boleh diakses user
+const visibleNavGroups = computed(() =>
+  navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.permission || can(item.permission)),
+    }))
+    .filter((group) => group.items.length > 0),
+)
 
 const isActive = (path: string) => {
   if (path === '/') return route.path === '/'
@@ -92,7 +113,7 @@ const isActive = (path: string) => {
 
       <!-- Nav Links -->
       <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5 select-none">
-        <div v-for="group in navGroups" :key="group.title">
+        <div v-for="group in visibleNavGroups" :key="group.title">
           <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
             {{ group.title }}
           </div>

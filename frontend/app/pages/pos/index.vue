@@ -118,6 +118,7 @@
           <div>
             <h2 class="font-extrabold text-gray-900 text-base">Keranjang</h2>
             <p class="text-[11px] text-gray-500">{{ cart.itemCount }} item belanja</p>
+            <p v-if="cart.diningTableId" class="text-[11px] font-bold text-blue-600">Meja {{ cart.tableIdentifier || cart.diningTableId }}</p>
           </div>
           <div class="flex items-center gap-1.5">
             <select
@@ -240,7 +241,7 @@
             class="w-full py-3.5 bg-blue-600 text-white rounded-2xl font-extrabold text-base hover:bg-blue-700 disabled:opacity-40 transition-colors shadow-xs cursor-pointer"
           >
             <span v-if="submitting">Memproses...</span>
-            <span v-else>Bayar {{ formatCurrency(cart.totalAmount) }}</span>
+            <span v-else>{{ cart.diningTableId ? 'Kirim ke dapur' : `Bayar ${formatCurrency(cart.totalAmount)}` }}</span>
           </button>
 
           <div v-if="!shiftStore.currentShift" class="text-center text-xs text-rose-500 font-bold mt-2">
@@ -502,6 +503,7 @@ const cart = usePosCartStore()
 const shiftStore = usePosShiftStore()
 const { $api } = useNuxtApp()
 const { terminal, user, logout } = useAuth()
+const route = useRoute()
 
 // State
 const isPosDrawerOpen = ref(false)
@@ -544,7 +546,7 @@ const filteredProducts = computed(() => {
       (p: any) =>
         p.name.toLowerCase().includes(q) ||
         p.sku?.toLowerCase().includes(q) ||
-        p.barcode?.includes(q)
+        String(p.barcode ?? '').includes(q)
     )
   }
 
@@ -553,9 +555,44 @@ const filteredProducts = computed(() => {
 
 // Load catalog & shift
 onMounted(async () => {
+  const tableId = Number(route.query.table_id)
+  if (Number.isInteger(tableId) && tableId > 0) {
+    cart.diningTableId = tableId
+    cart.orderType = 'DINE_IN'
+    try {
+      const tableResponse = await $api(`/fnb/tables/${tableId}`)
+      cart.tableIdentifier = tableResponse.data?.table_number || String(tableId)
+    } catch {
+      cart.tableIdentifier = String(tableId)
+    }
+  }
+
   try {
     const data = await $api('/pos/catalog')
-    catalog.value = data.data || []
+    const categories = data.data || []
+
+    // Normalisasi tipe angka (backend mengirim decimal sebagai string) + ambil pengaturan pajak outlet
+    categories.flatMap((c: any) => c.products || []).forEach((p: any) => {
+      p.price = Number(p.price)
+      p.base_price = Number(p.base_price)
+      p.modifier_groups?.forEach((g: any) =>
+        g.options?.forEach((o: any) => {
+          o.additional_price = Number(o.additional_price)
+        }),
+      )
+      p.variants?.forEach((v: any) => {
+        v.price_adjustment = Number(v.price_adjustment ?? 0)
+      })
+    })
+
+    catalog.value = categories
+
+    const settings = categories[0]?.settings
+    if (settings) {
+      cart.taxRate = Number(settings.tax_rate ?? 0)
+      cart.serviceChargeRate = Number(settings.service_charge_rate ?? 0)
+      cart.taxIncluded = Boolean(settings.tax_included ?? false)
+    }
   } catch (e) {
     console.error('Failed to load catalog:', e)
   } finally {
@@ -581,6 +618,14 @@ async function submitOrder() {
   try {
     const payload = cart.toOrderPayload(registerId.value, shiftStore.currentShift.id, uuidv4())
     const data = await $api('/pos/orders', { method: 'POST', body: payload })
+
+    if (cart.diningTableId) {
+      cart.clearCart()
+      alert(`Pesanan ${data.data?.order_number || ''} dikirim ke dapur.`)
+      await navigateTo('/pos/tables')
+      return
+    }
+
     pendingOrderId.value = data.data.id
     showPayment.value = true
   } catch (e: any) {

@@ -182,9 +182,8 @@ class PosController extends Controller
         $outletId = $user->current_outlet_id;
         $outlet   = \App\Models\Outlet::findOrFail($outletId);
 
-        // Get outlet settings for tax/service charge
-        $outletSettings = \App\Models\OutletSetting::where('outlet_id', $outletId)->first();
-        $settingsArr    = $outletSettings ? $outletSettings->toArray() : [];
+        // Get outlet settings for tax/service charge (dinormalisasi ke desimal)
+        $settingsArr = $this->calculator::settingsForOutlet($outletId);
 
         // Calculate totals
         $calculated = $this->calculator->calculate(
@@ -308,10 +307,9 @@ class PosController extends Controller
             return response()->json(['message' => 'Tidak dapat memecah seluruh item sekaligus.'], 422);
         }
 
-        $user           = Auth::user();
-        $outlet         = \App\Models\Outlet::findOrFail($order->outlet_id);
-        $outletSettings = \App\Models\OutletSetting::where('outlet_id', $order->outlet_id)->first();
-        $settingsArr    = $outletSettings ? $outletSettings->toArray() : [];
+        $user        = Auth::user();
+        $outlet      = \App\Models\Outlet::findOrFail($order->outlet_id);
+        $settingsArr = $this->calculator::settingsForOutlet($order->outlet_id);
 
         $newOrder = DB::transaction(function () use ($order, $validated, $outlet, $settingsArr, $user) {
             $orderNumber = $this->calculator->generateOrderNumber($outlet->code ?? 'OUT');
@@ -390,14 +388,14 @@ class PosController extends Controller
 
         // Check if cashier has void permission, else verify supervisor
         $user = Auth::user();
-        if (!$user->hasPermission('pos:override_void')) {
+        if (!$user->hasPermission('pos:void_order')) {
             if (empty($validated['supervisor_user_id']) || empty($validated['supervisor_pin'])) {
                 return response()->json(['message' => 'Otorisasi supervisor diperlukan.'], 403);
             }
 
             $supervisor = User::findOrFail($validated['supervisor_user_id']);
-            if (!Hash::check($validated['supervisor_pin'], $supervisor->pin)) {
-                return response()->json(['message' => 'PIN supervisor tidak valid.'], 403);
+            if (!$supervisor->hasPermission('pos:void_order') || !$supervisor->verifyPin($validated['supervisor_pin'])) {
+                return response()->json(['message' => 'PIN supervisor tidak valid atau tidak berwenang.'], 403);
             }
         }
 
@@ -623,16 +621,16 @@ class PosController extends Controller
 
         $supervisor = User::findOrFail($validated['supervisor_user_id']);
 
-        if (!Hash::check($validated['pin'], $supervisor->pin)) {
+        if (!$supervisor->verifyPin($validated['pin'])) {
             return response()->json(['message' => 'PIN tidak valid.'], 403);
         }
 
         // Check supervisor has override capability
         $permissionMap = [
-            'VOID_ORDER'      => 'pos:override_void',
-            'REFUND'          => 'pos:process_refund',
-            'MANUAL_DISCOUNT' => 'pos:override_discount',
-            'CASH_OUT'        => 'pos:manage_cash',
+            'VOID_ORDER'      => 'pos:void_order',
+            'REFUND'          => 'pos:refund',
+            'MANUAL_DISCOUNT' => 'pos:apply_discount',
+            'CASH_OUT'        => 'shift:cash_in_out',
         ];
 
         $requiredPermission = $permissionMap[$validated['action_type']] ?? null;

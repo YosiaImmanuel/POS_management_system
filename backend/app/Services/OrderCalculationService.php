@@ -11,6 +11,46 @@ use Illuminate\Support\Str;
 class OrderCalculationService
 {
     /**
+     * Normalisasi pengaturan outlet untuk kalkulasi:
+     * - Rate diseragamkan dalam desimal (0.10 = 10%), karena outlet.tax_rate tersimpan dalam persen (10.00).
+     * - Fallback ke kolom tax_rate/service_charge_rate di tabel outlets bila baris outlet_settings belum ada.
+     */
+    public static function settingsForOutlet(int $outletId): array
+    {
+        $settings = OutletSetting::where('outlet_id', $outletId)->get()->keyBy('setting_key');
+        $outlet   = \App\Models\Outlet::find($outletId);
+
+        $getRate = function (string $key, ?string $outletColumn) use ($settings, $outlet): float {
+            $raw = $settings->has($key)
+                ? data_get($settings->get($key)->setting_value, 'value')
+                : ($outlet?->{$outletColumn} ?? 0);
+
+            $rate = (float) $raw;
+            // Normalisasi: nilai >= 1 dianggap persen (contoh 10.00 -> 0.10)
+            if ($rate >= 1) {
+                $rate = $rate / 100;
+            }
+
+            return $rate;
+        };
+        $getBool = function (string $key, bool $default = false) use ($settings): bool {
+            if (!$settings->has($key)) {
+                return $default;
+            }
+
+            return (bool) data_get($settings->get($key)->setting_value, 'value', $default);
+        };
+
+        return [
+            'tax_rate'            => $getRate('tax_rate', 'tax_rate'),
+            'service_charge_rate' => $getRate('service_charge_rate', 'service_charge_rate'),
+            'tax_included'        => $getBool('tax_included', (bool) ($outlet->tax_included ?? false)),
+            'prevent_negative_stock' => $getBool('prevent_negative_stock', false),
+            'rounding_enabled'    => $getBool('rounding_enabled', true),
+        ];
+    }
+
+    /**
      * Calculate all financial totals for an order.
      * Formula: (Subtotal - Discount) + Tax + Service Charge + Rounding = Total
      *
@@ -21,8 +61,8 @@ class OrderCalculationService
      */
     public function calculate(array $items, array $outletSettings = [], float $manualDiscountAmount = 0): array
     {
-        $taxRate           = (float) ($outletSettings['tax_rate'] ?? 0);       // e.g. 0.11 = 11%
-        $serviceChargeRate = (float) ($outletSettings['service_charge_rate'] ?? 0); // e.g. 0.05 = 5%
+        $taxRate           = (float) ($outletSettings['tax_rate'] ?? 0);       // desimal: 0.10 = 10%
+        $serviceChargeRate = (float) ($outletSettings['service_charge_rate'] ?? 0); // desimal: 0.05 = 5%
         $taxIsInclusive    = (bool)  ($outletSettings['tax_included'] ?? false);
 
         $subtotal         = 0;

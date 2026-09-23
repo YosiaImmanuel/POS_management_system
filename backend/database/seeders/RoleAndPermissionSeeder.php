@@ -46,6 +46,7 @@ class RoleAndPermissionSeeder extends Seeder
             ['name' => 'customer:view', 'group_name' => 'customer', 'description' => 'Melihat database pelanggan'],
             ['name' => 'customer:create', 'group_name' => 'customer', 'description' => 'Menambahkan pelanggan baru'],
             ['name' => 'customer:update', 'group_name' => 'customer', 'description' => 'Mengubah data pelanggan'],
+            ['name' => 'customer:delete', 'group_name' => 'customer', 'description' => 'Menghapus data pelanggan'],
 
             // POS & Order
             ['name' => 'pos:access', 'group_name' => 'pos', 'description' => 'Akses terminal kasir POS'],
@@ -116,7 +117,7 @@ class RoleAndPermissionSeeder extends Seeder
                 'is_system_role' => false,
                 'permissions' => [
                     'auth:login', 'auth:supervisor_override', 'outlet:view', 'warehouse:view',
-                    'user:view', 'product:view', 'customer:view', 'customer:create', 'customer:update',
+                    'user:view', 'product:view', 'customer:view', 'customer:create', 'customer:update', 'customer:delete',
                     'pos:access', 'pos:create_order', 'pos:hold_order', 'pos:split_bill', 'pos:apply_discount',
                     'pos:void_item', 'pos:void_order', 'pos:refund', 'payment:process', 'payment:void',
                     'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',

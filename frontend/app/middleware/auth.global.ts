@@ -24,23 +24,69 @@ export default defineNuxtRouteMiddleware((to) => {
     return
   }
 
-  // 3. Jika sudah login dan sudah verifikasi PIN, cegah kembali ke layar login / login PIN
+  // 3. Jika sudah login dan sudah verifikasi PIN, cegah kembali ke layar login / login PIN.
+  //    Tujuan akhir ditentukan oleh aturan permission di bawah (kasir → /pos, dapur → /kds, dst).
   if (publicRoutes.includes(to.path) || to.path === '/login/pin') {
-    const roles: string[] = user.value?.roles || []
-    if (roles.includes('CASHIER') && !roles.includes('SUPERADMIN_HQ') && !roles.includes('STORE_MANAGER')) {
-      return navigateTo('/pos')
-    }
-    return navigateTo('/')
+    return navigateTo(landingPathFor(user.value))
   }
 
-  // 4. Role-based Route Protection
+  // 4. Proteksi route berbasis permission (selaras dengan RoleAndPermissionSeeder di backend).
+  //    SUPERADMIN_HQ bebas akses. Role lain dicek lewat daftar permission dari API.
   const roles: string[] = user.value?.roles || []
-  const isCashierOnly = roles.includes('CASHIER') && !roles.includes('SUPERADMIN_HQ') && !roles.includes('STORE_MANAGER')
+  if (roles.includes('SUPERADMIN_HQ')) {
+    return
+  }
 
-  // Jika Kasir mencoba membuka halaman backoffice admin atau dashboard HQ:
-  if (isCashierOnly) {
-    if (to.path.startsWith('/admin') || to.path === '/') {
-      return navigateTo('/pos')
+  const can = (permission: string | null): boolean => {
+    if (!permission) return true
+    const perms: string[] = user.value?.permissions || []
+    return perms.includes(permission)
+  }
+
+  // Urutan penting: prefix yang lebih spesifik harus berada di atas prefix yang lebih umum.
+  const routeRules: Array<{ prefix: string; permission: string | null; redirect: string }> = [
+    // Administrasi backoffice
+    { prefix: '/admin/users', permission: 'user:view', redirect: '/' },
+    { prefix: '/admin/outlets', permission: 'outlet:view', redirect: '/' },
+    { prefix: '/admin/devices', permission: 'device:view', redirect: '/' },
+    { prefix: '/admin/catalog', permission: 'product:view', redirect: '/' },
+    { prefix: '/admin/inventory', permission: 'inventory:view', redirect: '/' },
+    { prefix: '/admin/customers', permission: 'customer:view', redirect: '/' },
+    { prefix: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', redirect: '/' },
+    { prefix: '/admin/fnb/recipes', permission: 'fnb:manage_recipes', redirect: '/' },
+    // Operasional
+    { prefix: '/kds', permission: 'fnb:operate_kds', redirect: '/pos' },
+    { prefix: '/pos/tables', permission: 'fnb:view_tables', redirect: '/pos' },
+    { prefix: '/pos', permission: 'pos:access', redirect: '/' },
+  ]
+
+  for (const rule of routeRules) {
+    if (to.path === rule.prefix || to.path.startsWith(rule.prefix + '/')) {
+      if (!can(rule.permission)) {
+        return navigateTo(rule.redirect)
+      }
+      break
     }
+  }
+
+  // 5. Dashboard (/) hanya untuk yang boleh lihat laporan; staf operasional diarahkan ke halaman kerjanya.
+  if (to.path === '/' && !can('report:view_sales')) {
+    return navigateTo(landingPathFor(user.value))
   }
 })
+
+/**
+ * Halaman awal yang paling sesuai untuk user berdasarkan permission-nya.
+ * Contoh: kasir → /pos, staf dapur → /kds, backoffice → / (dashboard).
+ */
+function landingPathFor(user: any): string {
+  const roles: string[] = user?.roles || []
+  if (roles.includes('SUPERADMIN_HQ')) return '/'
+
+  const perms: string[] = user?.permissions || []
+  const can = (permission: string) => perms.includes(permission)
+
+  if (can('fnb:operate_kds') && !can('report:view_sales')) return '/kds'
+  if (can('pos:access') && !can('report:view_sales')) return '/pos'
+  return '/'
+}

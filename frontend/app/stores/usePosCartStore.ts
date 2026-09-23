@@ -25,6 +25,7 @@ export const usePosCartStore = defineStore('posCart', () => {
   const customerId = ref<number | null>(null)
   const customerName = ref<string>('')
   const orderType = ref<'DINE_IN' | 'TAKE_AWAY' | 'DELIVERY'>('DINE_IN')
+  const diningTableId = ref<number | null>(null)
   const tableIdentifier = ref<string>('')
   const orderNotes = ref<string>('')
   const manualDiscount = ref<number>(0)
@@ -38,8 +39,10 @@ export const usePosCartStore = defineStore('posCart', () => {
 
   const subtotal = computed(() => {
     return items.value.reduce((sum, item) => {
-      const modifierTotal = item.modifiers.reduce((m, mod) => m + mod.price, 0)
-      const linePrice = (item.unit_price + modifierTotal) * item.quantity - item.discount_amount
+      // Number() defensif: data dari storage/backend bisa berupa string desimal ("35000.00")
+      const modifierTotal = item.modifiers.reduce((m, mod) => m + (Number(mod.price) || 0), 0)
+      const linePrice =
+        (Number(item.unit_price) + modifierTotal) * Number(item.quantity) - (Number(item.discount_amount) || 0)
       return sum + linePrice
     }, 0)
   })
@@ -75,17 +78,30 @@ export const usePosCartStore = defineStore('posCart', () => {
   // ─── Actions ───────────────────────────────────────────────────────────────
 
   function addItem(item: Omit<CartItem, 'quantity'> & { quantity?: number }) {
+    // Pastikan semua nilai numerik benar-benar number sebelum masuk keranjang
+    const normalized = {
+      ...item,
+      quantity: item.quantity ?? 1,
+      unit_price: Number(item.unit_price) || 0,
+      discount_amount: Number(item.discount_amount) || 0,
+      modifiers: (item.modifiers ?? []).map((m) => ({
+        modifier_option_id: Number(m.modifier_option_id),
+        name: m.name,
+        price: Number(m.price) || 0,
+      })),
+    }
+
     const existing = items.value.find(
       (i) =>
-        i.product_id === item.product_id &&
-        i.variant_id === item.variant_id &&
-        JSON.stringify(i.modifiers) === JSON.stringify(item.modifiers)
+        i.product_id === normalized.product_id &&
+        i.variant_id === normalized.variant_id &&
+        JSON.stringify(i.modifiers) === JSON.stringify(normalized.modifiers)
     )
 
     if (existing && !item.notes) {
-      existing.quantity += item.quantity ?? 1
+      existing.quantity += normalized.quantity
     } else {
-      items.value.push({ ...item, quantity: item.quantity ?? 1 })
+      items.value.push(normalized)
     }
   }
 
@@ -116,6 +132,7 @@ export const usePosCartStore = defineStore('posCart', () => {
     customerName.value = ''
     orderNotes.value = ''
     manualDiscount.value = 0
+    diningTableId.value = null
     tableIdentifier.value = ''
   }
 
@@ -126,6 +143,7 @@ export const usePosCartStore = defineStore('posCart', () => {
       register_id: registerId,
       customer_id: customerId.value,
       order_type: orderType.value,
+      dining_table_id: diningTableId.value,
       table_identifier: tableIdentifier.value,
       notes: orderNotes.value,
       discount_amount: manualDiscount.value,
@@ -146,6 +164,7 @@ export const usePosCartStore = defineStore('posCart', () => {
     customerId,
     customerName,
     orderType,
+    diningTableId,
     tableIdentifier,
     orderNotes,
     manualDiscount,
