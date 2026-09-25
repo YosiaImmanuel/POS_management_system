@@ -61,6 +61,7 @@ class RoleAndPermissionSeeder extends Seeder
             // Payment
             ['name' => 'payment:process', 'group_name' => 'payment', 'description' => 'Memproses pembayaran (Cash, QRIS, EDC)'],
             ['name' => 'payment:void', 'group_name' => 'payment', 'description' => 'Membatalkan transaksi pembayaran'],
+            ['name' => 'payment-method:manage', 'group_name' => 'payment', 'description' => 'Mengelola metode pembayaran organisasi (PRD-07)'],
 
             // Shift & Cash
             ['name' => 'shift:open', 'group_name' => 'shift', 'description' => 'Membuka shift kasir & input kas awal'],
@@ -102,6 +103,16 @@ class RoleAndPermissionSeeder extends Seeder
                 'description' => 'Akses penuh ke seluruh sistem tanpa batasan outlet',
                 'is_system_role' => true,
                 'permissions' => Permission::all()->pluck('name')->toArray(),
+            ],
+            'FINANCE_HEAD' => [
+                'description' => 'Head of Finance: mengelola metode pembayaran & melihat laporan finansial (PRD-07)',
+                'is_system_role' => false,
+                'permissions' => [
+                    'auth:login', 'org:view', 'outlet:view',
+                    'payment-method:manage',
+                    'payment:process', 'payment:void',
+                    'report:view_sales', 'report:view_financial', 'report:export',
+                ],
             ],
             'BRAND_MANAGER' => [
                 'description' => 'Mengelola brand, katalog produk, dan laporan cabang dalam brand terkait',

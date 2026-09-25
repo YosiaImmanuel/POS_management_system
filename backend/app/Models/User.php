@@ -74,6 +74,11 @@ class User extends Authenticatable
         return $this->roles->pluck('name')->intersect($roleNames)->isNotEmpty();
     }
 
+    public function isPlatformAdmin(): bool
+    {
+        return $this->hasRole('PLATFORM_ADMIN');
+    }
+
     public function hasPermission(string $permissionName): bool
     {
         // Superadmin bypasses all permission checks

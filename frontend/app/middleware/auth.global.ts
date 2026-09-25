@@ -8,6 +8,9 @@ export default defineNuxtRouteMiddleware((to) => {
 
   const publicRoutes = ['/login', '/pos/login']
 
+  const isPlatformAdmin = (u: any): boolean =>
+    Array.isArray(u?.roles) && u.roles.includes('PLATFORM_ADMIN')
+
   // 1. Jika belum login (tidak ada token)
   if (!token.value) {
     if (!publicRoutes.includes(to.path)) {
@@ -30,6 +33,20 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo(landingPathFor(user.value))
   }
 
+  // 3b. Panel platform (/platform/*): khusus PLATFORM_ADMIN.
+  //     Platform admin diarahkan ke panel, bukan dashboard tenant.
+  if (to.path.startsWith('/platform')) {
+    if (!isPlatformAdmin(user.value)) {
+      return navigateTo(landingPathFor(user.value))
+    }
+    return
+  }
+
+  // 3c. Platform admin tidak boleh masuk area tenant (dashboard/POS/KDS/admin).
+  if (isPlatformAdmin(user.value)) {
+    return navigateTo('/platform/organizations')
+  }
+
   // 4. Proteksi route berbasis permission (selaras dengan RoleAndPermissionSeeder di backend).
   //    SUPERADMIN_HQ bebas akses. Role lain dicek lewat daftar permission dari API.
   const roles: string[] = user.value?.roles || []
@@ -48,6 +65,7 @@ export default defineNuxtRouteMiddleware((to) => {
     // Administrasi backoffice
     { prefix: '/admin/users', permission: 'user:view', redirect: '/' },
     { prefix: '/admin/outlets', permission: 'outlet:view', redirect: '/' },
+    { prefix: '/admin/payment-methods', permission: 'payment-method:manage', redirect: '/' },
     { prefix: '/admin/devices', permission: 'device:view', redirect: '/' },
     { prefix: '/admin/catalog', permission: 'product:view', redirect: '/' },
     { prefix: '/admin/inventory', permission: 'inventory:view', redirect: '/' },
@@ -77,10 +95,12 @@ export default defineNuxtRouteMiddleware((to) => {
 
 /**
  * Halaman awal yang paling sesuai untuk user berdasarkan permission-nya.
- * Contoh: kasir → /pos, staf dapur → /kds, backoffice → / (dashboard).
+ * Contoh: kasir → /pos, staf dapur → /kds, backoffice → / (dashboard),
+ * platform admin → /platform/organizations.
  */
 function landingPathFor(user: any): string {
   const roles: string[] = user?.roles || []
+  if (roles.includes('PLATFORM_ADMIN')) return '/platform/organizations'
   if (roles.includes('SUPERADMIN_HQ')) return '/'
 
   const perms: string[] = user?.permissions || []

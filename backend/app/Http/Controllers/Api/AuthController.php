@@ -65,6 +65,15 @@ class AuthController extends Controller
             ], 403);
         }
 
+        // Tenant yang di-suspend oleh platform tidak boleh login (kecuali platform admin sendiri)
+        if ($user->organization && ! $user->organization->is_active && ! $user->isPlatformAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Organisasi Anda sedang dinonaktifkan. Silakan hubungi penyedia layanan.',
+                'error_code' => 'ORGANIZATION_SUSPENDED',
+            ], 403);
+        }
+
         // Reset kegagalan & catat waktu login
         $user->update([
             'failed_login_attempts' => 0,

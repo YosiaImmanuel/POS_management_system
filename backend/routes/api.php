@@ -9,13 +9,16 @@ use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\KdsController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\OutletController;
+use App\Http\Controllers\Api\PaymentMethodController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\RecipeController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\Platform\OrganizationController as PlatformOrganizationController;
 use App\Http\Middleware\CheckActiveOutlet;
 use App\Http\Middleware\CheckUserPermission;
 use App\Http\Middleware\EnsureAccountActive;
+use App\Http\Middleware\EnsurePlatformAdmin;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -187,6 +190,15 @@ Route::prefix('v1')->group(function () {
             Route::post('/sync/batch-orders', [PosController::class, 'batchSync']);
         });
 
+        // Kelola metode pembayaran organisasi (PRD-07, superadmin/finance).
+        // Sengaja di luar prefix pos: ini konfigurasi level organisasi, bukan fungsi terminal kasir.
+        Route::prefix('payment-methods/manage')->middleware(CheckUserPermission::class . ':payment-method:manage')->group(function () {
+            Route::get('/', [PaymentMethodController::class, 'index']);
+            Route::post('/', [PaymentMethodController::class, 'store']);
+            Route::put('/{id}', [PaymentMethodController::class, 'update']);
+            Route::delete('/{id}', [PaymentMethodController::class, 'destroy']);
+        });
+
         // ─── FASE 2: F&B Operations (FRD-13) ─────────────────────────────────
         Route::prefix('fnb')->group(function () {
             // Areas & Tables management
@@ -212,6 +224,17 @@ Route::prefix('v1')->group(function () {
             Route::put('/recipes/{id}', [RecipeController::class, 'update'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
             Route::delete('/recipes/{id}', [RecipeController::class, 'destroy'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
         });
+
+        // ─── Platform SaaS Administration (multi-tenant onboarding) ──────────
+        Route::prefix('platform')
+            ->middleware(EnsurePlatformAdmin::class)
+            ->group(function () {
+                Route::get('/organizations', [PlatformOrganizationController::class, 'index']);
+                Route::post('/organizations', [PlatformOrganizationController::class, 'store']);
+                Route::get('/organizations/{id}', [PlatformOrganizationController::class, 'show']);
+                Route::patch('/organizations/{id}/status', [PlatformOrganizationController::class, 'changeStatus']);
+                Route::post('/organizations/{id}/superadmin/reset-password', [PlatformOrganizationController::class, 'resetSuperadminPassword']);
+            });
 
         // ─── FASE 2: Kitchen Display System (KDS) ────────────────────────────
         Route::prefix('kds')->group(function () {

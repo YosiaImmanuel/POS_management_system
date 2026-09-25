@@ -42,6 +42,7 @@ const navGroups = [
     title: 'Administrasi (Fase 0)',
     items: [
       { name: 'Outlet & Cabang', to: '/admin/outlets', icon: '🏢', permission: 'outlet:view' },
+      { name: 'Metode Pembayaran', to: '/admin/payment-methods', icon: '💳', permission: 'payment-method:manage' },
       { name: 'Staf & Hak Akses', to: '/admin/users', icon: '🛡️', permission: 'user:view' },
       { name: 'Perangkat Register', to: '/admin/devices', icon: '💻', permission: 'device:view' },
     ],
