@@ -97,6 +97,12 @@ class KdsService
      */
     public function advanceTicket(KdsTicket $ticket, string $status): KdsTicket
     {
+        // Idempoten: klik ganda / permintaan yang meminta status yang sama
+        // dianggap sukses tanpa efek (mencegah error 422 di layar KDS).
+        if ($ticket->status === $status) {
+            return $ticket->fresh(['items.orderItem.product', 'order']);
+        }
+
         $allowedTransitions = [
             'PENDING'   => ['PREPARING'],
             'PREPARING' => ['READY'],

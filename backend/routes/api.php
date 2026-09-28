@@ -183,6 +183,13 @@ Route::prefix('v1')->group(function () {
             Route::get('/payment-methods', [PosController::class, 'paymentMethods']);
             Route::post('/orders/{id}/payments', [PosController::class, 'processPayment'])->middleware(CheckUserPermission::class . ':payment:process');
 
+            // Refund pembayaran (FRD-07; otorisasi supervisor divalidasi di controller)
+            Route::post('/payments/{paymentId}/refund', [PosController::class, 'refundPayment'])
+                ->middleware(CheckUserPermission::class . ':payment:process');
+
+            // Riwayat order COMPLETED untuk pencarian struk (retur/refund di kasir)
+            Route::get('/orders/history', [PosController::class, 'orderHistory']);
+
             // Approvals
             Route::post('/approvals/authorize-in-place', [PosController::class, 'authorizeInPlace']);
 
@@ -241,6 +248,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/stations', [KdsController::class, 'stations']);
             Route::post('/stations', [KdsController::class, 'storeStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
             Route::put('/stations/{id}', [KdsController::class, 'updateStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
+            Route::delete('/stations/{id}', [KdsController::class, 'destroyStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
             Route::get('/stations/{id}/tickets', [KdsController::class, 'tickets'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
             Route::patch('/tickets/{id}/status', [KdsController::class, 'updateTicketStatus'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
         });

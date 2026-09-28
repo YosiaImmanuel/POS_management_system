@@ -14,6 +14,7 @@ class Order extends Model
         'dining_table_id',
         'subtotal', 'discount_amount', 'tax_amount', 'service_charge_amount',
         'rounding_amount', 'total_amount', 'status', 'notes', 'cashier_id',
+        'transaction_time',
     ];
 
     protected $casts = [

@@ -1,0 +1,381 @@
+<template>
+  <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">🧾</div>
+          <div>
+            <h3 class="font-bold text-gray-900 text-base">Pesanan Aktif</h3>
+            <p class="text-xs text-gray-500">Pecah tagihan (split bill) atau batalkan pesanan (void)</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          @click="$emit('close')"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200/50 transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Tabs: Aktif / Riwayat (Refund) -->
+      <div class="px-4 pt-3 flex gap-2 border-b border-gray-100">
+        <button
+          type="button"
+          @click="switchMode('active')"
+          class="px-3 py-2 rounded-t-lg text-xs font-bold transition cursor-pointer"
+          :class="mode === 'active' ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'"
+        >
+          🧾 Pesanan Aktif
+        </button>
+        <button
+          type="button"
+          @click="switchMode('history')"
+          class="px-3 py-2 rounded-t-lg text-xs font-bold transition cursor-pointer"
+          :class="mode === 'history' ? 'bg-rose-50 text-rose-700 border-b-2 border-rose-600' : 'text-gray-500 hover:text-gray-700'"
+        >
+          ↩️ Riwayat Lunas (Refund)
+        </button>
+      </div>
+
+      <!-- List -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-3">
+        <!-- History search bar -->
+        <div v-if="mode === 'history'" class="flex gap-2">
+          <input
+            v-model="historySearch"
+            type="text"
+            placeholder="Cari no. order / no. HP / nama pelanggan..."
+            class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
+            @keyup.enter="loadHistory()"
+          />
+          <button
+            type="button"
+            @click="loadHistory()"
+            class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+          >Cari</button>
+        </div>
+
+        <template v-if="mode === 'active'">
+        <div v-if="loading" class="py-10 text-center text-sm text-gray-400">Memuat pesanan aktif...</div>
+
+        <div v-else-if="orders.length === 0" class="py-10 text-center">
+          <div class="text-4xl mb-2">📭</div>
+          <div class="text-sm font-semibold text-gray-500">Tidak ada pesanan aktif</div>
+          <div class="text-xs text-gray-400 mt-1">Semua pesanan sudah lunas atau dibatalkan</div>
+        </div>
+
+        <div
+          v-for="order in orders"
+          :key="order.id"
+          class="border border-gray-200 rounded-xl p-4"
+          v-show="mode === 'active'"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-gray-900 text-sm">{{ order.order_number }}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{{ order.order_type }}</span>
+                <span
+                  v-if="order.table_identifier"
+                  class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600"
+                >Meja {{ order.table_identifier }}</span>
+              </div>
+              <div class="text-xs text-gray-500 mt-1">
+                {{ order.items?.length ?? 0 }} item · Kasir: {{ order.cashier?.name ?? '-' }} · {{ formatTime(order.created_at) }}
+              </div>
+            </div>
+            <div class="font-extrabold text-blue-600 text-sm shrink-0">{{ formatCurrency(order.total_amount) }}</div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex items-center gap-2 mt-3">
+            <button
+              type="button"
+              @click="$emit('pay', order)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+              title="Proses pembayaran tagihan ini"
+            >
+              💳 Bayar Tagihan
+            </button>
+            <button
+              type="button"
+              :disabled="(order.items?.length ?? 0) <= 1"
+              @click="$emit('split', order)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-700 disabled:opacity-40 text-white transition cursor-pointer"
+              :title="(order.items?.length ?? 0) <= 1 ? 'Minimal 2 item untuk split bill' : 'Pecah sebagian item ke tagihan baru'"
+            >
+              ✂️ Split Bill
+            </button>
+            <button
+              type="button"
+              @click="toggleVoid(order.id)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+            >
+              🗑️ Void
+            </button>
+          </div>
+
+          <!-- Void reason form -->
+          <div v-if="voidingId === order.id" class="mt-3 p-3 bg-rose-50 border border-rose-200 rounded-xl">
+            <label class="block text-xs font-bold text-rose-700 mb-1.5">Alasan pembatalan (wajib)</label>
+            <input
+              v-model="voidReason"
+              type="text"
+              placeholder="Contoh: salah input pesanan"
+              class="w-full border-2 border-rose-200 rounded-lg px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+              @keyup.enter="confirmVoid(order)"
+            />
+            <div class="flex justify-end gap-2 mt-2">
+              <button
+                type="button"
+                @click="voidingId = null"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-200/60 transition cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                :disabled="!voidReason.trim()"
+                @click="confirmVoid(order)"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white transition cursor-pointer"
+              >
+                Konfirmasi Void
+              </button>
+            </div>
+          </div>
+        </div>
+        </template>
+
+        <!-- ── Mode: Riwayat Lunas (Refund) ── -->
+        <template v-else>
+          <div v-if="loadingHistory" class="py-10 text-center text-sm text-gray-400">Memuat riwayat...</div>
+
+          <div v-else-if="historyOrders.length === 0" class="py-10 text-center">
+            <div class="text-4xl mb-2">🔍</div>
+            <div class="text-sm font-semibold text-gray-500">Tidak ada transaksi lunas ditemukan</div>
+            <div class="text-xs text-gray-400 mt-1">Cari dengan nomor order atau nomor HP pelanggan</div>
+          </div>
+
+          <div
+            v-for="order in historyOrders"
+            :key="order.id"
+            class="border border-gray-200 rounded-xl p-4"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold text-gray-900 text-sm">{{ order.order_number }}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600">LUNAS</span>
+                  <span v-if="order.customer" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{{ order.customer.name }}</span>
+                </div>
+                <div class="text-xs text-gray-500 mt-1">{{ formatTime(order.transaction_time || order.created_at) }}</div>
+              </div>
+              <div class="font-extrabold text-gray-800 text-sm shrink-0">{{ formatCurrency(order.total_amount) }}</div>
+            </div>
+
+            <!-- Payment rows -->
+            <div class="mt-3 space-y-2">
+              <div
+                v-for="payment in order.payments"
+                :key="payment.id"
+                class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 text-xs"
+              >
+                <div class="min-w-0">
+                  <span class="font-bold text-gray-700">{{ payment.payment_method?.name ?? 'Pembayaran' }}</span>
+                  <span
+                    v-if="paymentRefundable(payment) <= 0"
+                    class="ml-2 text-[10px] font-bold text-rose-500"
+                  >REFUNDED</span>
+                  <span
+                    v-else-if="payment.refunded_amount > 0"
+                    class="ml-2 text-[10px] font-bold text-amber-600"
+                  >sisa refund {{ formatCurrency(paymentRefundable(payment)) }}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-extrabold text-gray-800">{{ formatCurrency(payment.amount_paid) }}</span>
+                  <button
+                    type="button"
+                    :disabled="paymentRefundable(payment) <= 0"
+                    @click="openRefundForm(order, payment)"
+                    class="px-2 py-1 rounded-md text-[10px] font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                  >
+                    Refund
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Refund form -->
+            <div v-if="refundTarget?.payment.id && refundTarget?.order.id === order.id" class="mt-3 p-3 bg-rose-50 border border-rose-200 rounded-xl">
+              <div class="grid grid-cols-2 gap-2 mb-2">
+                <div>
+                  <label class="block text-xs font-bold text-rose-700 mb-1">Nominal Refund</label>
+                  <input
+                    v-model.number="refundAmount"
+                    type="number"
+                    min="1"
+                    :max="paymentRefundable(refundTarget.payment)"
+                    class="w-full border-2 border-rose-200 rounded-lg px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-rose-700 mb-1">Alasan (wajib)</label>
+                  <input
+                    v-model="refundReason"
+                    type="text"
+                    placeholder="Contoh: barang cacat"
+                    class="w-full border-2 border-rose-200 rounded-lg px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div class="flex items-center justify-between">
+                <button
+                  type="button"
+                  @click="refundAmount = paymentRefundable(refundTarget.payment)"
+                  class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                >Refund penuh ({{ formatCurrency(paymentRefundable(refundTarget.payment)) }})</button>
+                <div class="flex gap-2">
+                  <button
+                    type="button"
+                    @click="refundTarget = null"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-200/60 transition cursor-pointer"
+                  >Batal</button>
+                  <button
+                    type="button"
+                    :disabled="!refundReason.trim() || refundAmount <= 0"
+                    @click="confirmRefund()"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white transition cursor-pointer"
+                  >Konfirmasi Refund</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+
+const props = defineProps<{
+  show: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'close'): void
+  (e: 'split', order: any): void
+  (e: 'voidRequest', payload: { order: any; reason: string }): void
+  (e: 'pay', order: any): void
+  (e: 'refundRequest', payload: { payment: any; order: any; amount: number; reason: string }): void
+}>()
+
+const { $api } = useNuxtApp()
+
+const orders = ref<any[]>([])
+const loading = ref(false)
+const voidingId = ref<number | null>(null)
+const voidReason = ref('')
+
+const mode = ref<'active' | 'history'>('active')
+const historyOrders = ref<any[]>([])
+const loadingHistory = ref(false)
+const historySearch = ref('')
+const refundTarget = ref<{ order: any; payment: any } | null>(null)
+const refundAmount = ref(0)
+const refundReason = ref('')
+
+watch(() => props.show, (open) => {
+  if (open) {
+    loadOrders()
+    mode.value = 'active'
+  }
+})
+
+function switchMode(target: 'active' | 'history') {
+  mode.value = target
+  refundTarget.value = null
+  if (target === 'history' && historyOrders.value.length === 0) {
+    loadHistory()
+  }
+}
+
+async function loadHistory() {
+  loadingHistory.value = true
+  try {
+    const query = historySearch.value.trim() ? `?q=${encodeURIComponent(historySearch.value.trim())}` : ''
+    const res = await $api(`/pos/orders/history${query}`)
+    historyOrders.value = res.data || []
+  } catch {
+    historyOrders.value = []
+  } finally {
+    loadingHistory.value = false
+  }
+}
+
+/** Sisa nominal yang masih bisa direfund pada satu payment. */
+function paymentRefundable(payment: any): number {
+  const net = Number(payment.amount_paid) - Number(payment.change_returned ?? 0)
+  return Math.max(0, net - Number(payment.refunded_amount ?? 0))
+}
+
+function openRefundForm(order: any, payment: any) {
+  refundTarget.value = { order, payment }
+  refundAmount.value = paymentRefundable(payment)
+  refundReason.value = ''
+}
+
+function confirmRefund() {
+  if (!refundTarget.value || !refundReason.value.trim() || refundAmount.value <= 0) return
+  emit('refundRequest', {
+    payment: refundTarget.value.payment,
+    order: refundTarget.value.order,
+    amount: refundAmount.value,
+    reason: refundReason.value.trim(),
+  })
+  refundTarget.value = null
+  refundReason.value = ''
+  refundAmount.value = 0
+}
+
+async function loadOrders() {
+  loading.value = true
+  try {
+    const res = await $api('/pos/orders/active')
+    orders.value = res.data || []
+  } catch {
+    orders.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+function toggleVoid(orderId: number) {
+  if (voidingId.value === orderId) {
+    voidingId.value = null
+    return
+  }
+  voidingId.value = orderId
+  voidReason.value = ''
+}
+
+function confirmVoid(order: any) {
+  if (!voidReason.value.trim()) return
+  emit('voidRequest', { order, reason: voidReason.value.trim() })
+  voidingId.value = null
+  voidReason.value = ''
+}
+
+function formatTime(value?: string) {
+  if (!value) return '-'
+  return new Date(value).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+const formatCurrency = (v: number) =>
+  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v || 0)
+
+defineExpose({ loadOrders, loadHistory })
+</script>

@@ -280,8 +280,8 @@
       v-if="pendingOrderId"
       :show="showPayment"
       :order-id="pendingOrderId"
-      :total-amount="cart.totalAmount"
-      @close="showPayment = false"
+      :total-amount="payTotalAmount > 0 ? payTotalAmount : cart.totalAmount"
+      @close="onPaymentClosed"
       @paid="onPaid"
     />
 
@@ -320,6 +320,42 @@
       @close="showHoldModal = false"
       @held="onOrderHeld"
       @resumed="onOrderResumed"
+    />
+
+    <ActiveOrdersModal
+      ref="activeOrdersRef"
+      :show="showActiveOrders"
+      @close="showActiveOrders = false"
+      @split="onActiveOrderSplit"
+      @void-request="onActiveOrderVoid"
+      @pay="payActiveOrder"
+      @refund-request="onActiveOrderRefund"
+    />
+
+    <SplitBillModal
+      v-if="splitTargetOrder"
+      :show="showSplitBill"
+      :order-id="splitTargetOrder.id"
+      :order-items="splitTargetOrder.items ?? []"
+      @close="showSplitBill = false"
+      @split-success="onSplitSuccess"
+    />
+
+    <SupervisorOverrideModal
+      :show="showSupervisorOverride"
+      :action-type="overrideAction"
+      @close="showSupervisorOverride = false"
+      @authorized="onVoidAuthorized"
+    />
+
+    <PaymentSuccessScreen
+      :show="showPaymentSuccess"
+      :order="lastPaidOrder"
+      :change="lastChange"
+      :payment-lines="lastPaymentLines"
+      :total="lastPaymentTotal"
+      @print="onPrintReceiptFromSuccess"
+      @done="onSuccessDone"
     />
 
     <!-- ─── Off-Canvas Collapsible Sidebar (Menu Kasir) ───────────────────── -->
@@ -434,6 +470,16 @@
           <span>Daftar Pesanan Tertahan (Hold)</span>
         </button>
 
+        <!-- Active Orders: Split Bill & Void -->
+        <button
+          type="button"
+          @click="openActiveOrders"
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+        >
+          <span>🧾</span>
+          <span>Pesanan Aktif (Split Bill & Void)</span>
+        </button>
+
         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mt-4 mb-1">Aksi & Navigasi</div>
 
         <!-- Lock / Switch Cashier PIN -->
@@ -495,6 +541,10 @@ import ReceiptPreviewModal from '~/components/pos/ReceiptPreviewModal.vue'
 import CashInOutModal from '~/components/pos/CashInOutModal.vue'
 import ShiftSummaryPrint from '~/components/pos/ShiftSummaryPrint.vue'
 import HoldOrderModal from '~/components/pos/HoldOrderModal.vue'
+import ActiveOrdersModal from '~/components/pos/ActiveOrdersModal.vue'
+import SplitBillModal from '~/components/pos/SplitBillModal.vue'
+import SupervisorOverrideModal from '~/components/pos/SupervisorOverrideModal.vue'
+import PaymentSuccessScreen from '~/components/pos/PaymentSuccessScreen.vue'
 
 definePageMeta({ layout: false, middleware: 'auth' })
 useHead({ title: 'POS - Kasir' })
@@ -502,7 +552,7 @@ useHead({ title: 'POS - Kasir' })
 const cart = usePosCartStore()
 const shiftStore = usePosShiftStore()
 const { $api } = useNuxtApp()
-const { terminal, user, logout } = useAuth()
+const { terminal, user, logout, can } = useAuth()
 const route = useRoute()
 
 // State
@@ -523,8 +573,21 @@ const showReceipt = ref(false)
 const showCashInOut = ref(false)
 const showShiftSummary = ref(false)
 const showHoldModal = ref(false)
+const showActiveOrders = ref(false)
+const showSplitBill = ref(false)
+const showSupervisorOverride = ref(false)
 
 const pendingOrderId = ref<number | null>(null)
+const payTotalAmount = ref(0)
+const payingFromActiveOrders = ref(false)
+const showPaymentSuccess = ref(false)
+const lastPaymentLines = ref<Array<{ method_name: string; amount: number }>>([])
+const lastPaymentTotal = ref(0)
+const splitTargetOrder = ref<any>(null)
+const pendingVoid = ref<{ order: any; reason: string } | null>(null)
+const pendingRefund = ref<{ payment: any; order: any; amount: number; reason: string } | null>(null)
+const overrideAction = ref<'VOID_ORDER' | 'REFUND'>('VOID_ORDER')
+const activeOrdersRef = ref<InstanceType<typeof ActiveOrdersModal> | null>(null)
 const lastPaidOrder = ref<any>(null)
 const lastChange = ref<number>(0)
 const currentShiftSummaryData = ref<any>(null)
@@ -638,8 +701,11 @@ async function submitOrder() {
 async function onPaid(result: any) {
   lastPaidOrder.value = result.order
   lastChange.value = result.change ?? 0
+  lastPaymentLines.value = result.lines ?? []
+  lastPaymentTotal.value = result.total ?? 0
+  payTotalAmount.value = 0
 
-  // Fetch full receipt data including items & outlet
+  // Fetch full receipt data including items & outlet (siap untuk cetak)
   try {
     if (result.order?.id) {
       const receiptRes = await $api(`/pos/orders/${result.order.id}/receipt`)
@@ -647,9 +713,24 @@ async function onPaid(result: any) {
     }
   } catch {}
 
-  showReceipt.value = true
-  cart.clearCart()
+  showPaymentSuccess.value = true
+
+  // Hanya kosongkan keranjang jika pembayaran berasal dari alur cart,
+  // bukan dari pembayaran pesanan aktif (split bill / dine-in).
+  if (!payingFromActiveOrders.value) {
+    cart.clearCart()
+  }
+  payingFromActiveOrders.value = false
   pendingOrderId.value = null
+}
+
+function onPrintReceiptFromSuccess() {
+  showPaymentSuccess.value = false
+  showReceipt.value = true
+}
+
+function onSuccessDone() {
+  showPaymentSuccess.value = false
 }
 
 function onCustomerSelected(customer: any) {
@@ -703,6 +784,153 @@ function onOrderResumed(cartData: any) {
     cart.customerId = cartData.customer_id ?? null
     cart.orderType = cartData.order_type ?? 'DINE_IN'
   }
+}
+
+// ─── Pesanan Aktif: Split Bill, Void & Bayar Ulang ─────────────────────────
+
+function openActiveOrders() {
+  isPosDrawerOpen.value = false
+  showActiveOrders.value = true
+}
+
+function onActiveOrderSplit(order: any) {
+  splitTargetOrder.value = order
+  showActiveOrders.value = false
+  showSplitBill.value = true
+}
+
+async function onSplitSuccess(result: any) {
+  const newOrder = result?.new_order
+  const original = result?.original_order
+  showSplitBill.value = false
+  splitTargetOrder.value = null
+  showActiveOrders.value = true
+
+  alert(
+    `✂️ Tagihan berhasil dipecah.\n\n` +
+    `Bill baru: ${newOrder?.order_number ?? '-'} (${formatCurrency(newOrder?.total_amount ?? 0)})\n` +
+    `Bill asli ${original?.order_number ?? ''}: ${formatCurrency(original?.total_amount ?? 0)}`,
+  )
+}
+
+function onActiveOrderVoid({ order, reason }: { order: any; reason: string }) {
+  pendingVoid.value = { order, reason }
+
+  // Kasir dengan izin khusus boleh void langsung (sesuai FRD-16 core approval)
+  if (can('pos:void_order')) {
+    doVoidOrder()
+    return
+  }
+
+  // Tanpa izin: wajib verifikasi PIN supervisor terlebih dahulu
+  overrideAction.value = 'VOID_ORDER'
+  showSupervisorOverride.value = true
+}
+
+function onActiveOrderRefund(payload: { payment: any; order: any; amount: number; reason: string }) {
+  pendingRefund.value = payload
+
+  // Kasir dengan izin refund boleh langsung memproses
+  if (can('pos:refund')) {
+    doRefundPayment()
+    return
+  }
+
+  // Tanpa izin: wajib verifikasi PIN supervisor yang berwenang refund
+  overrideAction.value = 'REFUND'
+  showSupervisorOverride.value = true
+}
+
+function onVoidAuthorized(auth: any) {
+  const creds = auth?.supervisor_user_id && auth?.pin
+    ? { supervisor_user_id: auth.supervisor_user_id, supervisor_pin: auth.pin }
+    : undefined
+
+  if (pendingVoid.value) {
+    doVoidOrder(creds)
+  } else if (pendingRefund.value) {
+    doRefundPayment(creds)
+  }
+}
+
+async function doVoidOrder(supervisor?: { supervisor_user_id: number; supervisor_pin: string }) {
+  if (!pendingVoid.value) return
+  const { order, reason } = pendingVoid.value
+
+  try {
+    const res = await $api(`/pos/orders/${order.id}/void`, {
+      method: 'POST',
+      body: {
+        reason,
+        ...(supervisor ?? {}),
+      },
+    })
+
+    showSupervisorOverride.value = false
+    pendingVoid.value = null
+    alert(`🗑️ Pesanan ${res.data?.order_number ?? order.order_number} berhasil dibatalkan.`)
+    activeOrdersRef.value?.loadOrders()
+  } catch (e: any) {
+    const status = e?.status ?? e?.statusCode ?? e?.response?.status
+    if (status === 403 && !supervisor) {
+      // Backend menuntut otorisasi supervisor → buka modal PIN.
+      // pendingVoid dipertahankan agar void lanjut setelah PIN valid.
+      overrideAction.value = 'VOID_ORDER'
+      showSupervisorOverride.value = true
+      return
+    }
+    showSupervisorOverride.value = false
+    pendingVoid.value = null
+    alert(e?.data?.message ?? 'Gagal membatalkan pesanan.')
+  }
+}
+
+async function doRefundPayment(supervisor?: { supervisor_user_id: number; supervisor_pin: string }) {
+  if (!pendingRefund.value) return
+  const { payment, amount, reason } = pendingRefund.value
+
+  try {
+    const res = await $api(`/pos/payments/${payment.id}/refund`, {
+      method: 'POST',
+      body: {
+        amount,
+        reason,
+        ...(supervisor ?? {}),
+      },
+    })
+
+    showSupervisorOverride.value = false
+    pendingRefund.value = null
+    alert(`↩️ ${res.message ?? 'Refund berhasil diproses.'}`)
+    activeOrdersRef.value?.loadOrders()
+    activeOrdersRef.value?.loadHistory()
+  } catch (e: any) {
+    const status = e?.status ?? e?.statusCode ?? e?.response?.status
+    if (status === 403 && !supervisor) {
+      overrideAction.value = 'REFUND'
+      showSupervisorOverride.value = true
+      return
+    }
+    showSupervisorOverride.value = false
+    pendingRefund.value = null
+    alert(e?.data?.message ?? 'Gagal memproses refund.')
+  }
+}
+
+function payActiveOrder(order: any) {
+  showActiveOrders.value = false
+  payingFromActiveOrders.value = true
+  pendingOrderId.value = order.id
+  payTotalAmount.value = Number(order.total_amount) || 0
+  showPayment.value = true
+}
+
+function onPaymentClosed() {
+  showPayment.value = false
+  // Reset nominal pembayaran order aktif agar keranjang berikutnya
+  // kembali memakai total dari cart yang sedang berjalan.
+  payTotalAmount.value = 0
+  payingFromActiveOrders.value = false
 }
 
 const formatCurrency = (v: number) =>

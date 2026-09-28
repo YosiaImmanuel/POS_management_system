@@ -146,6 +146,7 @@ export const usePosCartStore = defineStore('posCart', () => {
       dining_table_id: diningTableId.value,
       table_identifier: tableIdentifier.value,
       notes: orderNotes.value,
+      transaction_time: new Date().toISOString(),
       discount_amount: manualDiscount.value,
       items: items.value.map((item) => ({
         product_id: item.product_id,

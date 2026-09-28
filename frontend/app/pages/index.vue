@@ -247,6 +247,19 @@ const handleVerifySupervisor = async () => {
             <span>&rarr;</span>
           </div>
         </NuxtLink>
+
+        <!-- Card 9: KDS Stations (Fase 2 - F&B) -->
+        <NuxtLink to="/admin/fnb/kds-stations" class="group block bg-white border border-slate-200 hover:border-orange-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+          <div class="w-11 h-11 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+            🍳
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-slate-800 transition-colors">Stasiun Dapur (KDS)</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">Stasiun masak & routing kategori menu — wajib ada agar tiket dapur terbit di layar KDS.</p>
+          <div class="mt-3 text-xs font-semibold text-slate-600 flex items-center gap-1">
+            <span>Kelola Stasiun</span>
+            <span>&rarr;</span>
+          </div>
+        </NuxtLink>
       </div>
     </div>
 

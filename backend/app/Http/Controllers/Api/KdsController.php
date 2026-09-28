@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Events\KdsTicketStatusChanged;
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\KitchenStation;
 use App\Models\KdsTicket;
 use App\Services\KdsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class KdsController extends Controller
 {
@@ -44,7 +46,7 @@ class KdsController extends Controller
             'is_kds_enabled' => $validated['is_kds_enabled'] ?? true,
         ]);
 
-        $station->categories()->sync($validated['category_ids'] ?? []);
+        $this->syncCategories($station, $validated['category_ids'] ?? []);
 
         return response()->json(['data' => $station->fresh('categories'), 'message' => 'Stasiun dapur berhasil dibuat.'], 201);
     }
@@ -64,10 +66,22 @@ class KdsController extends Controller
         $station->update(collect($validated)->except('category_ids')->toArray());
 
         if (array_key_exists('category_ids', $validated)) {
-            $station->categories()->sync($validated['category_ids']);
+            $this->syncCategories($station, $validated['category_ids']);
         }
 
         return response()->json(['data' => $station->fresh('categories'), 'message' => 'Stasiun dapur diperbarui.']);
+    }
+
+    public function destroyStation(int $id): JsonResponse
+    {
+        $station = KitchenStation::where('outlet_id', Auth::user()->current_outlet_id)->findOrFail($id);
+
+        // Lepas relasi routing kategori, lalu hapus stasiun.
+        // Tiket KDS yang sudah terbit tidak ikut terhapus (riwayat dapur tetap utuh).
+        $station->categories()->detach();
+        $station->delete();
+
+        return response()->json(['message' => 'Stasiun dapur dihapus.']);
     }
 
     public function tickets(int $stationId): JsonResponse
@@ -104,6 +118,32 @@ class KdsController extends Controller
         $this->broadcast(new KdsTicketStatusChanged($ticket));
 
         return response()->json(['data' => $ticket, 'message' => 'Status tiket diperbarui.']);
+    }
+
+    /**
+     * Sinkronkan routing kategori dengan proteksi multi-tenancy:
+     * kategori harus milik organisasi yang sama dengan stasiun.
+     */
+    private function syncCategories(KitchenStation $station, array $categoryIds): void
+    {
+        $orgId = Auth::user()->organization_id;
+
+        $validIds = Category::whereIn('id', $categoryIds)
+            ->where('organization_id', $orgId)
+            ->pluck('id')
+            ->all();
+
+        $rejected = array_diff($categoryIds, $validIds);
+        if (!empty($rejected)) {
+            Log::warning('Percobaan mapping kategori lintas-organisasi ditolak.', [
+                'station_id' => $station->id,
+                'organization_id' => $orgId,
+                'rejected_category_ids' => array_values($rejected),
+            ]);
+        }
+
+        // Kategori asing didiamkan (dilewat), bukan error — aman untuk UI.
+        $station->categories()->sync($validIds);
     }
 
     /**

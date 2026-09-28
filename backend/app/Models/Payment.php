@@ -11,12 +11,15 @@ class Payment extends Model
         'order_id', 'payment_method_id', 'payment_reference_no',
         'amount_paid', 'change_returned', 'status', 'card_last_four',
         'approval_code', 'paid_at', 'cashier_id',
+        'refunded_amount', 'refunded_at', 'refund_reason', 'refunded_by',
     ];
 
     protected $casts = [
         'amount_paid'      => 'decimal:2',
         'change_returned'  => 'decimal:2',
+        'refunded_amount'  => 'decimal:2',
         'paid_at'          => 'datetime',
+        'refunded_at'      => 'datetime',
     ];
 
     public function order(): BelongsTo

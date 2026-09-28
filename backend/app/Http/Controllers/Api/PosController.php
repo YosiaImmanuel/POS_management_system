@@ -11,8 +11,12 @@ use App\Models\HeldOrder;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemModifier;
+use App\Models\ApprovalRequest;
 use App\Models\OutletSetting;
+use App\Models\Payment;
 use App\Models\PaymentMethod;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Shift;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -229,10 +233,24 @@ class PosController extends Controller
                 'total_amount'          => $calculated['total_amount'],
                 'status'                => 'OPEN',
                 'notes'                 => $validated['notes'] ?? null,
+                'transaction_time'      => $validated['transaction_time'] ?? now(),
                 'cashier_id'            => $user->id,
             ]);
 
             foreach ($calculated['items'] as $itemData) {
+                // Resolve HPP dari master produk/varian (fallback base_cost produk)
+                $costPrice = 0;
+                if (!empty($itemData['variant_id'])) {
+                    $variant    = ProductVariant::find($itemData['variant_id']);
+                    $parentProd = $variant ? Product::find($itemData['product_id']) : null;
+                    $costPrice  = (float) (($variant?->cost_adjustment ?? 0) !== 0
+                        ? $variant?->cost_adjustment
+                        : ($parentProd?->base_cost ?? 0));
+                } else {
+                    $prodCost  = Product::find($itemData['product_id']);
+                    $costPrice = (float) ($prodCost?->base_cost ?? 0);
+                }
+
                 $item = OrderItem::create([
                     'order_id'        => $order->id,
                     'product_id'      => $itemData['product_id'],
@@ -240,7 +258,8 @@ class PosController extends Controller
                     'quantity'        => $itemData['quantity'],
                     'unit_price'      => $itemData['unit_price'],
                     'total_price'     => $itemData['total_price'],
-                    'cost_price'      => 0, // TODO: resolved from product/variant
+                    'cost_price'      => $costPrice,
+                    'cost_resolved'   => true,
                     'discount_amount' => $itemData['discount_amount'] ?? 0,
                     'notes'           => $itemData['notes'] ?? null,
                     'status'          => 'ACTIVE',
@@ -286,6 +305,35 @@ class PosController extends Controller
             ->where('status', 'OPEN')
             ->when($request->shift_id, fn($q) => $q->where('shift_id', $request->shift_id))
             ->latest()
+            ->get();
+
+        return response()->json(['data' => $orders]);
+    }
+
+    /**
+     * Riwayat order COMPLETED (pencarian struk untuk refund/retur di kasir).
+     * Filter: ?q= nomor order/struk, ?limit= (default 20).
+     */
+    public function orderHistory(Request $request): JsonResponse
+    {
+        $request->validate([
+            'q'     => 'nullable|string',
+            'limit' => 'nullable|integer|min:1|max:100',
+        ]);
+
+        $orders = Order::with(['items.product', 'customer', 'cashier', 'payments.paymentMethod'])
+            ->where('outlet_id', Auth::user()->current_outlet_id)
+            ->where('status', 'COMPLETED')
+            ->when($request->q, function ($q) use ($request) {
+                $term = trim($request->q);
+                $q->where(function ($sub) use ($term) {
+                    $sub->where('order_number', 'ilike', "%{$term}%")
+                        ->orWhereHas('customer', fn ($c) => $c->where('phone', 'ilike', "%{$term}%")
+                            ->orWhere('name', 'ilike', "%{$term}%"));
+                });
+            })
+            ->latest('transaction_time')
+            ->limit($request->integer('limit', 20))
             ->get();
 
         return response()->json(['data' => $orders]);
@@ -579,6 +627,122 @@ class PosController extends Controller
         return response()->json([
             'data'    => $order->fresh(['payments.paymentMethod']),
             'message' => 'Pembayaran berhasil.',
+        ]);
+    }
+
+    // ─── Refund Payment (FRD-07 + FRD-16 Core Approval) ──────────────────────
+
+    public function refundPayment(Request $request, int $paymentId): JsonResponse
+    {
+        $validated = $request->validate([
+            'amount'             => 'required|numeric|min:0.01',
+            'reason'             => 'required|string',
+            'supervisor_user_id' => 'nullable|exists:users,id',
+            'supervisor_pin'     => 'nullable|string',
+        ]);
+
+        $user = Auth::user();
+
+        $payment = Payment::whereHas('order', fn ($q) => $q->where('outlet_id', $user->current_outlet_id))
+            ->findOrFail($paymentId);
+        $order = $payment->order;
+
+        if ($payment->status !== 'SUCCESS') {
+            return response()->json(['message' => 'Hanya pembayaran berstatus SUCCESS yang dapat direfund.'], 422);
+        }
+
+        $refundable = (float) $payment->amount_paid - (float) $payment->change_returned - (float) $payment->refunded_amount;
+        if ($refundable <= 0) {
+            return response()->json(['message' => 'Tidak ada saldo refund tersisa pada pembayaran ini.'], 422);
+        }
+        if ((float) $validated['amount'] > $refundable) {
+            return response()->json([
+                'message'    => 'Nominal refund melebihi sisa saldo yang dapat dikembalikan.',
+                'refundable' => $refundable,
+            ], 422);
+        }
+
+        // Otorisasi: kasir dengan izin pos:refund boleh langsung,
+        // selain itu wajib PIN supervisor yang berwenang (anti self-approval).
+        if (!$user->hasPermission('pos:refund')) {
+            if (empty($validated['supervisor_user_id']) || empty($validated['supervisor_pin'])) {
+                return response()->json(['message' => 'Otorisasi supervisor diperlukan untuk refund.'], 403);
+            }
+
+            $supervisor = User::findOrFail($validated['supervisor_user_id']);
+            if (!$supervisor->hasPermission('pos:refund') || !$supervisor->verifyPin($validated['supervisor_pin'])) {
+                return response()->json(['message' => 'PIN supervisor tidak valid atau tidak berwenang.'], 403);
+            }
+            $approverId = $supervisor->id;
+        } else {
+            $approverId = $user->id;
+        }
+
+        [$payment, $isFullRefund] = DB::transaction(function () use ($payment, $order, $validated, $approverId) {
+            $amount = round((float) $validated['amount'], 2);
+
+            $payment->refunded_amount = (float) $payment->refunded_amount + $amount;
+            $payment->refunded_at     = now();
+            $payment->refund_reason   = $validated['reason'];
+            $payment->refunded_by     = $approverId;
+
+            // Seluruh nominal bersih sudah dikembalikan → status REFUNDED
+            $netPaid = (float) $payment->amount_paid - (float) $payment->change_returned;
+            if ((float) $payment->refunded_amount >= $netPaid) {
+                $payment->status = 'REFUNDED';
+            }
+            $payment->save();
+
+            // Refund tunai mengurangi kas pada shift aktif
+            if ($payment->paymentMethod?->is_cash) {
+                $order->shift()->decrement('expected_ending_cash', $amount);
+            }
+
+            // Audit trail (FRD-16 core)
+            ApprovalRequest::create([
+                'organization_id' => $order->organization_id,
+                'outlet_id'       => $order->outlet_id,
+                'action_type'     => 'REFUND',
+                'reference_id'    => $payment->id,
+                'requested_by'    => Auth::id(),
+                'approved_by'     => $approverId,
+                'status'          => 'APPROVED',
+                'reason'          => $validated['reason'],
+            ]);
+
+            // Jika seluruh pembayaran order telah direfund → order REFUNDED + stok kembali
+            $netPaidTotal  = (float) $order->payments()->sum('amount_paid') - (float) $order->payments()->sum('change_returned');
+            $refundedTotal = (float) $order->payments()->sum('refunded_amount');
+            $isFullRefund  = ($netPaidTotal - $refundedTotal) <= 0.009;
+
+            if ($isFullRefund) {
+                $order->update(['status' => 'REFUNDED']);
+
+                $warehouse = Warehouse::where('outlet_id', $order->outlet_id)->first()
+                    ?? Warehouse::where('organization_id', $order->organization_id)->first();
+                if ($warehouse) {
+                    $itemsData = $order->items()->where('status', 'ACTIVE')->get()->map(fn ($item) => [
+                        'product_id' => $item->product_id,
+                        'variant_id' => $item->variant_id,
+                        'quantity'   => $item->quantity,
+                        'cost_price' => $item->cost_price,
+                    ])->toArray();
+
+                    $this->inventory->restoreForVoid($warehouse->id, $itemsData, $order->id);
+                }
+
+                // F&B: pastikan meja tidak masih terikat order ini
+                $this->tables->releaseByOrder($order);
+            }
+
+            return [$payment, $isFullRefund];
+        });
+
+        return response()->json([
+            'data'    => $payment->fresh(),
+            'message' => $isFullRefund
+                ? 'Refund penuh diproses: kas dikembalikan, stok direstore, dan order berstatus REFUNDED.'
+                : 'Refund parsial berhasil diproses.',
         ]);
     }
 
