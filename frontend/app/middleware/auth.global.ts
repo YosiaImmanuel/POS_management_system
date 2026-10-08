@@ -72,6 +72,8 @@ export default defineNuxtRouteMiddleware((to) => {
     { prefix: '/admin/customers', permission: 'customer:view', redirect: '/' },
     { prefix: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', redirect: '/' },
     { prefix: '/admin/fnb/recipes', permission: 'fnb:manage_recipes', redirect: '/' },
+    { prefix: '/admin/purchasing', permission: 'purchasing:view', redirect: '/' },
+    { prefix: '/admin/retail', permission: 'retail:view', redirect: '/' },
     // Operasional
     { prefix: '/kds', permission: 'fnb:operate_kds', redirect: '/pos' },
     { prefix: '/pos/tables', permission: 'fnb:view_tables', redirect: '/pos' },

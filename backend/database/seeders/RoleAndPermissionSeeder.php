@@ -91,6 +91,17 @@ class RoleAndPermissionSeeder extends Seeder
             ['name' => 'fnb:manage_recipes', 'group_name' => 'fnb', 'description' => 'Mengelola resep & BOM produk'],
             ['name' => 'fnb:manage_kds', 'group_name' => 'fnb', 'description' => 'Mengelola stasiun dapur & routing kategori'],
             ['name' => 'fnb:operate_kds', 'group_name' => 'fnb', 'description' => 'Mengoperasikan layar KDS & update status tiket'],
+
+            // Purchasing & Supplier (Fase 2 - FRD-14)
+            ['name' => 'purchasing:view', 'group_name' => 'purchasing', 'description' => 'Melihat supplier, PO, dan penerimaan barang'],
+            ['name' => 'purchasing:manage', 'group_name' => 'purchasing', 'description' => 'Membuat & mengelola supplier dan purchase order'],
+            ['name' => 'purchasing:approve', 'group_name' => 'purchasing', 'description' => 'Menyetujui purchase order (manajer)'],
+            ['name' => 'purchasing:receive', 'group_name' => 'purchasing', 'description' => 'Mencatat penerimaan barang fisik di gudang (GRN)'],
+
+            // Retail Operations (Fase 2 - FRD-21)
+            ['name' => 'retail:view', 'group_name' => 'retail', 'description' => 'Melihat batch, kadaluarsa, serial, dan stok antar cabang'],
+            ['name' => 'retail:return', 'group_name' => 'retail', 'description' => 'Memproses retur / tukar barang pelanggan di kasir'],
+            ['name' => 'retail:manage', 'group_name' => 'retail', 'description' => 'Mendaftarkan nomor seri produk'],
         ];
 
         foreach ($permissions as $perm) {
@@ -135,6 +146,8 @@ class RoleAndPermissionSeeder extends Seeder
                     'inventory:view', 'inventory:adjust', 'inventory:transfer', 'inventory:opname',
                     'report:view_sales', 'report:export', 'device:view', 'device:manage', 'price:manage',
                     'fnb:view_tables', 'fnb:manage_tables', 'fnb:manage_recipes', 'fnb:manage_kds', 'fnb:operate_kds',
+                    'purchasing:view', 'purchasing:manage', 'purchasing:approve', 'purchasing:receive',
+                    'retail:view', 'retail:return', 'retail:manage',
                 ],
             ],
             'CASHIER' => [
@@ -145,6 +158,7 @@ class RoleAndPermissionSeeder extends Seeder
                     'pos:access', 'pos:create_order', 'pos:hold_order', 'pos:split_bill',
                     'payment:process', 'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',
                     'fnb:view_tables',
+                    'retail:view', 'retail:return',
                 ],
             ],
             'KITCHEN_STAFF' => [

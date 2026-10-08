@@ -11,7 +11,9 @@ use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\OutletController;
 use App\Http\Controllers\Api\PaymentMethodController;
 use App\Http\Controllers\Api\PosController;
+use App\Http\Controllers\Api\PurchasingController;
 use App\Http\Controllers\Api\RecipeController;
+use App\Http\Controllers\Api\RetailController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\Platform\OrganizationController as PlatformOrganizationController;
@@ -231,6 +233,44 @@ Route::prefix('v1')->group(function () {
             Route::get('/recipes/{id}', [RecipeController::class, 'show']);
             Route::put('/recipes/{id}', [RecipeController::class, 'update'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
             Route::delete('/recipes/{id}', [RecipeController::class, 'destroy'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
+        });
+
+        // ─── FASE 2: Purchasing & Supplier (FRD-14) ──────────────────────────
+        Route::prefix('purchasing')->group(function () {
+            Route::get('/suppliers', [PurchasingController::class, 'indexSuppliers'])->middleware(CheckUserPermission::class . ':purchasing:view');
+            Route::post('/suppliers', [PurchasingController::class, 'storeSupplier'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+            Route::put('/suppliers/{id}', [PurchasingController::class, 'updateSupplier'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+            Route::delete('/suppliers/{id}', [PurchasingController::class, 'destroySupplier'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+
+            Route::get('/orders', [PurchasingController::class, 'indexOrders'])->middleware(CheckUserPermission::class . ':purchasing:view');
+            Route::post('/orders', [PurchasingController::class, 'storeOrder'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+            Route::get('/orders/{id}', [PurchasingController::class, 'showOrder'])->middleware(CheckUserPermission::class . ':purchasing:view');
+            Route::post('/orders/{id}/submit', [PurchasingController::class, 'submitOrder'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+            Route::post('/orders/{id}/approve', [PurchasingController::class, 'approveOrder'])->middleware(CheckUserPermission::class . ':purchasing:approve');
+            Route::post('/orders/{id}/cancel', [PurchasingController::class, 'cancelOrder'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+            Route::post('/orders/{id}/goods-receipt', [PurchasingController::class, 'storeGoodsReceipt'])->middleware(CheckUserPermission::class . ':purchasing:receive');
+
+            Route::get('/returns', [PurchasingController::class, 'indexReturns'])->middleware(CheckUserPermission::class . ':purchasing:view');
+            Route::post('/returns', [PurchasingController::class, 'storeReturn'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+            Route::patch('/returns/{id}/status', [PurchasingController::class, 'updateReturnStatus'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+        });
+
+        // ─── FASE 2: Retail Operations (FRD-21) ──────────────────────────────
+        Route::prefix('retail')->group(function () {
+            // Kasir: lookup struk & retur pelanggan (otorisasi supervisor divalidasi di service)
+            Route::get('/orders/lookup-receipt', [RetailController::class, 'lookupReceipt'])->middleware(CheckUserPermission::class . ':retail:return');
+            Route::post('/returns', [RetailController::class, 'storeReturn'])->middleware(CheckUserPermission::class . ':retail:return');
+            Route::get('/returns', [RetailController::class, 'indexReturns'])->middleware(CheckUserPermission::class . ':retail:view');
+
+            // Kasir: cek stok barang di cabang lain
+            Route::get('/products/{id}/multi-outlet-stock', [RetailController::class, 'multiOutletStock'])->middleware(CheckUserPermission::class . ':retail:view');
+
+            // Backoffice: batch & kadaluarsa
+            Route::get('/batches', [RetailController::class, 'indexBatches'])->middleware(CheckUserPermission::class . ':retail:view');
+
+            // Serial number
+            Route::post('/serials/verify', [RetailController::class, 'verifySerial'])->middleware(CheckUserPermission::class . ':retail:view');
+            Route::post('/serials', [RetailController::class, 'storeSerials'])->middleware(CheckUserPermission::class . ':retail:manage');
         });
 
         // ─── Platform SaaS Administration (multi-tenant onboarding) ──────────

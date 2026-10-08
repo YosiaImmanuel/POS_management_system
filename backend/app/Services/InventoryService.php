@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\OrderItem;
 use App\Models\OutletSetting;
+use App\Models\ProductBatch;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Stock;
@@ -125,15 +126,78 @@ class InventoryService
                 continue;
             }
 
-            $this->mutateStock(
+            $this->deductWithFefo(
                 warehouseId:   $warehouseId,
                 productId:     $item['product_id'],
                 variantId:     $item['variant_id'] ?? null,
-                type:          'SALE',
-                quantityChange: -(float) $item['quantity'],
+                quantity:      (float) $item['quantity'],
                 costPerUnit:   (float) ($item['cost_price'] ?? 0),
+                orderId:       $orderId,
+            );
+        }
+    }
+
+    /**
+     * Pengurangan stok dengan FEFO (First Expired, First Out) untuk produk
+     * berbatch: batch dengan expiry terdekat dipotong lebih dulu. Sisa
+     * kekurangan dialokasikan ke stok tanpa batch.
+     */
+    private function deductWithFefo(
+        int    $warehouseId,
+        int    $productId,
+        ?int   $variantId,
+        float  $quantity,
+        float  $costPerUnit,
+        int    $orderId,
+    ): void {
+        $batches = ProductBatch::where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->where('quantity', '>', 0)
+            ->when($variantId, fn ($q) => $q->where('variant_id', $variantId))
+            ->orderByRaw('expiry_date IS NULL, expiry_date ASC')
+            ->lockForUpdate()
+            ->get();
+
+        // Produk tidak berbatch / batch habis → potong stok agregat seperti biasa
+        if ($batches->isEmpty()) {
+            $this->mutateStock(
+                warehouseId:   $warehouseId,
+                productId:     $productId,
+                variantId:     $variantId,
+                type:          'SALE',
+                quantityChange: -$quantity,
+                costPerUnit:   $costPerUnit,
                 referenceType: 'App\Models\Order',
                 referenceId:   $orderId,
+            );
+
+            return;
+        }
+
+        $remaining = $quantity;
+
+        foreach ($batches as $batch) {
+            if ($remaining <= 0) {
+                break;
+            }
+
+            $take = min((float) $batch->quantity, $remaining);
+            $batch->decrement('quantity', $take);
+            $remaining -= $take;
+        }
+
+        // Sisa kekurangan (batch tidak menutup seluruh qty) → potong agregat
+        if ($remaining > 0) {
+            $this->mutateStock(
+                warehouseId:   $warehouseId,
+                productId:     $productId,
+                variantId:     $variantId,
+                type:          'SALE',
+                quantityChange: -$remaining,
+                costPerUnit:   $costPerUnit,
+                referenceType: 'App\Models\Order',
+                referenceId:   $orderId,
+                notes:         'FEFO sisa tanpa batch',
             );
         }
     }
