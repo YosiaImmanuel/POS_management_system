@@ -4,7 +4,7 @@
 > **Modul Terkait:** FRD-04 (Katalog), FRD-05 (Customer), FRD-09 (Inventori), FRD-06 (Order POS), FRD-07 (Payment), FRD-08 (Shift & Cash), FRD-16 (Core Approval), FRD-17 (Offline Sync).  
 > **Prasyarat:** Fase 0 (Fondasi, Org, User, Device) telah selesai.  
 > **Estimasi Prioritas:** P0 (Must Have - Inti Aplikasi Kasir).  
-> **Status:** SEBAGIAN SELESAI (In Progress) — Inti transaksi, split bill, void + supervisor PIN, split payment, refund, dan success screen telah selesai. Gap tersisa (akan dikerjakan menyusul): void item tunggal, offline sync dengan pembayaran, caching katalog offline (IndexedDB/Dexie).
+> **Status:** SELESAI (Completed) — Inti transaksi, split bill, void + supervisor PIN, void item tunggal, split payment, refund, dan success screen telah selesai. Offline sync dengan pembayaran & caching katalog offline (IndexedDB/Dexie) sengaja DITUNDA ke tahap penyempurnaan berikutnya (keputusan desain: queue offline localStorage tetap berfungsi untuk order tunai).
 
 ---
 
@@ -149,14 +149,15 @@ sequenceDiagram
   - [x] Void order penuh (status OPEN) dengan alasan + verifikasi PIN supervisor bila kasir tidak berwenang; tiket KDS dibatalkan dan meja otomatis dirilis.
   - [x] HPP (`cost_price`) order item di-resolve otomatis dari master produk/varian saat order dibuat (flag `cost_resolved`).
   - [x] Refund penuh pembayaran: seluruh payment order direfund → order berstatus `REFUNDED`, stok dikembalikan via `restoreForVoid`, kas shift dikurangi, dan meja dirilis.
-  - [ ] Void item tunggal pada order (endpoint khusus per `order_item`) — belum ada.
-  - [ ] `transaction_time` timestamp kolom kini tersimpan; waktu order offline belum menyesuaikan sinkron penuh (lihat Modul 1.8).
+  - [x] Void item tunggal pada order (endpoint `POST /api/v1/pos/orders/{orderId}/items/{itemId}/void`): item berstatus VOIDED, total order dihitung ulang (`OrderCalculationService::recalculateOrder`), baris KDS terkait dibatalkan (`KdsService::cancelTicketLinesForItems`), audit trail `approval_requests` tercatat, dan bila seluruh item aktif habis dvoid maka order ikut CANCELLED beserta pelepasan meja.
+  - [x] `transaction_time` timestamp kolom tersimpan dari payload kasir; sinkronisasi pembayaran offline DITUNDA (lihat Modul 1.8).
 - [x] **API Endpoints**:
   - [x] `POST /api/v1/pos/orders` (submit order baru).
   - [x] `GET /api/v1/pos/orders/active` (daftar pesanan aktif/belum lunas/meja terbuka).
   - [x] `POST /api/v1/pos/orders/hold` & `GET /api/v1/pos/orders/held` (fitur simpan sementara keranjang & buka kembali).
   - [x] `POST /api/v1/pos/orders/{id}/split` (pecah tagihan menjadi 2 atau lebih order terpisah).
   - [x] `POST /api/v1/pos/orders/{id}/void` (batalkan order dengan alasan & validasi izin/supervisor).
+  - [x] `POST /api/v1/pos/orders/{orderId}/items/{itemId}/void` (void item tunggal dengan alasan & validasi izin/supervisor).
   - [x] `GET /api/v1/pos/orders/{id}/receipt` (format data payload untuk printer thermal ESC/POS).
 
 #### Checklist Frontend (Nuxt.js)
@@ -167,7 +168,7 @@ sequenceDiagram
   - [x] Panel keranjang terintegrasi langsung di `pages/pos/index.vue`: item, tombol +/- kuantitas, catatan per menu (implementasi inline, bukan komponen `CartItemList.vue` terpisah).
   - [x] `components/pos/HoldOrderModal.vue`: Modal simpan sementara pesanan kasir (*Hold Cart*).
   - [x] `components/pos/SplitBillModal.vue`: Antarmuka memindahkan item antar bill tagihan secara visual (diakses lewat `components/pos/ActiveOrdersModal.vue` di drawer Menu Kasir).
-  - [x] `components/pos/ActiveOrdersModal.vue`: Pusat aksi order berstatus OPEN — Split Bill, Void (dengan alasan wajib), dan Bayar Tagihan ulang.
+  - [x] `components/pos/ActiveOrdersModal.vue`: Pusat aksi order berstatus OPEN — Split Bill, Void (dengan alasan wajib), **Void Item tunggal** (pilih item via checkbox + alasan), dan Bayar Tagihan ulang.
   - [x] `components/pos/SupervisorOverrideModal.vue` terpasang di layar kasir: verifikasi cukup PIN 6 digit (supervisor dicari otomatis via `POST /auth/verify-supervisor`, tanpa input ID manual).
   - [x] `components/pos/ReceiptPreviewModal.vue`: Preview struk belanja thermal 58mm / 80mm sebelum dicetak.
 
@@ -250,7 +251,7 @@ sequenceDiagram
 #### Checklist Frontend (Nuxt.js)
 - [x] **Arsitektur Offline-First (Client-Side)**:
   - [x] Queue antrean transaksi via `localStorage` (key `pos_offline_orders_queue`) — catatan: spesifikasi awal memakai Dexie.js/IndexedDB, penyempurnaan menyusul.
-  - [ ] Caching lokal katalog produk, kategori, dan pengaturan outlet saat online — belum ada, katalog masih butuh jaringan.
+  - [ ] Caching lokal katalog produk, kategori, dan pengaturan outlet saat online — DITUNDA (keputusan desain, akan dikerjakan di iterasi penyempurnaan offline).
   - [x] Listener status koneksi browser (`window.navigator.onLine`, event `online`/`offline`) di `components/pos/OfflineStatusBar.vue`.
   - [x] Queue Antrean Transaksi: Simpan order tunai ke storage lokal jika koneksi offline dengan format UUID unik (*Idempotency Key*).
   - [x] `components/pos/OfflineStatusBar.vue`: Banner indikator status jaringan ("MODE OFFLINE - X Pesanan Tersimpan Lokal").
@@ -261,7 +262,7 @@ sequenceDiagram
   - [x] `POST /api/v1/pos/sync/batch-orders` (endpoint penerima paket batch transaksi offline).
   - [x] Deduplikasi via `idempotency_key` agar transaksi offline yang terkirim ganda tidak menghasilkan double order.
   - [x] Pencatatan waktu transaksi: kolom `orders.transaction_time` tersimpan dari payload kasir (`transaction_time` di `createOrder`).
-  - [ ] Order offline tersinkron lengkap dengan pembayarannya — saat ini batch sync hanya membuat order OPEN tanpa payment.
+  - [ ] Order offline tersinkron lengkap dengan pembayarannya — DITUNDA (keputusan desain): batch sync saat ini hanya membuat order OPEN tanpa payment.
 
 ---
 
@@ -271,5 +272,5 @@ sequenceDiagram
 - [x] Transaksi lengkap dapat diselesaikan dari memilih item → pilih modifier → submit order → bayar cash/QRIS → struk tercetak.
 - [x] Stok berkurang secara otomatis di gudang outlet terkait setelah transaksi selesai.
 - [x] Siklus shift kasir (buka shift → operasional → tutup shift → hitung selisih uang kas) berjalan dengan akurat.
-- [x] Pembatalan/Void memerlukan verifikasi PIN supervisor jika kasir tidak memiliki izin khusus.
-- [x] Ketika koneksi internet kasir diputus, pesanan tunai tetap dapat dibuat lalu tersinkronisasi otomatis saat internet menyala kembali (masih sebagai order OPEN tanpa pembayaran — disempurnakan di Tahap A).
+- [x] Void memerlukan verifikasi PIN supervisor jika kasir tidak memiliki izin khusus (berlaku untuk void order penuh maupun void item tunggal).
+- [x] Ketika koneksi internet kasir diputus, pesanan tunai tetap dapat dibuat lalu tersinkronisasi otomatis saat internet menyala kembali. *(Catatan: sinkronisasi pembayaran offline & cache katalog offline DITUNDA ke iterasi berikutnya — keputusan desain.)*

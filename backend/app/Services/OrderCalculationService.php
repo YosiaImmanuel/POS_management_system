@@ -149,6 +149,65 @@ class OrderCalculationService
     }
 
     /**
+     * Recalculate an order's totals from its ACTIVE items (dipakai setelah
+     * void item tunggal / split bill). Formula sama dengan calculate().
+     *
+     * Order-level discount yang dihitung ulang = diskon manual order dipastikan
+     * tidak melebihi subtotal baru; diskon per item tetap terbawa dari items.
+     */
+    public function recalculateOrder(Order $order): void
+    {
+        $outletSettings = self::settingsForOutlet($order->outlet_id);
+
+        $freshItems = OrderItem::with('modifiers')
+            ->where('order_id', $order->id)
+            ->where('status', 'ACTIVE')
+            ->get();
+
+        $itemsData = $freshItems->map(fn (OrderItem $item) => [
+            'product_id'      => $item->product_id,
+            'variant_id'      => $item->variant_id,
+            'quantity'        => $item->quantity,
+            'unit_price'      => (float) $item->unit_price,
+            'discount_amount' => (float) $item->discount_amount,
+            'modifiers'       => $item->modifiers->map(fn ($m) => [
+                'modifier_option_id' => $m->modifier_option_id,
+                'name'               => $m->name,
+                'price'              => (float) $m->price,
+            ])->toArray(),
+        ])->toArray();
+
+        // Diskon manual level order = order.discount_amount dikurangi total diskon per item
+        $itemDiscountTotal = $freshItems->sum(fn ($i) => (float) $i->discount_amount);
+        $manualDiscount    = max(0, (float) $order->discount_amount - $itemDiscountTotal);
+
+        if (empty($itemsData)) {
+            // Tidak ada item aktif: reset total menjadi nol (order tanpa item)
+            $order->update([
+                'subtotal'              => 0,
+                'discount_amount'       => 0,
+                'tax_amount'            => 0,
+                'service_charge_amount' => 0,
+                'rounding_amount'       => 0,
+                'total_amount'          => 0,
+            ]);
+
+            return;
+        }
+
+        $totals = $this->calculate($itemsData, $outletSettings, $manualDiscount);
+
+        $order->update([
+            'subtotal'              => $totals['subtotal'],
+            'discount_amount'       => $totals['discount_amount'],
+            'tax_amount'            => $totals['tax_amount'],
+            'service_charge_amount' => $totals['service_charge_amount'],
+            'rounding_amount'       => $totals['rounding_amount'],
+            'total_amount'          => $totals['total_amount'],
+        ]);
+    }
+
+    /**
      * Update the expected ending cash of the shift after a payment.
      */
     public function updateShiftExpectedCash(Shift $shift, float $cashAmountPaid, float $cashChangeReturned): void

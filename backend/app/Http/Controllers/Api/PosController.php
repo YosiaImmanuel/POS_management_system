@@ -476,6 +476,99 @@ class PosController extends Controller
         return response()->json(['data' => $order->fresh(), 'message' => 'Pesanan dibatalkan.']);
     }
 
+    /**
+     * Void item tunggal pada order berstatus OPEN.
+     * Item menjadi VOIDED, total order dihitung ulang, baris KDS
+     * terkait dibatalkan, dan stok direstore bila sudah dipotong
+     * (stok dipotong saat pembayaran; void item order OPEN yang
+     * belum dibayar tidak memengaruhi stok). Bila seluruh item
+     * aktif habis dvoid, order ikut berstatus CANCELLED.
+     */
+    public function voidItem(Request $request, int $orderId, int $itemId): JsonResponse
+    {
+        $validated = $request->validate([
+            'reason'             => 'required|string',
+            'supervisor_user_id' => 'nullable|exists:users,id',
+            'supervisor_pin'     => 'nullable|string',
+        ]);
+
+        $order = Order::where('outlet_id', Auth::user()->current_outlet_id)
+            ->where('status', 'OPEN')
+            ->findOrFail($orderId);
+
+        $item = OrderItem::where('order_id', $order->id)
+            ->where('status', 'ACTIVE')
+            ->findOrFail($itemId);
+
+        // Otorisasi sama dengan void order penuh (FRD-16 core):
+        // kasir dengan izin pos:void_order boleh langsung;
+        // selain itu wajib verifikasi PIN supervisor yang berwenang.
+        $user = Auth::user();
+        $approverId = $user->id;
+        if (!$user->hasPermission('pos:void_order')) {
+            if (empty($validated['supervisor_user_id']) || empty($validated['supervisor_pin'])) {
+                return response()->json(['message' => 'Otorisasi supervisor diperlukan.'], 403);
+            }
+
+            $supervisor = User::findOrFail($validated['supervisor_user_id']);
+            if (!$supervisor->hasPermission('pos:void_order') || !$supervisor->verifyPin($validated['supervisor_pin'])) {
+                return response()->json(['message' => 'PIN supervisor tidak valid atau tidak berwenang.'], 403);
+            }
+            $approverId = $supervisor->id;
+        }
+
+        [$order, $cancelledTickets] = DB::transaction(function () use ($order, $item, $validated, $approverId) {
+            $item->update([
+                'status'      => 'VOIDED',
+                'void_reason' => $validated['reason'],
+                'void_by'     => $approverId,
+            ]);
+
+            // Audit trail (FRD-16 core)
+            ApprovalRequest::create([
+                'organization_id' => $order->organization_id,
+                'outlet_id'       => $order->outlet_id,
+                'action_type'     => 'VOID_ORDER',
+                'reference_id'    => $item->id,
+                'requested_by'    => Auth::id(),
+                'approved_by'     => $approverId,
+                'status'          => 'APPROVED',
+                'reason'          => "Void item #{$item->id}: " . $validated['reason'],
+            ]);
+
+            $remainingActive = $order->items()->where('status', 'ACTIVE')->count();
+
+            // Semua item sudah dvoid → order ikut dibatalkan (meja & tiket bertahannya dirilis)
+            if ($remainingActive === 0) {
+                $order->update(['status' => 'CANCELLED']);
+
+                $cancelledTickets = $this->kds->cancelTicketsForOrder($order);
+                $this->tables->releaseByOrder($order);
+            } else {
+                // Hitung ulang total tagihan agar pajak/service/rounding konsisten
+                $this->calculator->recalculateOrder($order);
+
+                $cancelledTickets = $this->kds->cancelTicketLinesForItems([$item->id]);
+            }
+
+            // Stok: order OPEN yang belum dibayar memang belum dipotong,
+            // jadi void item tunggal tidak meregistrasi mutasi RETURN.
+            // Restore stok void item pada order COMPLETED dilalui alur
+            // refund penuh (restoreForVoid) di refundPayment().
+
+            return [$order, $cancelledTickets];
+        });
+
+        foreach ($cancelledTickets as $ticket) {
+            $this->broadcast(new KdsTicketStatusChanged($ticket));
+        }
+
+        return response()->json([
+            'data'    => $order->fresh(['items.modifiers']),
+            'message' => "Item #{$itemId} dibatalkan. Total tagihan diperbarui.",
+        ]);
+    }
+
     public function receiptData(int $id): JsonResponse
     {
         $order = Order::with([

@@ -83,7 +83,7 @@
                 >Meja {{ order.table_identifier }}</span>
               </div>
               <div class="text-xs text-gray-500 mt-1">
-                {{ order.items?.length ?? 0 }} item · Kasir: {{ order.cashier?.name ?? '-' }} · {{ formatTime(order.created_at) }}
+                {{ activeItems(order).length }} item · Kasir: {{ order.cashier?.name ?? '-' }} · {{ formatTime(order.created_at) }}
               </div>
             </div>
             <div class="font-extrabold text-blue-600 text-sm shrink-0">{{ formatCurrency(order.total_amount) }}</div>
@@ -101,12 +101,20 @@
             </button>
             <button
               type="button"
-              :disabled="(order.items?.length ?? 0) <= 1"
+              :disabled="activeItems(order).length <= 1"
               @click="$emit('split', order)"
               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-700 disabled:opacity-40 text-white transition cursor-pointer"
-              :title="(order.items?.length ?? 0) <= 1 ? 'Minimal 2 item untuk split bill' : 'Pecah sebagian item ke tagihan baru'"
+              :title="activeItems(order).length <= 1 ? 'Minimal 2 item untuk split bill' : 'Pecah sebagian item ke tagihan baru'"
             >
               ✂️ Split Bill
+            </button>
+            <button
+              type="button"
+              @click="toggleItemVoid(order.id)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+              title="Batalkan satu atau beberapa item saja"
+            >
+              🧹 Void Item
             </button>
             <button
               type="button"
@@ -115,6 +123,54 @@
             >
               🗑️ Void
             </button>
+          </div>
+
+          <!-- Void item form -->
+          <div v-if="itemVoidingId === order.id" class="mt-3 p-3 bg-rose-50 border border-rose-200 rounded-xl">
+            <label class="block text-xs font-bold text-rose-700 mb-1.5">Pilih item yang dibatalkan</label>
+            <div class="space-y-1.5 mb-3">
+              <div
+                v-for="item in activeItems(order)"
+                :key="item.id"
+                class="flex items-center justify-between bg-white rounded-lg px-3 py-1.5 text-xs"
+              >
+                <label class="flex items-center gap-2 min-w-0 cursor-pointer">
+                  <input
+                    v-model="itemVoidIds"
+                    type="checkbox"
+                    :value="item.id"
+                    class="h-3.5 w-3.5 accent-rose-600"
+                  >
+                  <span class="font-bold text-gray-800 truncate">{{ item.product?.name ?? 'Produk #' + item.product_id }}</span>
+                  <span v-if="item.notes" class="text-amber-600 italic truncate">📝 {{ item.notes }}</span>
+                </label>
+                <span class="font-extrabold text-gray-700 shrink-0">{{ item.quantity }}x</span>
+              </div>
+            </div>
+            <label class="block text-xs font-bold text-rose-700 mb-1.5">Alasan pembatalan item (wajib)</label>
+            <input
+              v-model="itemVoidReason"
+              type="text"
+              placeholder="Contoh: salah input pesanan"
+              class="w-full border-2 border-rose-200 rounded-lg px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+            />
+            <div class="flex justify-end gap-2 mt-2">
+              <button
+                type="button"
+                @click="itemVoidingId = null; itemVoidIds = []"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-200/60 transition cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                :disabled="!itemVoidReason.trim() || itemVoidIds.length === 0"
+                @click="confirmItemVoid(order)"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white transition cursor-pointer"
+              >
+                Konfirmasi Void Item ({{ itemVoidIds.length }})
+              </button>
+            </div>
           </div>
 
           <!-- Void reason form -->
@@ -269,6 +325,7 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'split', order: any): void
   (e: 'voidRequest', payload: { order: any; reason: string }): void
+  (e: 'itemVoidRequest', payload: { order: any; itemIds: number[]; reason: string }): void
   (e: 'pay', order: any): void
   (e: 'refundRequest', payload: { payment: any; order: any; amount: number; reason: string }): void
 }>()
@@ -279,6 +336,11 @@ const orders = ref<any[]>([])
 const loading = ref(false)
 const voidingId = ref<number | null>(null)
 const voidReason = ref('')
+
+// Void item tunggal
+const itemVoidingId = ref<number | null>(null)
+const itemVoidIds = ref<number[]>([])
+const itemVoidReason = ref('')
 
 const mode = ref<'active' | 'history'>('active')
 const historyOrders = ref<any[]>([])
@@ -360,6 +422,35 @@ function toggleVoid(orderId: number) {
   }
   voidingId.value = orderId
   voidReason.value = ''
+}
+
+/** Hanya item berstatus ACTIVE yang dapat di-void / di-split. */
+function activeItems(order: any): any[] {
+  return (order.items ?? []).filter((i: any) => i.status === 'ACTIVE')
+}
+
+function toggleItemVoid(orderId: number) {
+  if (itemVoidingId.value === orderId) {
+    itemVoidingId.value = null
+    itemVoidIds.value = []
+    return
+  }
+  itemVoidingId.value = orderId
+  itemVoidIds.value = []
+  itemVoidReason.value = ''
+  voidingId.value = null
+}
+
+function confirmItemVoid(order: any) {
+  if (!itemVoidReason.value.trim() || itemVoidIds.value.length === 0) return
+  emit('itemVoidRequest', {
+    order,
+    itemIds: [...itemVoidIds.value],
+    reason: itemVoidReason.value.trim(),
+  })
+  itemVoidingId.value = null
+  itemVoidIds.value = []
+  itemVoidReason.value = ''
 }
 
 function confirmVoid(order: any) {

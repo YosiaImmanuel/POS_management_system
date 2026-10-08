@@ -93,6 +93,42 @@ class KdsService
     }
 
     /**
+     * Remove KDS ticket line(s) linked to voided order item(s).
+     * Baris tiket dihapus (bukan diubah status) karena enum status
+     * kds_ticket_items hanya mengenal PENDING/COOKING/DONE. Tiket yang
+     * seluruh barisnya habis diberstatus CANCELLED agar hilang dari layar dapur.
+     *
+     * @param int[] $orderItemIds
+     * @return KdsTicket[] Tiket yang berubah status (untuk broadcast)
+     */
+    public function cancelTicketLinesForItems(array $orderItemIds): array
+    {
+        if (empty($orderItemIds)) {
+            return [];
+        }
+
+        $items = KdsTicketItem::whereIn('order_item_id', $orderItemIds)->with('ticket')->get();
+        $affected = [];
+
+        foreach ($items->groupBy('kds_ticket_id') as $ticketId => $ticketItems) {
+            $ticket = $ticketItems->first()->ticket;
+            if (!$ticket || in_array($ticket->status, ['CANCELLED', 'SERVED'])) {
+                continue;
+            }
+
+            KdsTicketItem::whereIn('id', $ticketItems->pluck('id'))->delete();
+
+            if (KdsTicketItem::where('kds_ticket_id', $ticketId)->doesntExist()) {
+                $ticket->update(['status' => 'CANCELLED']);
+            }
+
+            $affected[] = $ticket->fresh('order');
+        }
+
+        return $affected;
+    }
+
+    /**
      * Advance a ticket through its lifecycle: PENDING → PREPARING → READY → SERVED.
      */
     public function advanceTicket(KdsTicket $ticket, string $status): KdsTicket

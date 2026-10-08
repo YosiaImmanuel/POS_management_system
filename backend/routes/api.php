@@ -177,6 +177,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/orders/held/{id}/resume', [PosController::class, 'resumeHeldOrder'])->middleware(CheckUserPermission::class . ':pos:hold_order');
             Route::post('/orders/{id}/split', [PosController::class, 'splitOrder'])->middleware(CheckUserPermission::class . ':pos:split_bill');
             Route::post('/orders/{id}/void', [PosController::class, 'voidOrder']); // Permission: lihat PosController@voidOrder (cashier butuh supervisor, supervisor perlu pos:void_order)
+            Route::post('/orders/{orderId}/items/{itemId}/void', [PosController::class, 'voidItem']); // Void item tunggal; otorisasi divalidasi di controller
             Route::get('/orders/{id}/receipt', [PosController::class, 'receiptData']);
 
             // Payments
@@ -245,7 +246,9 @@ Route::prefix('v1')->group(function () {
 
         // ─── FASE 2: Kitchen Display System (KDS) ────────────────────────────
         Route::prefix('kds')->group(function () {
-            Route::get('/stations', [KdsController::class, 'stations']);
+            // Layar KDS tunggal: semua tiket outlet user yang login (kitchen staff).
+            Route::get('/tickets', [KdsController::class, 'allTickets'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
+            Route::get('/stations', [KdsController::class, 'stations'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
             Route::post('/stations', [KdsController::class, 'storeStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
             Route::put('/stations/{id}', [KdsController::class, 'updateStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
             Route::delete('/stations/{id}', [KdsController::class, 'destroyStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');

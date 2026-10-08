@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\OrderItem;
 use App\Models\OutletSetting;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -34,7 +35,7 @@ class InventoryService
         float  $quantityChange,
         float  $costPerUnit = 0,
         string $notes = '',
-        string $referenceType = null,
+        ?string $referenceType = null,
         ?int   $referenceId = null,
         ?int   $creatorId = null
     ): StockMovement {
@@ -159,6 +160,32 @@ class InventoryService
                 referenceId:   $orderId,
             );
         }
+    }
+
+    /**
+     * Restore stock for a specific voided order item row.
+     * Dipakai void item tunggal: mengembalikan kuantitas produk jadi
+     * (BOM: pengurangan SALE hanya pernah menyentuh bahan baku → restore
+     * dikunci ke produk jadi agar stok konsisten dengan kartu stok).
+     */
+    public function restoreForVoidItem(int $warehouseId, OrderItem $item, int $orderId): void
+    {
+        $product = Product::find($item->product_id);
+        if (!$product || !$product->is_track_stock) {
+            return;
+        }
+
+        $this->mutateStock(
+            warehouseId:    $warehouseId,
+            productId:      $item->product_id,
+            variantId:      $item->variant_id,
+            type:           'RETURN',
+            quantityChange: (float) $item->quantity,
+            costPerUnit:    (float) ($item->cost_price ?? 0),
+            referenceType:  'App\Models\Order',
+            referenceId:    $orderId,
+            notes:          'Void item: ' . ($product->name ?? ''),
+        );
     }
 
     /**

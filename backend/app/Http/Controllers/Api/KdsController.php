@@ -84,17 +84,80 @@ class KdsController extends Controller
         return response()->json(['message' => 'Stasiun dapur dihapus.']);
     }
 
-    public function tickets(int $stationId): JsonResponse
+    /**
+     * Semua tiket gabungan seluruh stasiun KDS aktif pada outlet user yang login.
+     * Dipakai layar KDS tunggal (/kds) — kitchen staff hanya melihat outlet-nya sendiri.
+     */
+    public function allTickets(): JsonResponse
     {
-        $station = KitchenStation::where('outlet_id', Auth::user()->current_outlet_id)->findOrFail($stationId);
+        $stations = KitchenStation::where('outlet_id', Auth::user()->current_outlet_id)
+            ->where('is_kds_enabled', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
-        $tickets = KdsTicket::where('kitchen_station_id', $station->id)
-            ->whereIn('status', ['PENDING', 'PREPARING', 'READY'])
-            ->with(['items.orderItem.product', 'order'])
+        $stationIds = $stations->pluck('id');
+
+        $tickets = KdsTicket::whereIn('kitchen_station_id', $stationIds)
+            ->where(function ($q) {
+                $q->whereIn('status', ['PENDING', 'PREPARING', 'READY'])
+                    ->orWhere(fn ($served) => $served->where('status', 'SERVED')->whereDate('completed_at', today()));
+            })
+            ->with(['items.orderItem.product', 'order', 'station:id,name'])
             ->oldest()
             ->get();
 
-        return response()->json(['data' => $tickets]);
+        $counts = $tickets->groupBy('status')->map->count();
+
+        return response()->json([
+            'stations' => $stations,
+            'counts'   => [
+                'new'     => $counts->get('PENDING', 0),
+                'process' => $counts->get('PREPARING', 0),
+                'ready'   => $counts->get('READY', 0),
+                'done'    => $counts->get('SERVED', 0),
+                'all'     => $tickets->count(),
+            ],
+            'data' => $tickets,
+        ]);
+    }
+
+    public function tickets(Request $request, int $stationId): JsonResponse
+    {
+        $station = KitchenStation::where('outlet_id', Auth::user()->current_outlet_id)->findOrFail($stationId);
+
+        $query = KdsTicket::where('kitchen_station_id', $station->id)
+            ->whereIn('status', ['PENDING', 'PREPARING', 'READY', 'SERVED'])
+            ->with(['items.orderItem.product', 'order'])
+            ->oldest();
+
+        // Riwayat SERVED dipangkas: hanya tiket selesai hari ini yang ikut tampil
+        // di tab "Done" agar payload tetap ringan di layar dapur.
+        $includeServed = filter_var($request->query('include_served', '1'), FILTER_VALIDATE_BOOLEAN);
+
+        if ($includeServed) {
+            $query->where(function ($q) {
+                $q->whereIn('status', ['PENDING', 'PREPARING', 'READY'])
+                    ->orWhere(fn ($served) => $served->where('status', 'SERVED')->whereDate('completed_at', today()));
+            });
+        } else {
+            $query->whereIn('status', ['PENDING', 'PREPARING', 'READY']);
+        }
+
+        $tickets = $query->get();
+
+        $counts = $tickets->groupBy('status')->map->count();
+
+        return response()->json([
+            'station' => ['id' => $station->id, 'name' => $station->name],
+            'counts'  => [
+                'new'     => $counts->get('PENDING', 0),
+                'process' => $counts->get('PREPARING', 0),
+                'ready'   => $counts->get('READY', 0),
+                'done'    => $counts->get('SERVED', 0),
+                'all'     => $tickets->count(),
+            ],
+            'data' => $tickets,
+        ]);
     }
 
     public function updateTicketStatus(Request $request, int $id): JsonResponse

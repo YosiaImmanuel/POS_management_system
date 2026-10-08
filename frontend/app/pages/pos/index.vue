@@ -328,6 +328,7 @@
       @close="showActiveOrders = false"
       @split="onActiveOrderSplit"
       @void-request="onActiveOrderVoid"
+      @item-void-request="onActiveOrderItemVoid"
       @pay="payActiveOrder"
       @refund-request="onActiveOrderRefund"
     />
@@ -585,6 +586,7 @@ const lastPaymentLines = ref<Array<{ method_name: string; amount: number }>>([])
 const lastPaymentTotal = ref(0)
 const splitTargetOrder = ref<any>(null)
 const pendingVoid = ref<{ order: any; reason: string } | null>(null)
+const pendingItemVoid = ref<{ order: any; itemIds: number[]; reason: string } | null>(null)
 const pendingRefund = ref<{ payment: any; order: any; amount: number; reason: string } | null>(null)
 const overrideAction = ref<'VOID_ORDER' | 'REFUND'>('VOID_ORDER')
 const activeOrdersRef = ref<InstanceType<typeof ActiveOrdersModal> | null>(null)
@@ -827,6 +829,18 @@ function onActiveOrderVoid({ order, reason }: { order: any; reason: string }) {
   showSupervisorOverride.value = true
 }
 
+function onActiveOrderItemVoid({ order, itemIds, reason }: { order: any; itemIds: number[]; reason: string }) {
+  pendingItemVoid.value = { order, itemIds, reason }
+
+  if (can('pos:void_order')) {
+    doVoidItem()
+    return
+  }
+
+  overrideAction.value = 'VOID_ORDER'
+  showSupervisorOverride.value = true
+}
+
 function onActiveOrderRefund(payload: { payment: any; order: any; amount: number; reason: string }) {
   pendingRefund.value = payload
 
@@ -848,8 +862,48 @@ function onVoidAuthorized(auth: any) {
 
   if (pendingVoid.value) {
     doVoidOrder(creds)
+  } else if (pendingItemVoid.value) {
+    doVoidItem(creds)
   } else if (pendingRefund.value) {
     doRefundPayment(creds)
+  }
+}
+
+async function doVoidItem(supervisor?: { supervisor_user_id: number; supervisor_pin: string }) {
+  if (!pendingItemVoid.value) return
+  const { order, itemIds, reason } = pendingItemVoid.value
+
+  try {
+    const results = await Promise.all(
+      itemIds.map((itemId) =>
+        $api(`/pos/orders/${order.id}/items/${itemId}/void`, {
+          method: 'POST',
+          body: {
+            reason,
+            ...(supervisor ?? {}),
+          },
+        }),
+      ),
+    )
+
+    showSupervisorOverride.value = false
+    pendingItemVoid.value = null
+    const lastTotal = results.at(-1)?.data?.total_amount
+    alert(`🧹 ${itemIds.length} item berhasil dibatalkan dari ${order.order_number}. Total sekarang: ${formatCurrency(lastTotal ?? 0)}`)
+    activeOrdersRef.value?.loadOrders()
+  } catch (e: any) {
+    const status = e?.status ?? e?.statusCode ?? e?.response?.status
+    if (status === 403 && !supervisor) {
+      // Backend menuntut otorisasi supervisor → buka modal PIN.
+      // pendingItemVoid dipertahankan agar void lanjut setelah PIN valid.
+      overrideAction.value = 'VOID_ORDER'
+      showSupervisorOverride.value = true
+      return
+    }
+    showSupervisorOverride.value = false
+    pendingItemVoid.value = null
+    alert(e?.data?.message ?? 'Gagal membatalkan item.')
+    activeOrdersRef.value?.loadOrders()
   }
 }
 
