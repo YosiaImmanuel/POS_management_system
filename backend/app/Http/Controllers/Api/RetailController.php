@@ -46,6 +46,24 @@ class RetailController extends Controller
             'lines.*.condition'              => 'nullable|in:GOOD_RETURN_TO_STOCK,DAMAGED_WASTE',
         ]);
 
+        // Item struk & supervisor wajib dalam satu organisasi + outlet aktif
+        $actor = Auth::user();
+        $itemIds = collect($validated['lines'])->pluck('original_order_item_id')->unique();
+        $owned = \App\Models\OrderItem::whereIn('id', $itemIds)->whereHas('order')->count();
+        if ($owned !== $itemIds->count()) {
+            return response()->json(['message' => 'Item retur tidak sesuai dengan struk.'], 422);
+        }
+
+        if (! empty($validated['supervisor_user_id'])) {
+            $supervisor = \App\Models\User::find($validated['supervisor_user_id']);
+            if (! $supervisor
+                || $supervisor->organization_id !== $actor->organization_id
+                || ! $supervisor->canAccessOutlet($actor->current_outlet_id)
+            ) {
+                return response()->json(['message' => 'Supervisor tidak berwenang di outlet ini.'], 403);
+            }
+        }
+
         $return = $this->retail->createReturn(
             trim($validated['receipt_no']),
             Auth::user()->current_outlet_id,
@@ -130,8 +148,8 @@ class RetailController extends Controller
     public function storeSerials(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'warehouse_id'      => 'required|exists:warehouses,id',
-            'product_id'        => 'required|exists:products,id',
+            'warehouse_id'      => ['required', $this->orgExists('warehouses')],
+            'product_id'        => ['required', $this->orgExists('products')],
             'serial_numbers'    => 'required|array|min:1',
             'serial_numbers.*'  => 'required|string|max:100',
         ]);

@@ -215,12 +215,23 @@ class AuthController extends Controller
     public function verifySupervisor(VerifySupervisorRequest $request): JsonResponse
     {
         $pin = $request->input('pin');
-        $outletId = $request->input('outlet_id') ?? $request->header('X-Outlet-ID');
+        $actor = $request->user();
+        // Konteks outlet selalu ada (header POS / outlet aktif user) — tanpa outlet
+        // context, otorisasi supervisor tidak boleh dianggap sah.
+        $outletId = $request->input('outlet_id')
+            ?? $request->header('X-Outlet-ID')
+            ?? $actor->current_outlet_id;
 
-        // Cari user yang memiliki permission auth:supervisor_override
+        // Kandidat supervisor hanya dari organisasi yang sama dengan pemohon
+        // agar PIN supervisor tenant lain tidak dapat dipakai (BRU-12).
         $candidates = User::with(['roles.permissions', 'outlets'])
             ->where('status', 'ACTIVE')
             ->whereNotNull('pin_hash')
+            ->when(
+                $actor->organization_id !== null,
+                fn ($q) => $q->where('organization_id', $actor->organization_id),
+                fn ($q) => $q->whereNull('organization_id')
+            )
             ->get();
 
         $supervisor = null;

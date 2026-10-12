@@ -170,6 +170,16 @@ class DeviceController extends Controller
     {
         $device = Device::findOrFail($deviceId);
 
+        // Perangkat hanya boleh dikelola bila berada di outlet dalam hak akses
+        // pemohon (dan satu organisasi) — cegah perubahan peripheral lintas tenant.
+        if (! $request->user()->canAccessOutlet((int) $device->outlet_id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses ke perangkat outlet ini.',
+                'error_code' => 'OUTLET_ACCESS_DENIED',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'peripherals' => ['required', 'array'],
             'peripherals.*.peripheral_type' => ['required', 'string'],

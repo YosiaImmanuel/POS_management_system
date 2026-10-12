@@ -17,9 +17,10 @@ class CustomerController extends Controller
 
         $customers = Customer::where('organization_id', $orgId)
             ->when($request->search, fn($q) => $q->where(function ($q) use ($request) {
-                $q->where('name', 'ilike', "%{$request->search}%")
-                  ->orWhere('phone', 'like', "%{$request->search}%")
-                  ->orWhere('customer_code', 'ilike', "%{$request->search}%");
+                $s = mb_strtolower($request->search);
+                $q->whereRaw('LOWER(name) LIKE ?', ["%{$s}%"])
+                  ->orWhereRaw('LOWER(phone) LIKE ?', ["%{$s}%"])
+                  ->orWhereRaw('LOWER(customer_code) LIKE ?', ["%{$s}%"]);
             }))
             ->when($request->is_active !== null, fn($q) => $q->where('is_active', $request->boolean('is_active')))
             ->orderBy('name')
@@ -100,9 +101,10 @@ class CustomerController extends Controller
         $customers = Customer::where('organization_id', $orgId)
             ->where('is_active', true)
             ->where(function ($query) use ($q) {
-                $query->where('phone', 'like', "%{$q}%")
-                      ->orWhere('name', 'ilike', "%{$q}%")
-                      ->orWhere('customer_code', 'ilike', "%{$q}%");
+                $term = mb_strtolower($q);
+                $query->whereRaw('LOWER(phone) LIKE ?', ["%{$term}%"])
+                      ->orWhereRaw('LOWER(name) LIKE ?', ["%{$term}%"])
+                      ->orWhereRaw('LOWER(customer_code) LIKE ?', ["%{$term}%"]);
             })
             ->limit(10)
             ->get(['id', 'customer_code', 'name', 'phone', 'email']);

@@ -36,7 +36,7 @@ class KdsController extends Controller
             'printer_ip'     => 'nullable|string|max:50',
             'is_kds_enabled' => 'nullable|boolean',
             'category_ids'   => 'nullable|array',
-            'category_ids.*' => 'integer|exists:categories,id',
+            'category_ids.*' => ['integer', $this->orgExists('categories')],
         ]);
 
         $station = KitchenStation::create([
@@ -60,7 +60,7 @@ class KdsController extends Controller
             'printer_ip'     => 'nullable|string|max:50',
             'is_kds_enabled' => 'nullable|boolean',
             'category_ids'   => 'nullable|array',
-            'category_ids.*' => 'integer|exists:categories,id',
+            'category_ids.*' => ['integer', $this->orgExists('categories')],
         ]);
 
         $station->update(collect($validated)->except('category_ids')->toArray());

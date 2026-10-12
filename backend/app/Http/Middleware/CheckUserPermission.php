@@ -8,7 +8,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckUserPermission
 {
-    public function handle(Request $request, Closure $next, string $permission): Response
+    /**
+     * Cukup SATU dari daftar permission yang diberikan (logika OR).
+     * Contoh pemakaian: CheckUserPermission:warehouse:view,inventory:view
+     */
+    public function handle(Request $request, Closure $next, string ...$permissions): Response
     {
         $user = $request->user();
 
@@ -20,15 +24,17 @@ class CheckUserPermission
             ], 401);
         }
 
-        if (! $user->hasPermission($permission)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda tidak memiliki hak akses untuk melakukan tindakan ini.',
-                'error_code' => 'FORBIDDEN',
-                'required_permission' => $permission,
-            ], 403);
+        foreach ($permissions as $permission) {
+            if ($user->hasPermission($permission)) {
+                return $next($request);
+            }
         }
 
-        return $next($request);
+        return response()->json([
+            'success' => false,
+            'message' => 'Anda tidak memiliki hak akses untuk melakukan tindakan ini.',
+            'error_code' => 'FORBIDDEN',
+            'required_permission' => $permissions[0],
+        ], 403);
     }
 }

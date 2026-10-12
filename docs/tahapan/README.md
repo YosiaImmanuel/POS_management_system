@@ -107,6 +107,10 @@ flowchart TD
 ### 3.1 Backend (Laravel 11+ / PHP 8.3)
 - **Database Engine**: PostgreSQL atau MySQL 8.0+.
 - **Multi-tenancy / Scope Isolation**: Seluruh query data outlet/transaksi **wajib** menggunakan `OrganizationScope` atau `OutletScope` (Global Scope Eloquent) berdasarkan active context pengguna/register agar data tidak bocor antar outlet.
+  - Registry Global Scope terpusat di `AppServiceProvider::boot()` — setiap model tabel tenant inti yang baru **wajib** didaftarkan di sana.
+  - `CheckActiveOutlet` dipasang global pada grup route terproteksi: setiap `X-Outlet-Id` / `outlet_id` dari klien divalidasi ke `user_outlet_scopes` + satu organisasi (`User::canAccessOutlet`).
+  - `Rule::exists` tidak melewati Global Scope, sehingga seluruh FK tenant pada validasi request **wajib** memakai helper `Controller::orgExists()/outletExists()/roleExists()`.
+  - `CheckUserPermission` menerima daftar permission (logika OR, dipisah koma) dan dipasang pada seluruh route read/write; sisi frontend memakai default-deny untuk `/admin/**` (`middleware/auth.global.ts`).
 - **Transactions & Concurrency**: Transaksi yang mengubah stok atau status keuangan wajib dibungkus dalam `DB::transaction()` dan menggunakan pessimisitic locking (`lockForUpdate()`) jika diperlukan.
 - **Format API**: Konsisten menggunakan JSON API Envelope:
   ```json

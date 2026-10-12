@@ -50,10 +50,10 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:6'],
             'pin' => ['nullable', 'string', 'size:6'],
             'role_ids' => ['required', 'array', 'min:1'],
-            'role_ids.*' => ['exists:roles,id'],
+            'role_ids.*' => [$this->roleExists()],
             'outlet_ids' => ['nullable', 'array'],
-            'outlet_ids.*' => ['exists:outlets,id'],
-            'primary_outlet_id' => ['nullable', 'exists:outlets,id'],
+            'outlet_ids.*' => [$this->orgExists('outlets')],
+            'primary_outlet_id' => ['nullable', $this->orgExists('outlets')],
         ]);
 
         $user = User::create([
@@ -109,10 +109,10 @@ class UserController extends Controller
             'pin' => ['nullable', 'string', 'size:6'],
             'status' => ['nullable', 'in:ACTIVE,INACTIVE,SUSPENDED'],
             'role_ids' => ['sometimes', 'required', 'array', 'min:1'],
-            'role_ids.*' => ['exists:roles,id'],
+            'role_ids.*' => [$this->roleExists()],
             'outlet_ids' => ['nullable', 'array'],
-            'outlet_ids.*' => ['exists:outlets,id'],
-            'primary_outlet_id' => ['nullable', 'exists:outlets,id'],
+            'outlet_ids.*' => [$this->orgExists('outlets')],
+            'primary_outlet_id' => ['nullable', $this->orgExists('outlets')],
         ]);
 
         $updateData = [

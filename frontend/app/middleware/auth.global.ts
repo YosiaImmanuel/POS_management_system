@@ -1,3 +1,75 @@
+type RouteRule = { prefix: string; permission: string | null; redirect: string }
+
+// Urutan penting: prefix yang lebih spesifik harus berada di atas prefix yang lebih umum.
+// Daftar ini juga dipakai landingPathFor() untuk mencari halaman cadangan.
+const routeRules: RouteRule[] = [
+  // Administrasi backoffice
+  { prefix: '/admin/users', permission: 'user:view', redirect: '/' },
+  { prefix: '/admin/outlets', permission: 'outlet:view', redirect: '/' },
+  { prefix: '/admin/payment-methods', permission: 'payment-method:manage', redirect: '/' },
+  { prefix: '/admin/devices', permission: 'device:view', redirect: '/' },
+  { prefix: '/admin/catalog/categories', permission: 'category:manage', redirect: '/' },
+  { prefix: '/admin/catalog/modifiers', permission: 'category:manage', redirect: '/' },
+  { prefix: '/admin/catalog', permission: 'product:view', redirect: '/' },
+  { prefix: '/admin/inventory', permission: 'inventory:view', redirect: '/' },
+  { prefix: '/admin/customers', permission: 'customer:view', redirect: '/' },
+  { prefix: '/admin/fnb/kds-stations', permission: 'fnb:manage_kds', redirect: '/' },
+  { prefix: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', redirect: '/' },
+  { prefix: '/admin/fnb/recipes', permission: 'fnb:manage_recipes', redirect: '/' },
+  { prefix: '/admin/purchasing', permission: 'purchasing:view', redirect: '/' },
+  { prefix: '/admin/retail', permission: 'retail:view', redirect: '/' },
+  // Operasional
+  { prefix: '/kds', permission: 'fnb:operate_kds', redirect: '/pos' },
+  { prefix: '/pos/tables', permission: 'fnb:view_tables', redirect: '/' },
+  { prefix: '/pos/returns', permission: 'retail:return', redirect: '/' },
+  { prefix: '/pos', permission: 'pos:access', redirect: '/' },
+]
+
+// Halaman cadangan saat user tidak boleh lihat dashboard (perlu report:view_sales).
+// Urut berdasarkan prioritas: kerja harian dulu, lalu backoffice.
+const landingCandidates: Array<{ path: string; permission: string }> = [
+  { path: '/kds', permission: 'fnb:operate_kds' },
+  { path: '/pos', permission: 'pos:access' },
+  { path: '/admin/inventory', permission: 'inventory:view' },
+  { path: '/admin/customers', permission: 'customer:view' },
+  { path: '/admin/purchasing/orders', permission: 'purchasing:view' },
+  { path: '/admin/catalog/products', permission: 'product:view' },
+  { path: '/admin/outlets', permission: 'outlet:view' },
+  { path: '/admin/users', permission: 'user:view' },
+  { path: '/admin/devices', permission: 'device:view' },
+  { path: '/admin/fnb/table-layout', permission: 'fnb:manage_tables' },
+  { path: '/admin/fnb/recipes', permission: 'fnb:manage_recipes' },
+  { path: '/admin/retail/expiry-tracker', permission: 'retail:view' },
+  { path: '/admin/payment-methods', permission: 'payment-method:manage' },
+]
+
+/**
+ * Halaman awal yang paling sesuai untuk user berdasarkan permission-nya.
+ * TIDAK PERNAH mengembalikan '/' kecuali user memang boleh lihat dashboard
+ * (report:view_sales) — mencegah redirect loop di route middleware.
+ */
+function landingPathFor(user: any): string {
+  const roles: string[] = user?.roles || []
+  if (roles.includes('PLATFORM_ADMIN')) return '/platform/organizations'
+  if (roles.includes('SUPERADMIN_HQ')) return '/'
+
+  const perms: string[] = user?.permissions || []
+  const can = (permission: string) => perms.includes(permission)
+
+  // Staf operasional tanpa akses laporan langsung ke halaman kerjanya.
+  if (can('fnb:operate_kds') && !can('report:view_sales')) return '/kds'
+  if (can('pos:access') && !can('report:view_sales')) return '/pos'
+  if (can('report:view_sales')) return '/'
+
+  for (const candidate of landingCandidates) {
+    if (can(candidate.permission)) return candidate.path
+  }
+
+  // Fallback terakhir: dashboard. Middleware tidak akan me-redirect balik ke sini
+  // (langkah 5 memakai aturan target !== '/'), sehingga tidak pernah loop.
+  return '/'
+}
+
 export default defineNuxtRouteMiddleware((to) => {
   const token = useCookie<string | null>('auth_token')
   const pinVerifiedRaw = useCookie<string | boolean | null>('pin_verified')
@@ -60,28 +132,11 @@ export default defineNuxtRouteMiddleware((to) => {
     return perms.includes(permission)
   }
 
-  // Urutan penting: prefix yang lebih spesifik harus berada di atas prefix yang lebih umum.
-  const routeRules: Array<{ prefix: string; permission: string | null; redirect: string }> = [
-    // Administrasi backoffice
-    { prefix: '/admin/users', permission: 'user:view', redirect: '/' },
-    { prefix: '/admin/outlets', permission: 'outlet:view', redirect: '/' },
-    { prefix: '/admin/payment-methods', permission: 'payment-method:manage', redirect: '/' },
-    { prefix: '/admin/devices', permission: 'device:view', redirect: '/' },
-    { prefix: '/admin/catalog', permission: 'product:view', redirect: '/' },
-    { prefix: '/admin/inventory', permission: 'inventory:view', redirect: '/' },
-    { prefix: '/admin/customers', permission: 'customer:view', redirect: '/' },
-    { prefix: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', redirect: '/' },
-    { prefix: '/admin/fnb/recipes', permission: 'fnb:manage_recipes', redirect: '/' },
-    { prefix: '/admin/purchasing', permission: 'purchasing:view', redirect: '/' },
-    { prefix: '/admin/retail', permission: 'retail:view', redirect: '/' },
-    // Operasional
-    { prefix: '/kds', permission: 'fnb:operate_kds', redirect: '/pos' },
-    { prefix: '/pos/tables', permission: 'fnb:view_tables', redirect: '/pos' },
-    { prefix: '/pos', permission: 'pos:access', redirect: '/' },
-  ]
-
+  // 4a. Cek aturan permission yang terdaftar (specific prefix di baca lebih dulu).
+  let matchedAdminRule = false
   for (const rule of routeRules) {
     if (to.path === rule.prefix || to.path.startsWith(rule.prefix + '/')) {
+      matchedAdminRule = rule.prefix.startsWith('/admin')
       if (!can(rule.permission)) {
         return navigateTo(rule.redirect)
       }
@@ -89,26 +144,18 @@ export default defineNuxtRouteMiddleware((to) => {
     }
   }
 
-  // 5. Dashboard (/) hanya untuk yang boleh lihat laporan; staf operasional diarahkan ke halaman kerjanya.
-  if (to.path === '/' && !can('report:view_sales')) {
+  // 4b. Default-deny: halaman /admin/* yang tidak terdaftar di routeRules
+  //     (mis. halaman baru yang lupa didaftarkan) tetap ditolak.
+  if (!matchedAdminRule && (to.path === '/admin' || to.path.startsWith('/admin/'))) {
     return navigateTo(landingPathFor(user.value))
   }
+
+  // 5. Dashboard (/) hanya untuk yang boleh lihat laporan; staf operasional diarahkan
+  //    ke halaman kerjanya. Jangan redirect bila targetnya tetap '/' (cegah loop).
+  if (to.path === '/' && !can('report:view_sales')) {
+    const target = landingPathFor(user.value)
+    if (target !== '/') {
+      return navigateTo(target)
+    }
+  }
 })
-
-/**
- * Halaman awal yang paling sesuai untuk user berdasarkan permission-nya.
- * Contoh: kasir → /pos, staf dapur → /kds, backoffice → / (dashboard),
- * platform admin → /platform/organizations.
- */
-function landingPathFor(user: any): string {
-  const roles: string[] = user?.roles || []
-  if (roles.includes('PLATFORM_ADMIN')) return '/platform/organizations'
-  if (roles.includes('SUPERADMIN_HQ')) return '/'
-
-  const perms: string[] = user?.permissions || []
-  const can = (permission: string) => perms.includes(permission)
-
-  if (can('fnb:operate_kds') && !can('report:view_sales')) return '/kds'
-  if (can('pos:access') && !can('report:view_sales')) return '/pos'
-  return '/'
-}

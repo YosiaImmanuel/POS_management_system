@@ -42,8 +42,11 @@ Route::prefix('v1')->group(function () {
         Route::post('/heartbeat', [DeviceController::class, 'heartbeat']);
     });
 
-    // --- Protected Routes (Requires Sanctum Token + Active Account) ---
-    Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function () {
+        // --- Protected Routes (Requires Sanctum Token + Active Account) ---
+        // CheckActiveOutlet dipasang global di grup ini: setiap X-Outlet-Id /
+        // outlet_id yang dikirim klien wajib divalidasi ke user_outlet_scopes
+        // agar seluruh endpoint yang memakai current_outlet_id otomatis aman (BRU-12).
+        Route::middleware(['auth:sanctum', EnsureAccountActive::class, CheckActiveOutlet::class])->group(function () {
 
         // Auth Management
         Route::prefix('auth')->group(function () {
@@ -56,17 +59,19 @@ Route::prefix('v1')->group(function () {
 
         // Organization & Brands
         Route::prefix('organization')->group(function () {
-            Route::get('/', [OrganizationController::class, 'show']);
+            Route::get('/', [OrganizationController::class, 'show'])->middleware(CheckUserPermission::class . ':org:view');
             Route::put('/', [OrganizationController::class, 'update'])->middleware(CheckUserPermission::class . ':org:manage');
         });
 
-        Route::get('/brands', [OrganizationController::class, 'getBrands']);
+        Route::get('/brands', [OrganizationController::class, 'getBrands'])->middleware(CheckUserPermission::class . ':org:view');
         Route::post('/brands', [OrganizationController::class, 'storeBrand'])->middleware(CheckUserPermission::class . ':org:manage');
 
-        Route::get('/regions', [OrganizationController::class, 'getRegions']);
+        Route::get('/regions', [OrganizationController::class, 'getRegions'])->middleware(CheckUserPermission::class . ':org:view');
         Route::post('/regions', [OrganizationController::class, 'storeRegion'])->middleware(CheckUserPermission::class . ':org:manage');
 
-        Route::get('/warehouses', [OrganizationController::class, 'getWarehouses']);
+        // Daftar gudang dipakai halaman inventori & purchasing untuk dropdown
+        Route::get('/warehouses', [OrganizationController::class, 'getWarehouses'])
+            ->middleware(CheckUserPermission::class . ':warehouse:view,inventory:view,purchasing:view');
         Route::post('/warehouses', [OrganizationController::class, 'storeWarehouse'])->middleware(CheckUserPermission::class . ':warehouse:manage');
 
         // Outlets (read butuh outlet:view, tulis butuh outlet:manage)
@@ -77,15 +82,17 @@ Route::prefix('v1')->group(function () {
         Route::put('/outlets/{id}/settings', [OutletController::class, 'updateSettings'])->middleware(CheckUserPermission::class . ':outlet:manage');
 
         // Outlet Registers & Devices
-        Route::get('/outlets/{outlet_id}/registers', [DeviceController::class, 'getRegisters'])->middleware(CheckActiveOutlet::class);
+        Route::get('/outlets/{outlet_id}/registers', [DeviceController::class, 'getRegisters'])
+            ->middleware([CheckActiveOutlet::class, CheckUserPermission::class . ':device:view']);
         Route::post('/outlets/{outlet_id}/registers', [DeviceController::class, 'storeRegister'])->middleware([CheckActiveOutlet::class, CheckUserPermission::class . ':device:manage']);
-        Route::get('/outlets/{outlet_id}/devices', [DeviceController::class, 'getDevices'])->middleware(CheckActiveOutlet::class);
+        Route::get('/outlets/{outlet_id}/devices', [DeviceController::class, 'getDevices'])
+            ->middleware([CheckActiveOutlet::class, CheckUserPermission::class . ':device:view']);
         Route::post('/outlets/{outlet_id}/devices/pairing-code', [DeviceController::class, 'generatePairingCode'])->middleware([CheckActiveOutlet::class, CheckUserPermission::class . ':device:pair']);
         Route::put('/devices/{id}/peripherals', [DeviceController::class, 'updatePeripherals'])->middleware(CheckUserPermission::class . ':device:manage');
 
         // Roles & Permissions (RBAC)
-        Route::get('/permissions', [RoleController::class, 'permissions']);
-        Route::get('/roles', [RoleController::class, 'index']);
+        Route::get('/permissions', [RoleController::class, 'permissions'])->middleware(CheckUserPermission::class . ':role:view');
+        Route::get('/roles', [RoleController::class, 'index'])->middleware(CheckUserPermission::class . ':role:view');
         Route::post('/roles', [RoleController::class, 'store'])->middleware(CheckUserPermission::class . ':role:manage');
         Route::put('/roles/{id}', [RoleController::class, 'update'])->middleware(CheckUserPermission::class . ':role:manage');
 
@@ -98,24 +105,24 @@ Route::prefix('v1')->group(function () {
 
         // ─── FASE 1: Catalog ──────────────────────────────────────────────────
         Route::prefix('categories')->group(function () {
-            Route::get('/', [CatalogController::class, 'indexCategories']);
+            Route::get('/', [CatalogController::class, 'indexCategories'])->middleware(CheckUserPermission::class . ':product:view');
             Route::post('/', [CatalogController::class, 'storeCategory'])->middleware(CheckUserPermission::class . ':category:manage');
             Route::put('/{id}', [CatalogController::class, 'updateCategory'])->middleware(CheckUserPermission::class . ':category:manage');
             Route::delete('/{id}', [CatalogController::class, 'destroyCategory'])->middleware(CheckUserPermission::class . ':category:manage');
         });
 
         Route::prefix('products')->group(function () {
-            Route::get('/export', [CatalogController::class, 'exportProducts']);
+            Route::get('/export', [CatalogController::class, 'exportProducts'])->middleware(CheckUserPermission::class . ':product:view');
             Route::post('/import', [CatalogController::class, 'importProducts'])->middleware(CheckUserPermission::class . ':product:create');
-            Route::get('/', [CatalogController::class, 'indexProducts']);
+            Route::get('/', [CatalogController::class, 'indexProducts'])->middleware(CheckUserPermission::class . ':product:view');
             Route::post('/', [CatalogController::class, 'storeProduct'])->middleware(CheckUserPermission::class . ':product:create');
-            Route::get('/{id}', [CatalogController::class, 'showProduct']);
+            Route::get('/{id}', [CatalogController::class, 'showProduct'])->middleware(CheckUserPermission::class . ':product:view');
             Route::put('/{id}', [CatalogController::class, 'updateProduct'])->middleware(CheckUserPermission::class . ':product:update');
             Route::delete('/{id}', [CatalogController::class, 'destroyProduct'])->middleware(CheckUserPermission::class . ':product:delete');
         });
 
         Route::prefix('modifier-groups')->group(function () {
-            Route::get('/', [CatalogController::class, 'indexModifierGroups']);
+            Route::get('/', [CatalogController::class, 'indexModifierGroups'])->middleware(CheckUserPermission::class . ':product:view');
             Route::post('/', [CatalogController::class, 'storeModifierGroup'])->middleware(CheckUserPermission::class . ':category:manage');
             Route::put('/{id}', [CatalogController::class, 'updateModifierGroup'])->middleware(CheckUserPermission::class . ':category:manage');
             Route::delete('/{id}', [CatalogController::class, 'destroyModifierGroup'])->middleware(CheckUserPermission::class . ':category:manage');
@@ -129,31 +136,31 @@ Route::prefix('v1')->group(function () {
 
         // ─── FASE 1: Customers ────────────────────────────────────────────────
         Route::get('/customers', [CustomerController::class, 'index'])->middleware(CheckUserPermission::class . ':customer:view');
-        Route::get('/customers/search', [CustomerController::class, 'search']);
-        Route::get('/customers/{id}/orders', [CustomerController::class, 'orders']);
-        Route::get('/customers/{id}', [CustomerController::class, 'show']);
+        Route::get('/customers/search', [CustomerController::class, 'search'])->middleware(CheckUserPermission::class . ':customer:view');
+        Route::get('/customers/{id}/orders', [CustomerController::class, 'orders'])->middleware(CheckUserPermission::class . ':customer:view');
+        Route::get('/customers/{id}', [CustomerController::class, 'show'])->middleware(CheckUserPermission::class . ':customer:view');
         Route::post('/customers', [CustomerController::class, 'store'])->middleware(CheckUserPermission::class . ':customer:create');
         Route::put('/customers/{id}', [CustomerController::class, 'update'])->middleware(CheckUserPermission::class . ':customer:update');
         Route::delete('/customers/{id}', [CustomerController::class, 'destroy'])->middleware(CheckUserPermission::class . ':customer:delete');
 
         // ─── FASE 1: Inventory ────────────────────────────────────────────────
         Route::prefix('inventory')->group(function () {
-            Route::get('/stocks', [InventoryController::class, 'stocks']);
-            Route::get('/movements', [InventoryController::class, 'movements']);
+            Route::get('/stocks', [InventoryController::class, 'stocks'])->middleware(CheckUserPermission::class . ':inventory:view');
+            Route::get('/movements', [InventoryController::class, 'movements'])->middleware(CheckUserPermission::class . ':inventory:view');
             Route::post('/adjustments', [InventoryController::class, 'storeAdjustment'])->middleware(CheckUserPermission::class . ':inventory:adjust');
 
             Route::prefix('transfers')->group(function () {
-                Route::get('/', [InventoryController::class, 'indexTransfers']);
+                Route::get('/', [InventoryController::class, 'indexTransfers'])->middleware(CheckUserPermission::class . ':inventory:view');
                 Route::post('/', [InventoryController::class, 'storeTransfer'])->middleware(CheckUserPermission::class . ':inventory:transfer');
-                Route::get('/{id}', [InventoryController::class, 'showTransfer']);
+                Route::get('/{id}', [InventoryController::class, 'showTransfer'])->middleware(CheckUserPermission::class . ':inventory:view');
                 Route::post('/{id}/send', [InventoryController::class, 'sendTransfer'])->middleware(CheckUserPermission::class . ':inventory:transfer');
                 Route::post('/{id}/receive', [InventoryController::class, 'receiveTransfer'])->middleware(CheckUserPermission::class . ':inventory:transfer');
             });
 
             Route::prefix('opnames')->group(function () {
-                Route::get('/', [InventoryController::class, 'indexOpnames']);
+                Route::get('/', [InventoryController::class, 'indexOpnames'])->middleware(CheckUserPermission::class . ':inventory:view');
                 Route::post('/', [InventoryController::class, 'storeOpname'])->middleware(CheckUserPermission::class . ':inventory:opname');
-                Route::get('/{id}', [InventoryController::class, 'showOpname']);
+                Route::get('/{id}', [InventoryController::class, 'showOpname'])->middleware(CheckUserPermission::class . ':inventory:view');
                 Route::put('/{id}/items', [InventoryController::class, 'updateOpnameItems'])->middleware(CheckUserPermission::class . ':inventory:opname');
                 Route::post('/{id}/approve', [InventoryController::class, 'approveOpname'])->middleware(CheckUserPermission::class . ':inventory:opname');
             });
@@ -162,28 +169,28 @@ Route::prefix('v1')->group(function () {
         // ─── FASE 1: POS ──────────────────────────────────────────────────────
         Route::prefix('pos')->group(function () {
             // POS Catalog (optimized)
-            Route::get('/catalog', [CatalogController::class, 'posCatalog']);
+            Route::get('/catalog', [CatalogController::class, 'posCatalog'])->middleware(CheckUserPermission::class . ':pos:access');
 
             // Shifts
-            Route::get('/shifts/current', [PosController::class, 'currentShift']);
+            Route::get('/shifts/current', [PosController::class, 'currentShift'])->middleware(CheckUserPermission::class . ':pos:access');
             Route::post('/shifts/open', [PosController::class, 'openShift'])->middleware(CheckUserPermission::class . ':shift:open');
             Route::post('/shifts/cash-transaction', [PosController::class, 'cashTransaction'])->middleware(CheckUserPermission::class . ':shift:cash_in_out');
             Route::post('/shifts/close', [PosController::class, 'closeShift'])->middleware(CheckUserPermission::class . ':shift:close');
-            Route::get('/shifts/{id}/summary', [PosController::class, 'shiftSummary']);
+            Route::get('/shifts/{id}/summary', [PosController::class, 'shiftSummary'])->middleware(CheckUserPermission::class . ':shift:view_summary');
 
             // Orders
             Route::post('/orders', [PosController::class, 'createOrder'])->middleware(CheckUserPermission::class . ':pos:create_order');
-            Route::get('/orders/active', [PosController::class, 'activeOrders']);
+            Route::get('/orders/active', [PosController::class, 'activeOrders'])->middleware(CheckUserPermission::class . ':pos:access');
             Route::post('/orders/hold', [PosController::class, 'holdOrder'])->middleware(CheckUserPermission::class . ':pos:hold_order');
-            Route::get('/orders/held', [PosController::class, 'heldOrders']);
+            Route::get('/orders/held', [PosController::class, 'heldOrders'])->middleware(CheckUserPermission::class . ':pos:access');
             Route::post('/orders/held/{id}/resume', [PosController::class, 'resumeHeldOrder'])->middleware(CheckUserPermission::class . ':pos:hold_order');
             Route::post('/orders/{id}/split', [PosController::class, 'splitOrder'])->middleware(CheckUserPermission::class . ':pos:split_bill');
             Route::post('/orders/{id}/void', [PosController::class, 'voidOrder']); // Permission: lihat PosController@voidOrder (cashier butuh supervisor, supervisor perlu pos:void_order)
             Route::post('/orders/{orderId}/items/{itemId}/void', [PosController::class, 'voidItem']); // Void item tunggal; otorisasi divalidasi di controller
-            Route::get('/orders/{id}/receipt', [PosController::class, 'receiptData']);
+            Route::get('/orders/{id}/receipt', [PosController::class, 'receiptData'])->middleware(CheckUserPermission::class . ':pos:access');
 
             // Payments
-            Route::get('/payment-methods', [PosController::class, 'paymentMethods']);
+            Route::get('/payment-methods', [PosController::class, 'paymentMethods'])->middleware(CheckUserPermission::class . ':pos:access');
             Route::post('/orders/{id}/payments', [PosController::class, 'processPayment'])->middleware(CheckUserPermission::class . ':payment:process');
 
             // Refund pembayaran (FRD-07; otorisasi supervisor divalidasi di controller)
@@ -191,13 +198,13 @@ Route::prefix('v1')->group(function () {
                 ->middleware(CheckUserPermission::class . ':payment:process');
 
             // Riwayat order COMPLETED untuk pencarian struk (retur/refund di kasir)
-            Route::get('/orders/history', [PosController::class, 'orderHistory']);
+            Route::get('/orders/history', [PosController::class, 'orderHistory'])->middleware(CheckUserPermission::class . ':pos:access');
 
             // Approvals
             Route::post('/approvals/authorize-in-place', [PosController::class, 'authorizeInPlace']);
 
             // Offline Sync
-            Route::post('/sync/batch-orders', [PosController::class, 'batchSync']);
+            Route::post('/sync/batch-orders', [PosController::class, 'batchSync'])->middleware(CheckUserPermission::class . ':pos:access');
         });
 
         // Kelola metode pembayaran organisasi (PRD-07, superadmin/finance).
@@ -212,25 +219,25 @@ Route::prefix('v1')->group(function () {
         // ─── FASE 2: F&B Operations (FRD-13) ─────────────────────────────────
         Route::prefix('fnb')->group(function () {
             // Areas & Tables management
-            Route::get('/areas', [FnbController::class, 'indexAreas']);
+            Route::get('/areas', [FnbController::class, 'indexAreas'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
             Route::post('/areas', [FnbController::class, 'storeArea'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
             Route::put('/areas/{id}', [FnbController::class, 'updateArea'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
             Route::delete('/areas/{id}', [FnbController::class, 'destroyArea'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
 
-            Route::get('/tables', [FnbController::class, 'indexTables']);
+            Route::get('/tables', [FnbController::class, 'indexTables'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
             Route::post('/tables', [FnbController::class, 'storeTable'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
-            Route::get('/tables/status', [FnbController::class, 'tablesStatus']);
+            Route::get('/tables/status', [FnbController::class, 'tablesStatus'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
             Route::post('/tables/move', [FnbController::class, 'moveTable'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
             Route::post('/tables/merge', [FnbController::class, 'mergeTables'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
-            Route::get('/tables/{id}', [FnbController::class, 'showTable']);
+            Route::get('/tables/{id}', [FnbController::class, 'showTable'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
             Route::put('/tables/{id}', [FnbController::class, 'updateTable'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
             Route::patch('/tables/{id}/status', [FnbController::class, 'updateTableStatus'])->middleware(CheckUserPermission::class . ':fnb:view_tables');
             Route::delete('/tables/{id}', [FnbController::class, 'destroyTable'])->middleware(CheckUserPermission::class . ':fnb:manage_tables');
 
             // Recipes (BOM)
-            Route::get('/recipes', [RecipeController::class, 'index']);
+            Route::get('/recipes', [RecipeController::class, 'index'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
             Route::post('/recipes', [RecipeController::class, 'store'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
-            Route::get('/recipes/{id}', [RecipeController::class, 'show']);
+            Route::get('/recipes/{id}', [RecipeController::class, 'show'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
             Route::put('/recipes/{id}', [RecipeController::class, 'update'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
             Route::delete('/recipes/{id}', [RecipeController::class, 'destroy'])->middleware(CheckUserPermission::class . ':fnb:manage_recipes');
         });

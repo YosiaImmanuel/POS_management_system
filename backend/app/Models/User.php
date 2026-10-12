@@ -97,8 +97,20 @@ class User extends Authenticatable
 
     public function canAccessOutlet(int $outletId): bool
     {
-        // Superadmin HQ can access all outlets
-        if ($this->hasRole('SUPERADMIN_HQ')) {
+        $outlet = Outlet::find($outletId);
+
+        if (! $outlet) {
+            return false;
+        }
+
+        // Isolasi tenant: outlet harus selalu satu organisasi dengan user.
+        // User tanpa organisasi (PLATFORM_ADMIN) boleh melihat semua outlet.
+        if ($this->organization_id !== null && $outlet->organization_id !== $this->organization_id) {
+            return false;
+        }
+
+        // Superadmin HQ / platform admin dapat mengakses semua outlet dalam organisasinya
+        if ($this->hasRole('SUPERADMIN_HQ') || $this->isPlatformAdmin()) {
             return true;
         }
 
@@ -127,11 +139,18 @@ class User extends Authenticatable
 
     public function getCurrentOutletIdAttribute(): ?int
     {
-        if (request()->hasHeader('X-Outlet-Id')) {
-            return (int) request()->header('X-Outlet-Id');
-        }
-        if (request()->filled('outlet_id')) {
-            return (int) request()->input('outlet_id');
+        // Konteks outlet dari klien (header POS terminal / input) wajib divalidasi
+        // ke hak akses user — pertahanan lapis kedua setelah CheckActiveOutlet.
+        $requested = request()->hasHeader('X-Outlet-Id')
+            ? (int) request()->header('X-Outlet-Id')
+            : (request()->filled('outlet_id') ? (int) request()->input('outlet_id') : null);
+
+        if ($requested !== null) {
+            if (! $this->canAccessOutlet($requested)) {
+                throw \Illuminate\Auth\Access\AuthorizationException::forbidden();
+            }
+
+            return $requested;
         }
 
         $primary = $this->outlets()->wherePivot('is_primary', true)->first();

@@ -54,7 +54,7 @@ class PosController extends Controller
     public function openShift(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'register_id'   => 'required|exists:registers,id',
+            'register_id'   => ['required', $this->outletExists('registers')],
             'starting_cash' => 'required|numeric|min:0',
         ]);
 
@@ -154,9 +154,9 @@ class PosController extends Controller
     {
         $validated = $request->validate([
             'idempotency_key'           => 'required|string',
-            'shift_id'                  => 'required|exists:shifts,id',
-            'register_id'               => 'required|exists:registers,id',
-            'customer_id'               => 'nullable|exists:customers,id',
+            'shift_id'                  => ['required', $this->outletExists('shifts')],
+            'register_id'               => ['required', $this->outletExists('registers')],
+            'customer_id'               => ['nullable', $this->orgExists('customers')],
             'order_type'                => 'required|in:DINE_IN,TAKE_AWAY,DELIVERY',
             'table_identifier'          => 'nullable|string',
             'dining_table_id'           => 'nullable|exists:dining_tables,id',
@@ -164,7 +164,7 @@ class PosController extends Controller
             'discount_amount'           => 'numeric|min:0',
             'transaction_time'          => 'nullable|date', // For offline sync
             'items'                     => 'required|array|min:1',
-            'items.*.product_id'        => 'required|exists:products,id',
+            'items.*.product_id'        => ['required', $this->orgExists('products')],
             'items.*.variant_id'        => 'nullable|exists:product_variants,id',
             'items.*.quantity'          => 'required|integer|min:1',
             'items.*.unit_price'        => 'required|numeric|min:0',
@@ -175,6 +175,27 @@ class PosController extends Controller
             'items.*.modifiers.*.name'               => 'required|string',
             'items.*.modifiers.*.price'              => 'required|numeric|min:0',
         ]);
+
+        // Varian & modifier option tidak punya kolom organization_id, sehingga
+        // divalidasi lewat induknya: varian harus menempel pada produk milik
+        // organisasi ini, dan modifier option pada grup modifier organisasi ini.
+        $variantIds = collect($validated['items'])->pluck('variant_id')->filter()->unique()->values();
+        if ($variantIds->isNotEmpty()) {
+            $owned = \App\Models\ProductVariant::whereIn('id', $variantIds)->whereHas('product')->count();
+            if ($owned !== $variantIds->count()) {
+                return response()->json(['message' => 'Varian produk tidak valid.'], 422);
+            }
+        }
+
+        $modifierIds = collect($validated['items'])
+            ->flatMap(fn ($item) => collect($item['modifiers'] ?? [])->pluck('modifier_option_id'))
+            ->filter()->unique()->values();
+        if ($modifierIds->isNotEmpty()) {
+            $owned = \App\Models\ModifierOption::whereIn('id', $modifierIds)->whereHas('group')->count();
+            if ($owned !== $modifierIds->count()) {
+                return response()->json(['message' => 'Pilihan modifier tidak valid.'], 422);
+            }
+        }
 
         // Idempotency check
         $existingOrder = $this->calculator->findByIdempotencyKey($validated['idempotency_key']);
@@ -201,10 +222,13 @@ class PosController extends Controller
         // Resolve & guard dining table (F&B dine-in flow)
         $diningTable = null;
         if (!empty($validated['dining_table_id'])) {
-            $diningTable = DiningTable::with('area')->findOrFail($validated['dining_table_id']);
+            // whereHas('area') memberlakukan OutletScope pada DiningArea,
+            // sehingga meja milik outlet lain otomatis 404.
+            $diningTable = DiningTable::with('area')
+                ->whereHas('area')
+                ->findOrFail($validated['dining_table_id']);
 
-            if ($diningTable->area->outlet_id !== $outletId
-                || $diningTable->current_order_id !== null
+            if ($diningTable->current_order_id !== null
                 || !in_array($diningTable->status, ['AVAILABLE', 'RESERVED'])
             ) {
                 return response()->json(['message' => 'Meja tidak tersedia untuk pesanan baru.'], 422);
@@ -327,9 +351,11 @@ class PosController extends Controller
             ->when($request->q, function ($q) use ($request) {
                 $term = trim($request->q);
                 $q->where(function ($sub) use ($term) {
-                    $sub->where('order_number', 'ilike', "%{$term}%")
-                        ->orWhereHas('customer', fn ($c) => $c->where('phone', 'ilike', "%{$term}%")
-                            ->orWhere('name', 'ilike', "%{$term}%"));
+                    $t = mb_strtolower($term);
+                    $sub->whereRaw('LOWER(order_number) LIKE ?', ["%{$t}%"])
+                        ->orWhereHas('customer', fn ($c) => $c
+                            ->whereRaw('LOWER(phone) LIKE ?', ["%{$t}%"])
+                            ->orWhereRaw('LOWER(name) LIKE ?', ["%{$t}%"]));
                 });
             })
             ->latest('transaction_time')
@@ -437,13 +463,8 @@ class PosController extends Controller
         // Check if cashier has void permission, else verify supervisor
         $user = Auth::user();
         if (!$user->hasPermission('pos:void_order')) {
-            if (empty($validated['supervisor_user_id']) || empty($validated['supervisor_pin'])) {
+            if (! $this->resolveSupervisor($validated, $order->outlet_id, 'pos:void_order')) {
                 return response()->json(['message' => 'Otorisasi supervisor diperlukan.'], 403);
-            }
-
-            $supervisor = User::findOrFail($validated['supervisor_user_id']);
-            if (!$supervisor->hasPermission('pos:void_order') || !$supervisor->verifyPin($validated['supervisor_pin'])) {
-                return response()->json(['message' => 'PIN supervisor tidak valid atau tidak berwenang.'], 403);
             }
         }
 
@@ -506,13 +527,9 @@ class PosController extends Controller
         $user = Auth::user();
         $approverId = $user->id;
         if (!$user->hasPermission('pos:void_order')) {
-            if (empty($validated['supervisor_user_id']) || empty($validated['supervisor_pin'])) {
+            $supervisor = $this->resolveSupervisor($validated, $order->outlet_id, 'pos:void_order');
+            if (! $supervisor) {
                 return response()->json(['message' => 'Otorisasi supervisor diperlukan.'], 403);
-            }
-
-            $supervisor = User::findOrFail($validated['supervisor_user_id']);
-            if (!$supervisor->hasPermission('pos:void_order') || !$supervisor->verifyPin($validated['supervisor_pin'])) {
-                return response()->json(['message' => 'PIN supervisor tidak valid atau tidak berwenang.'], 403);
             }
             $approverId = $supervisor->id;
         }
@@ -571,10 +588,11 @@ class PosController extends Controller
 
     public function receiptData(int $id): JsonResponse
     {
+        // Struk hanya boleh diambil dari outlet aktif pemohon (bukan tenant/outlet lain)
         $order = Order::with([
             'items.product', 'items.variant', 'items.modifiers',
             'payments.paymentMethod', 'cashier', 'outlet', 'customer',
-        ])->findOrFail($id);
+        ])->where('outlet_id', Auth::user()->current_outlet_id)->findOrFail($id);
 
         return response()->json(['data' => $order]);
     }
@@ -584,7 +602,7 @@ class PosController extends Controller
     public function holdOrder(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'register_id'          => 'required|exists:registers,id',
+            'register_id'          => ['required', $this->outletExists('registers')],
             'hold_reference_name'  => 'required|string|max:100',
             'cart_data'            => 'required|array',
         ]);
@@ -633,7 +651,7 @@ class PosController extends Controller
     {
         $validated = $request->validate([
             'payments'                          => 'required|array|min:1',
-            'payments.*.payment_method_id'      => 'required|exists:payment_methods,id',
+            'payments.*.payment_method_id'      => ['required', $this->orgExists('payment_methods')],
             'payments.*.amount_paid'            => 'required|numeric|min:0.01',
             'payments.*.payment_reference_no'   => 'nullable|string',
             'payments.*.card_last_four'         => 'nullable|string|max:4',
@@ -695,8 +713,7 @@ class PosController extends Controller
 
             // Deduct inventory
             $warehouse = Warehouse::where('outlet_id', $order->outlet_id)->first()
-                ?? Warehouse::where('organization_id', $order->organization_id)->first()
-                ?? Warehouse::first();
+                ?? Warehouse::where('organization_id', $order->organization_id)->first();
             if ($warehouse) {
                 $itemsData = $order->items->where('status', 'ACTIVE')->map(fn($item) => [
                     'product_id' => $item->product_id,
@@ -758,13 +775,9 @@ class PosController extends Controller
         // Otorisasi: kasir dengan izin pos:refund boleh langsung,
         // selain itu wajib PIN supervisor yang berwenang (anti self-approval).
         if (!$user->hasPermission('pos:refund')) {
-            if (empty($validated['supervisor_user_id']) || empty($validated['supervisor_pin'])) {
+            $supervisor = $this->resolveSupervisor($validated, $order->outlet_id, 'pos:refund');
+            if (! $supervisor) {
                 return response()->json(['message' => 'Otorisasi supervisor diperlukan untuk refund.'], 403);
-            }
-
-            $supervisor = User::findOrFail($validated['supervisor_user_id']);
-            if (!$supervisor->hasPermission('pos:refund') || !$supervisor->verifyPin($validated['supervisor_pin'])) {
-                return response()->json(['message' => 'PIN supervisor tidak valid atau tidak berwenang.'], 403);
             }
             $approverId = $supervisor->id;
         } else {
@@ -876,13 +889,6 @@ class PosController extends Controller
             'action_type'        => 'required|string',
         ]);
 
-        $supervisor = User::findOrFail($validated['supervisor_user_id']);
-
-        if (!$supervisor->verifyPin($validated['pin'])) {
-            return response()->json(['message' => 'PIN tidak valid.'], 403);
-        }
-
-        // Check supervisor has override capability
         $permissionMap = [
             'VOID_ORDER'      => 'pos:void_order',
             'REFUND'          => 'pos:refund',
@@ -892,11 +898,52 @@ class PosController extends Controller
 
         $requiredPermission = $permissionMap[$validated['action_type']] ?? null;
 
-        if ($requiredPermission && !$supervisor->hasPermission($requiredPermission)) {
-            return response()->json(['message' => 'Supervisor tidak memiliki izin untuk aksi ini.'], 403);
+        if (! $requiredPermission) {
+            return response()->json(['message' => 'Tipe aksi tidak dikenal.'], 422);
         }
 
-        return response()->json(['authorized' => true, 'supervisor' => $supervisor->only(['id', 'name', 'role_id'])]);
+        // Supervisor wajib satu organisasi + punya akses outlet aktif + PIN cocok
+        // + bukan pemohon sendiri (BRU-17).
+        $supervisor = $this->resolveSupervisor([
+            'supervisor_user_id' => $validated['supervisor_user_id'],
+            'supervisor_pin'     => $validated['pin'],
+        ], Auth::user()->current_outlet_id, $requiredPermission);
+
+        if (! $supervisor) {
+            return response()->json(['message' => 'PIN tidak valid atau supervisor tidak berwenang di outlet ini.'], 403);
+        }
+
+        return response()->json(['authorized' => true, 'supervisor' => $supervisor->only(['id', 'name'])]);
+    }
+
+    /**
+     * Validasi kredensial supervisor untuk aksi sensitif (void/refund/override).
+     *
+     * Supervisor wajib: dikenali, satu organisasi dengan pemohon, memiliki
+     * akses ke outlet transaksi, memiliki permission yang diminta, PIN cocok,
+     * dan bukan pemohon sendiri (BRU-17 — tanpa self-approval).
+     */
+    private function resolveSupervisor(array $validated, int $outletId, string $permission): ?User
+    {
+        $actor = Auth::user();
+
+        if (empty($validated['supervisor_user_id']) || empty($validated['supervisor_pin'])) {
+            return null;
+        }
+
+        $supervisor = User::find($validated['supervisor_user_id']);
+
+        if (! $supervisor
+            || $supervisor->id === $actor->id
+            || $supervisor->organization_id !== $actor->organization_id
+            || ! $supervisor->canAccessOutlet($outletId)
+            || ! $supervisor->hasPermission($permission)
+            || ! $supervisor->verifyPin($validated['supervisor_pin'])
+        ) {
+            return null;
+        }
+
+        return $supervisor;
     }
 
     /**

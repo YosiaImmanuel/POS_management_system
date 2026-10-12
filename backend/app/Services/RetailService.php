@@ -295,8 +295,11 @@ class RetailService
      */
     public function verifySerial(string $serialNumber): array
     {
+        // whereHas('warehouse') memberlakukan OrganizationScope pada Warehouse,
+        // sehingga serial milik organisasi lain dianggap tidak terdaftar.
         $serial = ProductSerial::with(['product', 'warehouse'])
             ->where('serial_number', $serialNumber)
+            ->whereHas('warehouse')
             ->first();
 
         if (!$serial) {

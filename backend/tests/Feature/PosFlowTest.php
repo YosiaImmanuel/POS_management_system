@@ -1,0 +1,282 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Brand;
+use App\Models\Organization;
+use App\Models\Outlet;
+use App\Models\PaymentMethod;
+use App\Models\Register;
+use App\Models\Region;
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Alur kasir inti (FRD-05) + guard validasi tenant (BRF-20).
+ */
+class PosFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Organization $orgA;
+
+    private Organization $orgB;
+
+    private Outlet $outletX;
+
+    private Outlet $outletY;
+
+    private Register $registerX;
+
+    private Register $registerY;
+
+    private string $adminTokenA;
+
+    private string $adminTokenB;
+
+    private string $cashierToken;
+
+    private User $adminA;
+
+    private User $cashier;
+
+    private int $productIdA;
+
+    private int $productIdB;
+
+    private int $paymentMethodIdA;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RoleAndPermissionSeeder::class);
+
+        // Tenant A
+        $this->orgA = Organization::create(['name' => 'PT Alpha', 'code' => 'ALP', 'is_active' => true]);
+        $this->adminA = $this->makeUser($this->orgA, 'SUPERADMIN_HQ', 'admin@alpha.test');
+        $this->adminTokenA = $this->login('admin@alpha.test');
+        $this->outletX = $this->makeOutlet($this->orgA, 'X');
+        $this->outletY = $this->makeOutlet($this->orgA, 'Y');
+        $this->registerX = $this->makeRegister($this->outletX, 'RX');
+        $this->registerY = $this->makeRegister($this->outletY, 'RY');
+        $this->productIdA = \App\Models\Product::create([
+            'organization_id' => $this->orgA->id, 'name' => 'Nasi Goreng', 'sku' => 'NG-A',
+            'base_price' => 25000,
+        ])->id;
+        $this->paymentMethodIdA = PaymentMethod::create([
+            'organization_id' => $this->orgA->id,
+            'name' => 'Tunai', 'code' => 'CASH', 'type' => 'CASH',
+            'is_cash' => true, 'is_active' => true,
+        ])->id;
+
+        // Tenant B
+        $this->orgB = Organization::create(['name' => 'PT Beta', 'code' => 'BET', 'is_active' => true]);
+        $adminB = $this->makeUser($this->orgB, 'SUPERADMIN_HQ', 'admin@beta.test');
+        $this->adminTokenB = $this->login('admin@beta.test');
+        $this->productIdB = \App\Models\Product::create([
+            'organization_id' => $this->orgB->id, 'name' => 'Sate Ayam', 'sku' => 'SA-B',
+            'base_price' => 30000,
+        ])->id;
+
+        // Kasir tenant A di outlet X
+        $this->cashier = $this->makeUser($this->orgA, 'CASHIER', 'kasir@alpha.test');
+        $this->cashier->outlets()->attach($this->outletX->id, ['is_primary' => true]);
+        $this->cashierToken = $this->login('kasir@alpha.test');
+    }
+
+    public function test_open_shift_rejects_register_from_other_outlet(): void
+    {
+        $this->cashierPost('/api/v1/pos/shifts/open', [
+            'register_id'   => $this->registerY->id, // outlet Y, bukan outlet aktif X
+            'starting_cash' => 100000,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['register_id']);
+    }
+
+    public function test_create_order_rejects_product_from_other_tenant(): void
+    {
+        $shiftId = $this->openShiftAsCashier();
+
+        $this->cashierPost('/api/v1/pos/orders', [
+            'idempotency_key' => 'isolasi-tenant-1',
+            'shift_id'        => $shiftId,
+            'register_id'     => $this->registerX->id,
+            'order_type'      => 'TAKE_AWAY',
+            'items'           => [
+                ['product_id' => $this->productIdB, 'quantity' => 1, 'unit_price' => 30000],
+            ],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['items.0.product_id']);
+    }
+
+    public function test_payment_method_from_other_tenant_is_rejected(): void
+    {
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $foreignMethod = PaymentMethod::create([
+            'organization_id' => $this->orgB->id,
+            'name' => 'Tunai B', 'code' => 'CASH', 'type' => 'CASH',
+            'is_cash' => true, 'is_active' => true,
+        ]);
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/payments", [
+            'payments' => [
+                ['payment_method_id' => $foreignMethod->id, 'amount_paid' => 30000],
+            ],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['payments.0.payment_method_id']);
+    }
+
+    public function test_cashier_completes_order_flow_and_reads_receipt(): void
+    {
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $this->cashierGet("/api/v1/pos/orders/{$orderId}/receipt")
+            ->assertSuccessful()
+            ->assertJsonPath('data.id', $orderId);
+
+        // Bayar tunai (lebih bayar → kembalian dihitung otomatis)
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/payments", [
+            'payments' => [
+                ['payment_method_id' => $this->paymentMethodIdA, 'amount_paid' => 100000],
+            ],
+        ])->assertSuccessful();
+
+        $this->assertDatabaseHas('orders', ['id' => $orderId, 'status' => 'COMPLETED']);
+    }
+
+    public function test_void_order_requires_supervisor_for_cashier(): void
+    {
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/void", [
+            'reason' => 'Salah input',
+        ])->assertStatus(403)
+            ->assertJsonPath('message', 'Otorisasi supervisor diperlukan.');
+    }
+
+    public function test_void_order_with_valid_supervisor_pin_succeeds(): void
+    {
+        $this->adminA->setPin('9999');
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/void", [
+            'reason'             => 'Order salah cetak',
+            'supervisor_user_id' => $this->adminA->id,
+            'supervisor_pin'     => '9999',
+        ])->assertSuccessful();
+
+        $this->assertDatabaseHas('orders', ['id' => $orderId, 'status' => 'CANCELLED']);
+    }
+
+    public function test_void_order_rejects_supervisor_from_other_tenant(): void
+    {
+        $adminB = User::where('email', 'admin@beta.test')->firstOrFail();
+        $adminB->setPin('9999');
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/void", [
+            'reason'             => 'Coba supervisor lintas tenant',
+            'supervisor_user_id' => $adminB->id,
+            'supervisor_pin'     => '9999',
+        ])->assertStatus(403);
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    private function openShiftAsCashier(): int
+    {
+        return $this->cashierPost('/api/v1/pos/shifts/open', [
+            'register_id'   => $this->registerX->id,
+            'starting_cash' => 100000,
+        ])->assertStatus(201)->json('data.id');
+    }
+
+    private function createOrderAsCashier(int $shiftId): int
+    {
+        return $this->cashierPost('/api/v1/pos/orders', [
+            'idempotency_key' => 'flow-' . uniqid(),
+            'shift_id'        => $shiftId,
+            'register_id'     => $this->registerX->id,
+            'order_type'      => 'TAKE_AWAY',
+            'items'           => [
+                ['product_id' => $this->productIdA, 'quantity' => 1, 'unit_price' => 30000],
+            ],
+        ])->assertStatus(201)->json('data.id');
+    }
+
+    private function cashierPost(string $uri, array $data)
+    {
+        return $this->postJson($uri, $data, $this->cashierHeaders());
+    }
+
+    private function cashierGet(string $uri)
+    {
+        return $this->getJson($uri, $this->cashierHeaders());
+    }
+
+    private function cashierHeaders(): array
+    {
+        return [
+            'Authorization' => "Bearer {$this->cashierToken}",
+            'X-Outlet-Id'   => (string) $this->outletX->id,
+        ];
+    }
+
+    private function makeUser(Organization $org, string $roleName, string $email): User
+    {
+        $role = Role::where('name', $roleName)->firstOrFail();
+        $user = User::create([
+            'organization_id' => $org->id,
+            'name'            => "User {$email}",
+            'email'           => $email,
+            'password'        => 'password123',
+            'status'          => 'ACTIVE',
+        ]);
+        $user->roles()->sync([$role->id]);
+
+        return $user;
+    }
+
+    private function login(string $email): string
+    {
+        return $this->postJson('/api/v1/auth/login', [
+            'identifier' => $email,
+            'password'   => 'password123',
+        ])->json('data.token');
+    }
+
+    private function makeOutlet(Organization $org, string $suffix): Outlet
+    {
+        $brand  = Brand::create(['organization_id' => $org->id, 'name' => "Brand {$suffix}", 'code' => "B{$suffix}", 'is_active' => true]);
+        $region = Region::create(['organization_id' => $org->id, 'name' => $suffix, 'code' => "R{$suffix}"]);
+
+        return Outlet::create([
+            'organization_id' => $org->id,
+            'brand_id'        => $brand->id,
+            'region_id'       => $region->id,
+            'code'            => "O{$suffix}",
+            'name'            => "Outlet {$suffix}",
+            'status'          => 'ACTIVE',
+        ]);
+    }
+
+    private function makeRegister(Outlet $outlet, string $code): Register
+    {
+        return Register::create([
+            'outlet_id'       => $outlet->id,
+            'register_number' => $code,
+            'name'            => "Kasir {$code}",
+            'is_active'       => true,
+        ]);
+    }
+}

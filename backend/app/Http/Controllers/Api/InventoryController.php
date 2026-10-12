@@ -53,8 +53,8 @@ class InventoryController extends Controller
     public function storeAdjustment(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'warehouse_id'    => 'required|exists:warehouses,id',
-            'product_id'      => 'required|exists:products,id',
+            'warehouse_id'    => ['required', $this->orgExists('warehouses')],
+            'product_id'      => ['required', $this->orgExists('products')],
             'variant_id'      => 'nullable|exists:product_variants,id',
             'quantity_change' => 'required|numeric|not_in:0',
             'cost_per_unit'   => 'numeric|min:0',
@@ -90,11 +90,11 @@ class InventoryController extends Controller
     public function storeTransfer(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'from_warehouse_id'   => 'required|exists:warehouses,id',
-            'to_warehouse_id'     => 'required|exists:warehouses,id|different:from_warehouse_id',
+            'from_warehouse_id'   => ['required', $this->orgExists('warehouses')],
+            'to_warehouse_id'     => ['required', $this->orgExists('warehouses'), 'different:from_warehouse_id'],
             'notes'               => 'nullable|string',
             'items'               => 'required|array|min:1',
-            'items.*.product_id'  => 'required|exists:products,id',
+            'items.*.product_id'  => ['required', $this->orgExists('products')],
             'items.*.variant_id'  => 'nullable|exists:product_variants,id',
             'items.*.quantity_requested' => 'required|numeric|min:0.001',
         ]);
@@ -162,7 +162,7 @@ class InventoryController extends Controller
     public function storeOpname(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'warehouse_id'   => 'required|exists:warehouses,id',
+            'warehouse_id'   => ['required', $this->orgExists('warehouses')],
             'scheduled_date' => 'required|date',
         ]);
 
@@ -192,7 +192,7 @@ class InventoryController extends Controller
 
         $validated = $request->validate([
             'items'                      => 'required|array',
-            'items.*.product_id'         => 'required|exists:products,id',
+            'items.*.product_id'         => ['required', $this->orgExists('products')],
             'items.*.variant_id'         => 'nullable|exists:product_variants,id',
             'items.*.physical_quantity'  => 'required|numeric|min:0',
             'items.*.reason'             => 'nullable|string',

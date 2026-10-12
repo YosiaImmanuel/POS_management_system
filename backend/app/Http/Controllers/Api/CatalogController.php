@@ -98,9 +98,10 @@ class CatalogController extends Controller
             ->where('organization_id', $orgId)
             ->when($request->category_id, fn($q) => $q->where('category_id', $request->category_id))
             ->when($request->search, fn($q) => $q->where(function ($q) use ($request) {
-                $q->where('name', 'ilike', "%{$request->search}%")
-                  ->orWhere('sku', 'ilike', "%{$request->search}%")
-                  ->orWhere('barcode', 'ilike', "%{$request->search}%");
+                $s = mb_strtolower($request->search);
+                $q->whereRaw('LOWER(name) LIKE ?', ["%{$s}%"])
+                  ->orWhereRaw('LOWER(sku) LIKE ?', ["%{$s}%"])
+                  ->orWhereRaw('LOWER(barcode) LIKE ?', ["%{$s}%"]);
             }))
             ->when($request->is_active !== null, fn($q) => $q->where('is_active', $request->boolean('is_active')))
             ->orderBy('name')
@@ -248,7 +249,19 @@ class CatalogController extends Controller
 
     public function posCatalog(Request $request): JsonResponse
     {
-        $outlet = Outlet::findOrFail($request->outlet_id ?? Auth::user()->current_outlet_id);
+        $user = Auth::user();
+        $outletId = (int) ($request->outlet_id ?: $user->current_outlet_id);
+
+        // Outlet tujuan wajib dalam satu organisasi DAN dalam hak akses pemohon
+        if (! $user->canAccessOutlet($outletId)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses ke data cabang/outlet ini.',
+                'error_code' => 'OUTLET_ACCESS_DENIED',
+            ], 403);
+        }
+
+        $outlet = Outlet::findOrFail($outletId);
         $catalog = $this->catalogService->getPoscatalog($outlet);
 
         return response()->json(['data' => $catalog]);
@@ -316,6 +329,20 @@ class CatalogController extends Controller
 
     public function toggleProductAvailability(Request $request, int $outletId, int $productId): JsonResponse
     {
+        // Validasi tenant: outlet & produk harus milik organisasi pemohon
+        // dan outlet harus dalam hak aksesnya (404/403, bukan toggle sembarangan).
+        $user = Auth::user();
+        Outlet::findOrFail($outletId);
+        Product::findOrFail($productId);
+
+        if (! $user->canAccessOutlet($outletId)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses ke data cabang/outlet ini.',
+                'error_code' => 'OUTLET_ACCESS_DENIED',
+            ], 403);
+        }
+
         $outletProduct = OutletProduct::firstOrCreate(
             ['outlet_id' => $outletId, 'product_id' => $productId],
             ['is_available' => true, 'is_featured' => false]

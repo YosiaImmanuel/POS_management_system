@@ -25,8 +25,8 @@ class PurchasingController extends Controller
     {
         $suppliers = Supplier::where('organization_id', Auth::user()->organization_id)
             ->when($request->q, fn ($q) => $q->where(fn ($s) => $s
-                ->where('name', 'ilike', "%{$request->q}%")
-                ->orWhere('code', 'ilike', "%{$request->q}%")))
+                ->whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($request->q) . '%'])
+                ->orWhereRaw('LOWER(code) LIKE ?', ['%' . mb_strtolower($request->q) . '%'])))
             ->when(isset($request->is_active), fn ($q) => $q->where('is_active', filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN)))
             ->orderBy('name')
             ->get();
@@ -116,13 +116,13 @@ class PurchasingController extends Controller
     public function storeOrder(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'outlet_id'              => 'required|exists:outlets,id',
-            'warehouse_id'           => 'required|exists:warehouses,id',
-            'supplier_id'            => 'required|exists:suppliers,id',
+            'outlet_id'              => ['required', $this->orgExists('outlets')],
+            'warehouse_id'           => ['required', $this->orgExists('warehouses')],
+            'supplier_id'            => ['required', $this->orgExists('suppliers')],
             'expected_delivery_date' => 'nullable|date',
             'notes'                  => 'nullable|string',
             'items'                           => 'required|array|min:1',
-            'items.*.product_id'              => 'required|exists:products,id',
+            'items.*.product_id'              => ['required', $this->orgExists('products')],
             'items.*.variant_id'              => 'nullable|exists:product_variants,id',
             'items.*.quantity_ordered'        => 'required|numeric|min:0.001',
             'items.*.unit_cost'               => 'required|numeric|min:0',
@@ -216,6 +216,14 @@ class PurchasingController extends Controller
 
         $po = PurchaseOrder::where('organization_id', Auth::user()->organization_id)->findOrFail($poId);
 
+        // Item GR wajib berasal dari PO yang sedang diterima (bukan PO/tenant lain)
+        $poItemIds = collect($validated['lines'])->pluck('purchase_order_item_id')->unique();
+        $owned = \App\Models\PurchaseOrderItem::whereIn('id', $poItemIds)
+            ->where('purchase_order_id', $po->id)->count();
+        if ($owned !== $poItemIds->count()) {
+            return response()->json(['message' => 'Item penerimaan tidak sesuai dengan PO ini.'], 422);
+        }
+
         $receipt = $this->purchasing->processGoodsReceipt(
             $po,
             $validated['delivery_order_number'] ?? '',
@@ -244,15 +252,25 @@ class PurchasingController extends Controller
     public function storeReturn(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'supplier_id'        => 'required|exists:suppliers,id',
+            'supplier_id'        => ['required', $this->orgExists('suppliers')],
             'goods_receipt_id'   => 'nullable|exists:goods_receipts,id',
             'reason'             => 'nullable|string',
             'lines'                   => 'required|array|min:1',
-            'lines.*.product_id'      => 'required|exists:products,id',
+            'lines.*.product_id'      => ['required', $this->orgExists('products')],
             'lines.*.variant_id'      => 'nullable|exists:product_variants,id',
             'lines.*.quantity'        => 'required|numeric|min:0.001',
             'lines.*.unit_cost'       => 'required|numeric|min:0',
         ]);
+
+        // goods_receipt_id (tanpa kolom organization_id) wajib milik PO organisasi ini
+        if (! empty($validated['goods_receipt_id'])) {
+            $owned = \App\Models\GoodsReceipt::where('id', $validated['goods_receipt_id'])
+                ->whereHas('purchaseOrder')
+                ->exists();
+            if (! $owned) {
+                return response()->json(['message' => 'Surat jalan tidak valid.'], 422);
+            }
+        }
 
         $return = $this->purchasing->createPurchaseReturn(
             Auth::user()->organization_id,

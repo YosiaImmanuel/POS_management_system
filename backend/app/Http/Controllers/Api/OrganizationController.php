@@ -119,7 +119,7 @@ class OrganizationController extends Controller
     public function storeWarehouse(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'outlet_id' => ['nullable', 'exists:outlets,id'],
+            'outlet_id' => ['nullable', $this->orgExists('outlets')],
             'code' => ['required', 'string', 'max:50'],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:STORE_STORAGE,CENTRAL_WAREHOUSE,CENTRAL_KITCHEN'],

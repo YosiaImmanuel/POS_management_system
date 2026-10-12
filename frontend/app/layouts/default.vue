@@ -10,7 +10,7 @@ const navGroups = [
   {
     title: 'Operasional',
     items: [
-      { name: 'Dashboard', to: '/', icon: '🏠', permission: null },
+      { name: 'Dashboard', to: '/', icon: '🏠', permission: 'report:view_sales' },
       { name: 'Terminal Kasir POS', to: '/pos', icon: '🛒', permission: 'pos:access', highlight: true },
     ],
   },

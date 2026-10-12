@@ -48,8 +48,8 @@ class OutletController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'brand_id' => ['required', 'exists:brands,id'],
-            'region_id' => ['nullable', 'exists:regions,id'],
+            'brand_id' => ['required', $this->orgExists('brands')],
+            'region_id' => ['nullable', $this->orgExists('regions')],
             'code' => ['required', 'string', 'max:50'],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
@@ -131,8 +131,8 @@ class OutletController extends Controller
         $outlet = Outlet::where('organization_id', $request->user()->organization_id)->findOrFail($id);
 
         $validated = $request->validate([
-            'brand_id' => ['sometimes', 'required', 'exists:brands,id'],
-            'region_id' => ['nullable', 'exists:regions,id'],
+            'brand_id' => ['sometimes', 'required', $this->orgExists('brands')],
+            'region_id' => ['nullable', $this->orgExists('regions')],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:50'],
