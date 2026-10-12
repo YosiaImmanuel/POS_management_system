@@ -13,9 +13,17 @@ const form = ref({
   email: '',
   phone: '',
   password: 'password123',
-  pin: '123456',
+  pin: '',
   role_ids: [] as number[],
   outlet_ids: [] as number[],
+})
+
+// PIN hanya untuk role yang login POS via pin_hash
+const needsPin = computed(() => {
+  const pinRoleIds = roles.value
+    .filter((r: any) => ['CASHIER', 'SUPERADMIN_HQ'].includes(r.name))
+    .map((r: any) => r.id)
+  return form.value.role_ids.some((id) => pinRoleIds.includes(id))
 })
 
 const fetchData = async () => {
@@ -48,10 +56,12 @@ const handleCreate = async () => {
     return
   }
   try {
+    const body: Record<string, any> = { ...form.value }
+    if (!needsPin.value) body.pin = ''
     await $fetch(`${apiBase}/users`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token.value}` },
-      body: form.value,
+      body,
     })
     showCreateModal.value = false
     form.value = {
@@ -60,7 +70,7 @@ const handleCreate = async () => {
       email: '',
       phone: '',
       password: 'password123',
-      pin: '123456',
+      pin: '',
       role_ids: [],
       outlet_ids: [],
     }
@@ -188,9 +198,9 @@ onMounted(() => {
               <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Email</label>
               <input v-model="form.email" type="email" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
             </div>
-            <div style="flex: 1;">
+            <div v-if="needsPin" style="flex: 1;">
               <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">PIN Kasir (6 digit)</label>
-              <input v-model="form.pin" maxlength="6" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
+              <input v-model="form.pin" maxlength="6" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
             </div>
           </div>
           <div style="margin-bottom: 12px;">

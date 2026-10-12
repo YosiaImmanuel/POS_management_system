@@ -1,12 +1,22 @@
 <script setup lang="ts">
 definePageMeta({ layout: false })
 
+useHead({
+  link: [
+    { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+    { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+    {
+      rel: 'stylesheet',
+      href: 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'
+    }
+  ]
+})
+
 const { login, loading } = useAuth()
 
 const identifier = ref('')
 const password = ref('')
 const errorMessage = ref('')
-const showDemoAccounts = ref(false)
 const showPassword = ref(false)
 
 const handleLogin = async () => {
@@ -24,37 +34,31 @@ const handleLogin = async () => {
   }
 }
 
-const fillCredential = (email: string) => {
-  identifier.value = email
-  password.value = 'password123'
-  showDemoAccounts.value = false
-}
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);">
-    <!-- Background decoration -->
-    <div class="absolute inset-0 overflow-hidden pointer-events-none">
-      <div class="absolute -top-40 -right-40 w-80 h-80 rounded-full opacity-10" style="background: radial-gradient(circle, #3b82f6, transparent)"></div>
-      <div class="absolute -bottom-40 -left-40 w-80 h-80 rounded-full opacity-10" style="background: radial-gradient(circle, #6366f1, transparent)"></div>
-    </div>
+  <div class="login-page relative min-h-screen flex items-center justify-center p-4 overflow-hidden">
+    <!-- Dekorasi: bintang kecil di pojok kanan atas -->
+    <svg class="absolute top-6 right-6 w-16 sm:w-24 pointer-events-none" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 4 C54 32 68 46 96 50 C68 54 54 68 50 96 C46 68 32 54 4 50 C32 46 46 32 50 4Z"
+            fill="#FBBF4E" stroke="#F59E42" stroke-width="3" stroke-linejoin="round" />
+    </svg>
+    <svg class="absolute top-24 right-24 sm:top-32 sm:right-40 w-8 sm:w-12 pointer-events-none" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 4 C54 32 68 46 96 50 C68 54 54 68 50 96 C46 68 32 54 4 50 C32 46 46 32 50 4Z"
+            fill="#FBBF4E" stroke="#F59E42" stroke-width="4" stroke-linejoin="round" />
+    </svg>
 
-    <div class="relative w-full max-w-md">
+    <!-- Dekorasi: bukit hijau di bagian bawah -->
+    <div class="hill pointer-events-none" aria-hidden="true"></div>
+
+    <div class="relative z-10 w-full max-w-sm">
       <!-- Card -->
-      <div class="bg-white rounded-3xl shadow-2xl p-8 border border-slate-100">
+      <div class="login-card rounded-xl px-8 py-9">
 
-        <!-- Logo + Header -->
-        <div class="flex flex-col items-center text-center mb-8">
-          <div
-            class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 shadow-lg"
-            style="background: linear-gradient(135deg, #2563eb, #4f46e5);"
-          >
-            <span class="text-white font-black text-lg tracking-wide">POS</span>
-          </div>
-          <h1 class="text-2xl font-black text-slate-900 tracking-tight leading-tight">
-            Masuk ke Sistem
-          </h1>
-          <p class="text-sm text-slate-500 mt-1">
+        <!-- Header -->
+        <div class="text-center mb-7">
+          <h1 class="text-3xl font-bold text-white tracking-tight">Login</h1>
+          <p class="text-xs text-green-100/80 mt-1.5">
             Platform Manajemen Restoran &amp; Kasir
           </p>
         </div>
@@ -62,7 +66,8 @@ const fillCredential = (email: string) => {
         <!-- Error Alert -->
         <div
           v-if="errorMessage"
-          class="flex items-start gap-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3.5 rounded-xl mb-5"
+          role="alert"
+          class="flex items-start gap-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3 rounded-xl mb-5"
         >
           <span class="text-base shrink-0">⚠️</span>
           <span>{{ errorMessage }}</span>
@@ -71,131 +76,122 @@ const fillCredential = (email: string) => {
         <!-- Form -->
         <form @submit.prevent="handleLogin" class="space-y-5">
           <!-- Email/Username -->
-          <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5">
-              Email atau Username
-            </label>
+          <div class="relative">
+            <label for="identifier" class="sr-only">Email atau Username</label>
             <input
+              id="identifier"
               v-model="identifier"
               type="text"
               required
               autocomplete="username"
-              placeholder="contoh: cashier@pos.com"
-              class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:border-blue-500 transition-all"
-              style="focus-ring-color: rgba(59,130,246,0.2)"
+              placeholder="Email atau Username"
+              class="field w-full pl-5 pr-12 py-3 rounded-full text-sm text-white placeholder-green-50/80 transition-all"
             />
+            <svg class="absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-white pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.42 0-8 2.24-8 5v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1c0-2.76-3.58-5-8-5Z" />
+            </svg>
           </div>
 
           <!-- Password -->
+          <div class="relative">
+            <label for="password" class="sr-only">Password</label>
+            <input
+              id="password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              required
+              autocomplete="current-password"
+              placeholder="Password"
+              class="field w-full pl-5 pr-12 py-3 rounded-full text-sm text-white placeholder-green-50/80 transition-all"
+            />
+            <button
+              type="button"
+              @click="showPassword = !showPassword"
+              :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+              class="absolute right-4 top-1/2 -translate-y-1/2 p-1 text-white/90 hover:text-white transition-colors rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
+              <!-- Gembok tertutup -->
+              <svg v-if="!showPassword" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17 9V7a5 5 0 0 0-10 0v2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-8-2a3 3 0 0 1 6 0v2H9V7Z" />
+              </svg>
+              <!-- Gembok terbuka -->
+              <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17 9H9V7a3 3 0 0 1 5.83-1 1 1 0 1 0 1.88-.68A5 5 0 0 0 7 7v2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Forgot password -->
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5">
-              Password
-            </label>
-            <div class="relative">
-              <input
-                v-model="password"
-                :type="showPassword ? 'text' : 'password'"
-                required
-                autocomplete="current-password"
-                placeholder="••••••••"
-                class="w-full px-4 py-3 pr-12 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:border-blue-500 transition-all"
-              />
-              <button
-                type="button"
-                @click="showPassword = !showPassword"
-                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-              >
-                <span class="text-base">{{ showPassword ? '🙈' : '👁️' }}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              class="text-xs font-medium text-white hover:underline focus:outline-none focus-visible:underline"
+            >
+              Forgot Password?
+            </button>
           </div>
 
           <!-- Submit -->
           <button
             type="submit"
             :disabled="loading"
-            class="w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-            style="background: linear-gradient(135deg, #2563eb, #4f46e5);"
+            class="w-full py-2.5 rounded-full text-sm font-semibold bg-white text-slate-800 transition-all hover:bg-green-50 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-green-800 focus-visible:ring-white"
           >
             <span v-if="loading" class="flex items-center justify-center gap-2">
-              <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block"></span>
+              <span class="w-4 h-4 border-2 border-green-800/30 border-t-green-800 rounded-full animate-spin inline-block"></span>
               Memverifikasi...
             </span>
-            <span v-else>Masuk →</span>
+            <span v-else>Login</span>
           </button>
         </form>
-
-        <!-- Demo Accounts -->
-        <div class="mt-6 pt-5 border-t border-slate-100">
-          <div class="text-center">
-            <button
-              type="button"
-              @click="showDemoAccounts = !showDemoAccounts"
-              class="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors"
-            >
-              {{ showDemoAccounts ? '▾ Sembunyikan Akun Demo' : '▸ Lihat Akun Demo' }}
-            </button>
-          </div>
-
-          <transition
-            enter-active-class="transition-all duration-200 ease-out"
-            enter-from-class="opacity-0 -translate-y-2"
-            enter-to-class="opacity-100 translate-y-0"
-            leave-active-class="transition-all duration-150 ease-in"
-            leave-from-class="opacity-100 translate-y-0"
-            leave-to-class="opacity-0 -translate-y-2"
-          >
-            <div v-if="showDemoAccounts" class="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Klik untuk isi otomatis:</p>
-
-              <button
-                type="button"
-                @click="fillCredential('cashier@pos.com')"
-                class="w-full flex items-center justify-between p-2.5 rounded-lg bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-xs transition-all text-left cursor-pointer"
-              >
-                <div>
-                  <div class="font-bold text-slate-800">🧑‍💼 Kasir (Siti Rahma)</div>
-                  <div class="text-slate-400 mt-0.5">cashier@pos.com</div>
-                </div>
-                <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 shrink-0 ml-2">Pilih</span>
-              </button>
-
-              <button
-                type="button"
-                @click="fillCredential('manager@pos.com')"
-                class="w-full flex items-center justify-between p-2.5 rounded-lg bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-xs transition-all text-left cursor-pointer"
-              >
-                <div>
-                  <div class="font-bold text-slate-800">👔 Store Manager (Budi Santoso)</div>
-                  <div class="text-slate-400 mt-0.5">manager@pos.com</div>
-                </div>
-                <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 shrink-0 ml-2">Pilih</span>
-              </button>
-
-              <button
-                type="button"
-                @click="fillCredential('admin@pos.com')"
-                class="w-full flex items-center justify-between p-2.5 rounded-lg bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-xs transition-all text-left cursor-pointer"
-              >
-                <div>
-                  <div class="font-bold text-slate-800">🛡️ Super Administrator HQ</div>
-                  <div class="text-slate-400 mt-0.5">admin@pos.com</div>
-                </div>
-                <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 shrink-0 ml-2">Pilih</span>
-              </button>
-
-              <p class="text-[10px] text-slate-400 text-center pt-1">
-                Semua password: <code class="font-mono font-bold text-slate-600">password123</code>
-              </p>
-            </div>
-          </transition>
-        </div>
       </div>
 
       <!-- Footer hint -->
-      <p class="text-center text-xs text-slate-500 mt-5">
+      <p class="relative text-center text-xs text-green-50/90 mt-5">
         POS Restaurant Management System &bull; v1.0
       </p>
     </div>
   </div>
 </template>
+
+<style scoped>
+.login-page {
+  background: #fdf0cf;
+  font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Bukit hijau melengkung di bawah */
+.hill {
+  position: absolute;
+  left: -25%;
+  bottom: -12vh;
+  width: 150%;
+  height: 42vh;
+  background: #11601f;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+
+/* Card hijau tua */
+.login-card {
+  background: #1b5e20;
+  box-shadow: 0 24px 40px -8px rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* Input pill hijau muda */
+.field {
+  background: #4ea35d;
+  border: 2px solid transparent;
+}
+.field:focus {
+  outline: none;
+  background: #55ad65;
+  border-color: rgba(255, 255, 255, 0.85);
+}
+/* Cegah autofill browser mengubah warna input jadi putih/kuning */
+.field:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  box-shadow: 0 0 0 1000px #4ea35d inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+</style>

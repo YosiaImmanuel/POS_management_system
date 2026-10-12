@@ -6,6 +6,7 @@ const { posLogin, loading } = useAuth()
 const DEVICE_HISTORY_KEY = 'pos_device_history'
 
 const loadSavedDevices = (): string[] => {
+  if (!import.meta.client) return []
   try {
     return JSON.parse(localStorage.getItem(DEVICE_HISTORY_KEY) || '[]')
   } catch {
@@ -13,17 +14,25 @@ const loadSavedDevices = (): string[] => {
   }
 }
 
-const savedDevices = ref<string[]>(loadSavedDevices())
-const deviceUid = ref(localStorage.getItem('pos_last_device_uid') || 'DEV-POS-001')
+const savedDevices = ref<string[]>([])
+const deviceUid = ref('DEV-POS-001')
 const pin = ref('')
 const errorMessage = ref('')
 const statusMessage = ref('')
 
+onMounted(() => {
+  savedDevices.value = loadSavedDevices()
+  deviceUid.value = localStorage.getItem('pos_last_device_uid') || 'DEV-POS-001'
+})
+
 watch(deviceUid, (val) => {
-  localStorage.setItem('pos_last_device_uid', val.trim().toUpperCase())
+  if (import.meta.client) {
+    localStorage.setItem('pos_last_device_uid', val.trim().toUpperCase())
+  }
 })
 
 const rememberDevice = (uid: string) => {
+  if (!import.meta.client) return
   const list = loadSavedDevices().filter((d) => d !== uid)
   list.unshift(uid)
   localStorage.setItem(DEVICE_HISTORY_KEY, JSON.stringify(list.slice(0, 5)))
