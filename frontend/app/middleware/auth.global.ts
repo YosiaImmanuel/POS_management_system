@@ -5,6 +5,15 @@ type RouteRule = { prefix: string; permission: string | null; redirect: string }
 const routeRules: RouteRule[] = [
   // Administrasi backoffice
   { prefix: '/admin/users', permission: 'user:view', redirect: '/' },
+  { prefix: '/admin/organizations', permission: 'org:view', redirect: '/' },
+  { prefix: '/admin/brands', permission: 'org:view', redirect: '/' },
+  { prefix: '/admin/regions', permission: 'org:view', redirect: '/' },
+  { prefix: '/admin/warehouses', permission: 'warehouse:view', redirect: '/' },
+  { prefix: '/admin/config-templates', permission: 'template:view', redirect: '/' },
+  { prefix: '/admin/outlet-groups', permission: 'distribution:view', redirect: '/' },
+  { prefix: '/admin/distribution', permission: 'distribution:view', redirect: '/' },
+  { prefix: '/admin/override-policies', permission: 'override:view', redirect: '/' },
+  { prefix: '/admin/override-monitoring', permission: 'override:view', redirect: '/' },
   { prefix: '/admin/outlets', permission: 'outlet:view', redirect: '/' },
   { prefix: '/admin/payment-methods', permission: 'payment-method:manage', redirect: '/' },
   { prefix: '/admin/devices', permission: 'device:view', redirect: '/' },

@@ -21,6 +21,13 @@ class RoleAndPermissionSeeder extends Seeder
             // Organization & Outlet
             ['name' => 'org:view', 'group_name' => 'organization', 'description' => 'Melihat data organisasi'],
             ['name' => 'org:manage', 'group_name' => 'organization', 'description' => 'Mengelola profil organisasi dan brand'],
+            ['name' => 'org:create', 'group_name' => 'organization', 'description' => 'Membuat organisasi baru (khusus PLATFORM_ADMIN)'],
+            ['name' => 'template:view', 'group_name' => 'organization', 'description' => 'Melihat daftar template konfigurasi outlet (PRD-02)'],
+            ['name' => 'template:manage', 'group_name' => 'organization', 'description' => 'Mengelola template konfigurasi outlet (PRD-02)'],
+            ['name' => 'distribution:view', 'group_name' => 'organization', 'description' => 'Melihat kelompok outlet & riwayat distribusi konfigurasi (PRD-02)'],
+            ['name' => 'distribution:manage', 'group_name' => 'organization', 'description' => 'Mengelola kelompok outlet & publish distribusi konfigurasi (PRD-02)'],
+            ['name' => 'override:view', 'group_name' => 'organization', 'description' => 'Melihat kebijakan & daftar override aktif (PRD-02)'],
+            ['name' => 'override:manage', 'group_name' => 'organization', 'description' => 'Mengelola kebijakan override & revert override outlet (PRD-02)'],
             ['name' => 'outlet:view', 'group_name' => 'organization', 'description' => 'Melihat daftar outlet'],
             ['name' => 'outlet:manage', 'group_name' => 'organization', 'description' => 'Membuat dan mengedit data outlet'],
             ['name' => 'warehouse:view', 'group_name' => 'organization', 'description' => 'Melihat data gudang'],

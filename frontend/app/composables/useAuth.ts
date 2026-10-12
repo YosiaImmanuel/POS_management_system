@@ -4,6 +4,11 @@ export interface User {
   username: string | null
   email: string
   phone: string | null
+  organization: {
+    id: number
+    name: string
+    code: string
+  } | null
   roles: string[]
   permissions: string[]
   active_outlet: {
@@ -148,7 +153,16 @@ export const useAuth = () => {
         },
       })
       if (res.success) {
-        user.value = res.data.user
+        // Trim organization agar cookie tidak membawa field berat (created_at, dst.)
+        const u = res.data.user
+        if (u.organization) {
+          u.organization = {
+            id: u.organization.id,
+            name: u.organization.name,
+            code: u.organization.code,
+          }
+        }
+        user.value = u
         return user.value
       }
     } catch (err) {

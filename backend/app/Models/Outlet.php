@@ -15,6 +15,7 @@ class Outlet extends Model
         'organization_id',
         'brand_id',
         'region_id',
+        'configuration_template_id',
         'code',
         'name',
         'address',
@@ -50,6 +51,11 @@ class Outlet extends Model
     public function region(): BelongsTo
     {
         return $this->belongsTo(Region::class);
+    }
+
+    public function configurationTemplate(): BelongsTo
+    {
+        return $this->belongsTo(ConfigurationTemplate::class);
     }
 
     public function warehouses(): HasMany

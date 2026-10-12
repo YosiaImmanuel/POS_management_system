@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ConfigurationTemplate;
 use App\Models\Device;
 use App\Models\Outlet;
 use App\Models\OutletProduct;
@@ -13,6 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+
+// OverrideController dipakai untuk guard policy (PRD-02 BR-HQ-07/08).
 
 class OutletController extends Controller
 {
@@ -49,7 +52,8 @@ class OutletController extends Controller
     {
         $validated = $request->validate([
             'brand_id' => ['required', $this->orgExists('brands')],
-            'region_id' => ['nullable', $this->orgExists('regions')],
+            'region_id' => ['required', $this->orgExists('regions')],
+            'configuration_template_id' => ['nullable', $this->orgExists('configuration_templates')],
             'code' => ['required', 'string', 'max:50'],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
@@ -59,13 +63,30 @@ class OutletController extends Controller
             'currency' => ['nullable', 'string', 'size:3'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'service_charge_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'status' => ['nullable', 'in:ACTIVE,INACTIVE,SUSPENDED'],
+            'status' => ['nullable', 'in:DRAFT,ACTIVE,INACTIVE,SUSPENDED'],
             'operating_hours' => ['nullable', 'array'],
         ]);
+
+        // Apply Template (PRD-02 BR-HQ-04): salin nilai config dari template
+        // sebagai default outlet. Field eksplisit dari request tetap menang.
+        $template = null;
+        if (! empty($validated['configuration_template_id'])) {
+            $template = ConfigurationTemplate::where('organization_id', $request->user()->organization_id)
+                ->findOrFail($validated['configuration_template_id']);
+
+            $cfg = $template->config ?? [];
+            $validated['timezone']             = $validated['timezone']             ?? ($cfg['timezone'] ?? null);
+            $validated['currency']             = $validated['currency']             ?? ($cfg['currency'] ?? null);
+            $validated['tax_rate']             = $validated['tax_rate']             ?? ($cfg['tax_rate'] ?? null);
+            $validated['service_charge_rate']  = $validated['service_charge_rate']  ?? ($cfg['service_charge_rate'] ?? null);
+            $validated['operating_hours']      = $validated['operating_hours']      ?? ($cfg['operating_hours'] ?? null);
+        }
 
         $outlet = Outlet::create([
             ...$validated,
             'organization_id' => $request->user()->organization_id,
+            // PRD-02: outlet baru berstatus DRAFT sampai operator mengaktifkan.
+            'status' => $validated['status'] ?? 'DRAFT',
         ]);
 
         // Auto-provision: outlet langsung siap pakai untuk transaksi POS.
@@ -108,8 +129,9 @@ class OutletController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Outlet berhasil dibuat.',
-            'data' => array_merge($outlet->load(['brand', 'region'])->toArray(), [
+            'data' => array_merge($outlet->load(['brand', 'region', 'configurationTemplate'])->toArray(), [
                 'provisioning' => $provisioning,
+                'template_applied' => $template?->code,
             ]),
         ], 201);
     }
@@ -132,7 +154,7 @@ class OutletController extends Controller
 
         $validated = $request->validate([
             'brand_id' => ['sometimes', 'required', $this->orgExists('brands')],
-            'region_id' => ['nullable', $this->orgExists('regions')],
+            'region_id' => ['sometimes', 'required', $this->orgExists('regions')],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:50'],
@@ -140,11 +162,64 @@ class OutletController extends Controller
             'timezone' => ['nullable', 'string', 'max:50'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'service_charge_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'status' => ['nullable', 'in:ACTIVE,INACTIVE,SUSPENDED'],
+            'status' => ['nullable', 'in:DRAFT,ACTIVE,INACTIVE,SUSPENDED'],
             'operating_hours' => ['nullable', 'array'],
         ]);
 
+        // ── PRD-02 BR-HQ-07/08: Override Policy Guard ──────────────────────────
+        // Hanya SUPERADMIN_HQ (HQ) yang bebas mengubah konfigurasi terkunci.
+        // User non-HQ harus lolos policy override sebelum mengubah key berikut.
+        $user = $request->user();
+        if (! $user->hasRole('SUPERADMIN_HQ')) {
+            $guardedKeys = ['tax_rate', 'service_charge_rate', 'operating_hours'];
+            foreach ($guardedKeys as $key) {
+                if (array_key_exists($key, $validated)) {
+                    $check = OverrideController::checkAllowed($outlet->organization_id, $key);
+                    if (! $check['allowed']) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => $check['message'],
+                        ], 403);
+                    }
+                }
+            }
+        }
+
+        // Catat nilai pusat sebelum diubah (untuk log override).
+        $centralBefore = [];
+        if (! $user->hasRole('SUPERADMIN_HQ')) {
+            foreach (['tax_rate', 'service_charge_rate'] as $key) {
+                if (array_key_exists($key, $validated)) {
+                    $centralBefore[$key] = $outlet->{$key};
+                }
+            }
+        }
+
         $outlet->update($validated);
+
+        // Catat override bila user non-HQ mengubah key terkait.
+        if (! $user->hasRole('SUPERADMIN_HQ')) {
+            foreach ($centralBefore as $key => $central) {
+                OverrideController::record(
+                    $outlet->organization_id,
+                    $outlet->id,
+                    $key,
+                    $central,
+                    $validated[$key],
+                    $user->id,
+                );
+            }
+            if (array_key_exists('operating_hours', $validated)) {
+                OverrideController::record(
+                    $outlet->organization_id,
+                    $outlet->id,
+                    'operating_hours',
+                    null,
+                    $validated['operating_hours'],
+                    $user->id,
+                );
+            }
+        }
 
         return response()->json([
             'success' => true,
@@ -163,11 +238,55 @@ class OutletController extends Controller
             'settings.*.value' => ['required'],
         ]);
 
+        // ── PRD-02 BR-HQ-07/08: Override Policy Guard untuk settings ──────────
+        $user = $request->user();
+        if (! $user->hasRole('SUPERADMIN_HQ')) {
+            foreach ($validated['settings'] as $item) {
+                if (in_array($item['key'], ['tax_rate', 'service_charge_rate'], true)) {
+                    $check = OverrideController::checkAllowed($outlet->organization_id, $item['key']);
+                    if (! $check['allowed']) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => $check['message'],
+                        ], 403);
+                    }
+                }
+            }
+        }
+
+        // Catat nilai pusat sebelum diubah (untuk log override).
+        $centralBefore = [];
+        if (! $user->hasRole('SUPERADMIN_HQ')) {
+            $existing = OutletSetting::where('outlet_id', $outlet->id)->get()->keyBy('setting_key');
+            foreach ($validated['settings'] as $item) {
+                if (in_array($item['key'], ['tax_rate', 'service_charge_rate'], true)) {
+                    $centralBefore[$item['key']] = $existing->has($item['key'])
+                        ? data_get($existing->get($item['key'])->setting_value, 'value')
+                        : $outlet->{$item['key']};
+                }
+            }
+        }
+
         foreach ($validated['settings'] as $item) {
             OutletSetting::updateOrCreate(
                 ['outlet_id' => $outlet->id, 'setting_key' => $item['key']],
                 ['setting_value' => $item['value']]
             );
+        }
+
+        if (! $user->hasRole('SUPERADMIN_HQ')) {
+            foreach ($validated['settings'] as $item) {
+                if (isset($centralBefore[$item['key']])) {
+                    OverrideController::record(
+                        $outlet->organization_id,
+                        $outlet->id,
+                        $item['key'],
+                        $centralBefore[$item['key']],
+                        data_get($item['value'], 'value', $item['value']),
+                        $user->id,
+                    );
+                }
+            }
         }
 
         return response()->json([

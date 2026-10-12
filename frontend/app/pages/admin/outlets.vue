@@ -2,11 +2,20 @@
 const { token, apiBase } = useAuth()
 
 const outlets = ref<any[]>([])
+const brands = ref<any[]>([])
+const regions = ref<any[]>([])
+const templates = ref<any[]>([])
 const loading = ref(true)
 const showCreateModal = ref(false)
+const showEditModal = ref(false)
+const submitting = ref(false)
+const errorMessage = ref('')
+const editingId = ref<number | null>(null)
 
-const form = ref({
-  brand_id: 1,
+const blankForm = () => ({
+  brand_id: '',
+  region_id: '',
+  configuration_template_id: '',
   code: '',
   name: '',
   address: '',
@@ -14,6 +23,15 @@ const form = ref({
   tax_rate: 10,
   service_charge_rate: 5,
 })
+
+const form = ref(blankForm())
+
+const STATUS_BADGES: Record<string, { bg: string; text: string; dot: string }> = {
+  DRAFT: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
+  ACTIVE: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
+  INACTIVE: { bg: 'bg-slate-100', text: 'text-slate-500', dot: 'bg-slate-400' },
+  SUSPENDED: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500' },
+}
 
 const fetchOutlets = async () => {
   loading.value = true
@@ -29,123 +47,328 @@ const fetchOutlets = async () => {
   }
 }
 
-const handleCreate = async () => {
+const fetchRefs = async () => {
+  try {
+    const [bRes, rRes, tRes] = await Promise.all([
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/brands`, { headers: { Authorization: `Bearer ${token.value}` } }),
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/regions`, { headers: { Authorization: `Bearer ${token.value}` } }),
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/config-templates`, { headers: { Authorization: `Bearer ${token.value}` } }).catch(() => ({ success: false, data: [] as any[] })),
+    ])
+    brands.value = bRes.data
+    regions.value = rRes.data
+    templates.value = tRes.data
+  } catch (err) {
+    console.error(err)
+  }
+}
+
+// PRD-02 BR-HQ-04: Apply Template — isi form dari config template terpilih.
+const applyTemplate = () => {
+  const tpl = templates.value.find((t) => t.id === Number(form.value.configuration_template_id))
+  if (!tpl?.config) return
+  if (tpl.config.tax_rate != null) form.value.tax_rate = Number(tpl.config.tax_rate)
+  if (tpl.config.service_charge_rate != null) form.value.service_charge_rate = Number(tpl.config.service_charge_rate)
+}
+
+const openCreate = () => {
+  form.value = blankForm()
+  errorMessage.value = ''
+  showCreateModal.value = true
+}
+
+const openEdit = (outlet: any) => {
+  editingId.value = outlet.id
+  form.value = {
+    brand_id: outlet.brand_id,
+    region_id: outlet.region_id || '',
+    code: outlet.code,
+    name: outlet.name,
+    address: outlet.address || '',
+    phone: outlet.phone || '',
+    tax_rate: Number(outlet.tax_rate) || 0,
+    service_charge_rate: Number(outlet.service_charge_rate) || 0,
+  }
+  errorMessage.value = ''
+  showEditModal.value = true
+}
+
+const submitCreate = async () => {
+  submitting.value = true
+  errorMessage.value = ''
   try {
     await $fetch(`${apiBase}/outlets`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token.value}` },
-      body: form.value,
+      body: {
+        ...form.value,
+        brand_id: Number(form.value.brand_id),
+        region_id: Number(form.value.region_id),
+        configuration_template_id: form.value.configuration_template_id ? Number(form.value.configuration_template_id) : null,
+      },
     })
     showCreateModal.value = false
-    form.value = {
-      brand_id: 1,
-      code: '',
-      name: '',
-      address: '',
-      phone: '',
-      tax_rate: 10,
-      service_charge_rate: 5,
-    }
     await fetchOutlets()
   } catch (err: any) {
-    alert(err.data?.message || 'Gagal membuat outlet.')
+    errorMessage.value = err.data?.message || 'Gagal membuat outlet.'
+  } finally {
+    submitting.value = false
+  }
+}
+
+const submitEdit = async () => {
+  if (!editingId.value) return
+  submitting.value = true
+  errorMessage.value = ''
+  try {
+    await $fetch(`${apiBase}/outlets/${editingId.value}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token.value}` },
+      body: {
+        brand_id: Number(form.value.brand_id),
+        region_id: Number(form.value.region_id),
+        name: form.value.name,
+        address: form.value.address,
+        phone: form.value.phone,
+        tax_rate: form.value.tax_rate,
+        service_charge_rate: form.value.service_charge_rate,
+      },
+    })
+    showEditModal.value = false
+    editingId.value = null
+    await fetchOutlets()
+  } catch (err: any) {
+    errorMessage.value = err.data?.message || 'Gagal memperbarui outlet.'
+  } finally {
+    submitting.value = false
   }
 }
 
 onMounted(() => {
   fetchOutlets()
+  fetchRefs()
 })
 </script>
 
 <template>
-  <div style="padding: 24px; max-width: 1000px; margin: 0 auto;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-      <div>
-        <NuxtLink to="/" style="font-size: 13px; color: #2563eb; text-decoration: none;">&larr; Kembali ke Dashboard</NuxtLink>
-        <h1 style="font-size: 20px; font-weight: bold; margin: 6px 0 0;">Manajemen Cabang / Outlet (FRD-02)</h1>
+  <div class="min-h-screen bg-slate-100">
+    <header class="bg-slate-900 text-white">
+      <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+        <NuxtLink to="/admin/organizations" class="text-sm text-slate-300 hover:text-white transition">&larr; Struktur Organisasi</NuxtLink>
+        <div class="text-sm font-bold">Outlet & Cabang</div>
       </div>
-      <button
-        type="button"
-        @click="showCreateModal = true"
-        style="background: #2563eb; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;"
-      >
-        + Tambah Outlet Baru
-      </button>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-6 py-8">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">Manajemen Cabang / Outlet (PRD-02)</h1>
+          <p class="text-sm text-slate-500 mt-1">
+            Outlet baru berstatus <strong>DRAFT</strong> sampai diaktifkan. Setiap outlet wajib terkait brand & region.
+          </p>
+        </div>
+        <button
+          class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
+          @click="openCreate"
+        >
+          + Tambah Outlet Baru
+        </button>
+      </div>
+
+      <div v-if="errorMessage" class="mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+        {{ errorMessage }}
+      </div>
+
+      <div class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat data outlet...</div>
+        <div v-else-if="outlets.length === 0" class="px-6 py-12 text-center text-sm text-slate-400">
+          Belum ada outlet terdaftar. Klik "Tambah Outlet Baru" untuk membuat.
+        </div>
+        <table v-else class="w-full text-sm text-left">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-5 py-3.5 font-semibold">Kode</th>
+              <th class="px-5 py-3.5 font-semibold">Nama Outlet</th>
+              <th class="px-5 py-3.5 font-semibold">Brand</th>
+              <th class="px-5 py-3.5 font-semibold">Region</th>
+              <th class="px-5 py-3.5 font-semibold">Pajak & Service</th>
+              <th class="px-5 py-3.5 font-semibold text-center">Status</th>
+              <th class="px-5 py-3.5 font-semibold text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr v-for="outlet in outlets" :key="outlet.id" class="hover:bg-slate-50/70">
+              <td class="px-5 py-4 font-mono font-bold text-slate-900">{{ outlet.code }}</td>
+              <td class="px-5 py-4">
+                <div class="font-semibold text-slate-900">{{ outlet.name }}</div>
+                <div class="text-xs text-slate-500">{{ outlet.address || 'Tanpa alamat' }}</div>
+              </td>
+              <td class="px-5 py-4 text-slate-700">{{ outlet.brand?.name || '-' }}</td>
+              <td class="px-5 py-4 text-slate-700">{{ outlet.region?.name || '-' }}</td>
+              <td class="px-5 py-4 text-slate-600 text-xs">
+                Pajak {{ outlet.tax_rate }}% • Service {{ outlet.service_charge_rate }}%
+              </td>
+              <td class="px-5 py-4 text-center">
+                <span
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                  :class="[STATUS_BADGES[outlet.status]?.bg || 'bg-slate-100', STATUS_BADGES[outlet.status]?.text || 'text-slate-500']"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="STATUS_BADGES[outlet.status]?.dot || 'bg-slate-400'" />
+                  {{ outlet.status }}
+                </span>
+              </td>
+              <td class="px-5 py-4 text-right whitespace-nowrap">
+                <button
+                  class="text-xs font-semibold px-3 py-1.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
+                  @click="openEdit(outlet)"
+                >
+                  Edit
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- Modal Tambah Outlet -->
+    <div
+      v-if="showCreateModal"
+      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
+      @click.self="showCreateModal = false"
+    >
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 my-8">
+        <h2 class="text-lg font-bold text-slate-900">Tambah Outlet Baru</h2>
+        <p class="text-sm text-slate-500 mt-1 mb-6">
+          Outlet baru berstatus DRAFT. Pilih brand & region yang sudah terdaftar.
+        </p>
+
+        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
+          {{ errorMessage }}
+        </div>
+
+        <form class="space-y-4" @submit.prevent="submitCreate">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Template Konfigurasi (opsional)</label>
+            <select
+              v-model="form.configuration_template_id"
+              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              @change="applyTemplate"
+            >
+              <option value="">— Tanpa template (isi manual) —</option>
+              <option v-for="tpl in templates.filter((t) => t.is_active)" :key="tpl.id" :value="tpl.id">
+                {{ tpl.name }} ({{ tpl.code }})
+              </option>
+            </select>
+            <p class="text-xs text-slate-400 mt-1">Pilih template untuk mengisi otomatis pajak, service charge, timezone, dan currency.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Brand *</label>
+              <select v-model="form.brand_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="" disabled>Pilih brand...</option>
+                <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Region *</label>
+              <select v-model="form.region_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="" disabled>Pilih region...</option>
+                <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kode Outlet (Unik) *</label>
+            <input v-model="form.code" type="text" required placeholder="Misal: NB-BDG-01" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Outlet *</label>
+            <input v-model="form.name" type="text" required placeholder="Misal: Cabang Sudirman" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Alamat</label>
+            <textarea v-model="form.address" rows="2" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tarif Pajak (%)</label>
+              <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Service Charge (%)</label>
+              <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showCreateModal = false">
+              Batal
+            </button>
+            <button type="submit" :disabled="submitting" class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition">
+              {{ submitting ? 'Menyimpan...' : 'Simpan (DRAFT)' }}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
 
-    <!-- Outlet Table -->
-    <div style="background: white; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden;">
-      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 14px;">
-        <thead style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-          <tr>
-            <th style="padding: 12px 16px; font-weight: 600;">Kode</th>
-            <th style="padding: 12px 16px; font-weight: 600;">Nama Outlet</th>
-            <th style="padding: 12px 16px; font-weight: 600;">Brand</th>
-            <th style="padding: 12px 16px; font-weight: 600;">Pajak & Service</th>
-            <th style="padding: 12px 16px; font-weight: 600;">Status</th>
-            <th style="padding: 12px 16px; font-weight: 600;">Gudang / Kasir</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="loading">
-            <td colspan="6" style="padding: 24px; text-align: center; color: #64748b;">Memuat data outlet...</td>
-          </tr>
-          <tr v-else-if="outlets.length === 0">
-            <td colspan="6" style="padding: 24px; text-align: center; color: #64748b;">Belum ada outlet terdaftar.</td>
-          </tr>
-          <tr v-for="outlet in outlets" :key="outlet.id" style="border-bottom: 1px solid #f1f5f9;">
-            <td style="padding: 12px 16px; font-family: monospace; font-weight: bold;">{{ outlet.code }}</td>
-            <td style="padding: 12px 16px;">
-              <div style="font-weight: 600;">{{ outlet.name }}</div>
-              <div style="font-size: 12px; color: #64748b;">{{ outlet.address || 'Tanpa alamat' }}</div>
-            </td>
-            <td style="padding: 12px 16px;">{{ outlet.brand?.name || '-' }}</td>
-            <td style="padding: 12px 16px;">
-              Pajak: {{ outlet.tax_rate }}% | Service: {{ outlet.service_charge_rate }}%
-            </td>
-            <td style="padding: 12px 16px;">
-              <span style="background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
-                {{ outlet.status }}
-              </span>
-            </td>
-            <td style="padding: 12px 16px; font-size: 13px; color: #475569;">
-              {{ outlet.warehouses?.length || 0 }} Gudang • {{ outlet.registers?.length || 0 }} Register
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <!-- Modal Edit Outlet -->
+    <div
+      v-if="showEditModal"
+      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
+      @click.self="showEditModal = false"
+    >
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 my-8">
+        <h2 class="text-lg font-bold text-slate-900">Edit Outlet</h2>
+        <p class="text-sm text-slate-500 mt-1 mb-6">Perbarui data outlet yang sudah ada.</p>
 
-    <!-- Modal Form Tambah Outlet -->
-    <div v-if="showCreateModal" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50;">
-      <div style="background: white; padding: 24px; border-radius: 8px; width: 100%; max-width: 460px;">
-        <h2 style="font-size: 18px; font-weight: bold; margin: 0 0 16px;">Tambah Outlet Baru</h2>
-        <form @submit.prevent="handleCreate">
-          <div style="margin-bottom: 12px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Kode Outlet (Unik)</label>
-            <input v-model="form.code" placeholder="Misal: NB-BDG-01" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
-          </div>
-          <div style="margin-bottom: 12px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Nama Outlet</label>
-            <input v-model="form.name" placeholder="Misal: Nusantara Bistro - Bandung" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
-          </div>
-          <div style="margin-bottom: 12px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Alamat</label>
-            <textarea v-model="form.address" rows="2" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;"></textarea>
-          </div>
-          <div style="display: flex; gap: 12px; margin-bottom: 16px;">
-            <div style="flex: 1;">
-              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Tarif Pajak (%)</label>
-              <input v-model.number="form.tax_rate" type="number" step="0.5" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
+        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
+          {{ errorMessage }}
+        </div>
+
+        <form class="space-y-4" @submit.prevent="submitEdit">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Brand *</label>
+              <select v-model="form.brand_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="" disabled>Pilih brand...</option>
+                <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
+              </select>
             </div>
-            <div style="flex: 1;">
-              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Service Charge (%)</label>
-              <input v-model.number="form.service_charge_rate" type="number" step="0.5" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Region *</label>
+              <select v-model="form.region_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="" disabled>Pilih region...</option>
+                <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
+              </select>
             </div>
           </div>
-          <div style="display: flex; justify-content: flex-end; gap: 8px;">
-            <button type="button" @click="showCreateModal = false" style="background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Batal</button>
-            <button type="submit" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Simpan</button>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Outlet *</label>
+            <input v-model="form.name" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Alamat</label>
+            <textarea v-model="form.address" rows="2" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tarif Pajak (%)</label>
+              <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Service Charge (%)</label>
+              <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showEditModal = false">
+              Batal
+            </button>
+            <button type="submit" :disabled="submitting" class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition">
+              {{ submitting ? 'Menyimpan...' : 'Simpan Perubahan' }}
+            </button>
           </div>
         </form>
       </div>

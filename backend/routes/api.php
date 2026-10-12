@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\ConfigDistributionController;
+use App\Http\Controllers\Api\ConfigurationTemplateController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\FnbController;
@@ -9,6 +11,9 @@ use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\KdsController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\OutletController;
+use App\Http\Controllers\Api\OutletGroupController;
+use App\Http\Controllers\Api\OverrideController;
+use App\Http\Controllers\Api\OverridePolicyController;
 use App\Http\Controllers\Api\PaymentMethodController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PurchasingController;
@@ -61,18 +66,27 @@ Route::prefix('v1')->group(function () {
         Route::prefix('organization')->group(function () {
             Route::get('/', [OrganizationController::class, 'show'])->middleware(CheckUserPermission::class . ':org:view');
             Route::put('/', [OrganizationController::class, 'update'])->middleware(CheckUserPermission::class . ':org:manage');
+            // Create organisasi baru = onboarding tenant — khusus PLATFORM_ADMIN.
+            // SUPERADMIN_HQ hanya mengelola organisasinya sendiri.
+            Route::post('/', [OrganizationController::class, 'store'])->middleware(EnsurePlatformAdmin::class);
         });
 
         Route::get('/brands', [OrganizationController::class, 'getBrands'])->middleware(CheckUserPermission::class . ':org:view');
         Route::post('/brands', [OrganizationController::class, 'storeBrand'])->middleware(CheckUserPermission::class . ':org:manage');
+        Route::put('/brands/{id}', [OrganizationController::class, 'updateBrand'])->middleware(CheckUserPermission::class . ':org:manage');
+        Route::delete('/brands/{id}', [OrganizationController::class, 'destroyBrand'])->middleware(CheckUserPermission::class . ':org:manage');
 
         Route::get('/regions', [OrganizationController::class, 'getRegions'])->middleware(CheckUserPermission::class . ':org:view');
         Route::post('/regions', [OrganizationController::class, 'storeRegion'])->middleware(CheckUserPermission::class . ':org:manage');
+        Route::put('/regions/{id}', [OrganizationController::class, 'updateRegion'])->middleware(CheckUserPermission::class . ':org:manage');
+        Route::delete('/regions/{id}', [OrganizationController::class, 'destroyRegion'])->middleware(CheckUserPermission::class . ':org:manage');
 
         // Daftar gudang dipakai halaman inventori & purchasing untuk dropdown
         Route::get('/warehouses', [OrganizationController::class, 'getWarehouses'])
             ->middleware(CheckUserPermission::class . ':warehouse:view,inventory:view,purchasing:view');
         Route::post('/warehouses', [OrganizationController::class, 'storeWarehouse'])->middleware(CheckUserPermission::class . ':warehouse:manage');
+        Route::put('/warehouses/{id}', [OrganizationController::class, 'updateWarehouse'])->middleware(CheckUserPermission::class . ':warehouse:manage');
+        Route::delete('/warehouses/{id}', [OrganizationController::class, 'destroyWarehouse'])->middleware(CheckUserPermission::class . ':warehouse:manage');
 
         // Outlets (read butuh outlet:view, tulis butuh outlet:manage)
         Route::get('/outlets', [OutletController::class, 'index'])->middleware(CheckUserPermission::class . ':outlet:view');
@@ -278,6 +292,42 @@ Route::prefix('v1')->group(function () {
             // Serial number
             Route::post('/serials/verify', [RetailController::class, 'verifySerial'])->middleware(CheckUserPermission::class . ':retail:view');
             Route::post('/serials', [RetailController::class, 'storeSerials'])->middleware(CheckUserPermission::class . ':retail:manage');
+        });
+
+        // ─── PRD-02 BR-HQ-04: Outlet Configuration Template ──────────────────
+        Route::prefix('config-templates')->group(function () {
+            Route::get('/', [ConfigurationTemplateController::class, 'index'])->middleware(CheckUserPermission::class . ':template:view');
+            Route::post('/', [ConfigurationTemplateController::class, 'store'])->middleware(CheckUserPermission::class . ':template:manage');
+            Route::get('/{id}', [ConfigurationTemplateController::class, 'show'])->middleware(CheckUserPermission::class . ':template:view');
+            Route::put('/{id}', [ConfigurationTemplateController::class, 'update'])->middleware(CheckUserPermission::class . ':template:manage');
+            Route::delete('/{id}', [ConfigurationTemplateController::class, 'destroy'])->middleware(CheckUserPermission::class . ':template:manage');
+        });
+
+        // ─── PRD-02 BR-HQ-05: Outlet Group (target distribusi) ───────────────
+        Route::prefix('outlet-groups')->group(function () {
+            Route::get('/', [OutletGroupController::class, 'index'])->middleware(CheckUserPermission::class . ':distribution:view');
+            Route::post('/', [OutletGroupController::class, 'store'])->middleware(CheckUserPermission::class . ':distribution:manage');
+            Route::get('/{id}', [OutletGroupController::class, 'show'])->middleware(CheckUserPermission::class . ':distribution:view');
+            Route::put('/{id}', [OutletGroupController::class, 'update'])->middleware(CheckUserPermission::class . ':distribution:manage');
+            Route::delete('/{id}', [OutletGroupController::class, 'destroy'])->middleware(CheckUserPermission::class . ':distribution:manage');
+        });
+
+        // ─── PRD-02 BR-HQ-06: Distribusi Konfigurasi Pusat ───────────────────
+        Route::prefix('distributions')->group(function () {
+            Route::get('/', [ConfigDistributionController::class, 'index'])->middleware(CheckUserPermission::class . ':distribution:view');
+            Route::post('/', [ConfigDistributionController::class, 'store'])->middleware(CheckUserPermission::class . ':distribution:manage');
+            Route::get('/{id}', [ConfigDistributionController::class, 'show'])->middleware(CheckUserPermission::class . ':distribution:view');
+        });
+
+        // ─── PRD-02 BR-HQ-07/08/09: Override Governance ─────────────────────
+        Route::prefix('override-policies')->group(function () {
+            Route::get('/', [OverridePolicyController::class, 'index'])->middleware(CheckUserPermission::class . ':override:view');
+            Route::put('/', [OverridePolicyController::class, 'upsert'])->middleware(CheckUserPermission::class . ':override:manage');
+        });
+
+        Route::prefix('overrides')->group(function () {
+            Route::get('/active', [OverrideController::class, 'activeOverrides'])->middleware(CheckUserPermission::class . ':override:view');
+            Route::post('/{id}/revert', [OverrideController::class, 'revert'])->middleware(CheckUserPermission::class . ':override:manage');
         });
 
         // ─── Platform SaaS Administration (multi-tenant onboarding) ──────────

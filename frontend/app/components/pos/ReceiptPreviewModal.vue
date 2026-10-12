@@ -22,7 +22,7 @@
         <!-- Store Brand Header -->
         <div class="text-center pb-4 border-b border-dashed border-gray-300">
           <div class="font-extrabold text-base tracking-wide text-slate-900 uppercase">
-            {{ receiptData?.outlet?.name || 'Nusantara Bistro' }}
+            {{ receiptData?.outlet?.name || '-' }}
           </div>
           <div class="text-[11px] text-gray-600 mt-1">
             {{ receiptData?.outlet?.address || 'Jl. Jend. Sudirman Kav. 52, SCBD' }}

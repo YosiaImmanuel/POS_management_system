@@ -24,7 +24,7 @@
         <!-- Header -->
         <div class="text-center pb-4 border-b border-dashed border-gray-300">
           <div class="font-extrabold text-base text-slate-900 uppercase">
-            {{ summary?.shift?.outlet?.name || 'Nusantara Bistro' }}
+            {{ summary?.shift?.outlet?.name || '-' }}
           </div>
           <div class="text-[11px] font-bold text-slate-600 mt-1 uppercase tracking-wider">
             {{ isZReport ? '*** Z-REPORT (CLOSING) ***' : '*** X-REPORT (MID-SHIFT) ***' }}

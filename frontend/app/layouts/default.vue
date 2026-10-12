@@ -41,7 +41,16 @@ const navGroups = [
   {
     title: 'Administrasi (Fase 0)',
     items: [
+      { name: 'Profil Organisasi', to: '/admin/organizations', icon: '🏛️', permission: 'org:view' },
+      { name: 'Brand', to: '/admin/brands', icon: '🏷️', permission: 'org:view' },
+      { name: 'Region', to: '/admin/regions', icon: '🗺️', permission: 'org:view' },
       { name: 'Outlet & Cabang', to: '/admin/outlets', icon: '🏢', permission: 'outlet:view' },
+      { name: 'Template Konfigurasi', to: '/admin/config-templates', icon: '🧩', permission: 'template:view' },
+      { name: 'Kelompok Outlet', to: '/admin/outlet-groups', icon: '👥', permission: 'distribution:view' },
+      { name: 'Distribusi Konfigurasi', to: '/admin/distribution', icon: '📡', permission: 'distribution:view' },
+      { name: 'Kebijakan Override', to: '/admin/override-policies', icon: '🔐', permission: 'override:view' },
+      { name: 'Monitoring Override', to: '/admin/override-monitoring', icon: '👁️', permission: 'override:view' },
+      { name: 'Gudang', to: '/admin/warehouses', icon: '🏬', permission: 'warehouse:view' },
       { name: 'Metode Pembayaran', to: '/admin/payment-methods', icon: '💳', permission: 'payment-method:manage' },
       { name: 'Staf & Hak Akses', to: '/admin/users', icon: '🛡️', permission: 'user:view' },
       { name: 'Perangkat Register', to: '/admin/devices', icon: '💻', permission: 'device:view' },
@@ -86,8 +95,8 @@ const isActive = (path: string) => {
             POS
           </div>
           <div>
-            <div class="font-extrabold text-sm text-white tracking-tight leading-tight">Nusantara Bistro</div>
-            <div class="text-[11px] text-blue-400 font-medium">{{ user?.active_outlet?.name || 'Sudirman HQ' }}</div>
+            <div class="font-extrabold text-sm text-white tracking-tight leading-tight">{{ user?.organization?.name || 'POS Restaurant' }}</div>
+            <div class="text-[11px] text-blue-400 font-medium">{{ user?.active_outlet?.name || 'Belum ada outlet aktif' }}</div>
           </div>
         </div>
 

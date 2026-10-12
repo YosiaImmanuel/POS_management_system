@@ -304,10 +304,25 @@ class CatalogController extends Controller
         $outlet  = Outlet::where('organization_id', $organizationId)->findOrFail($outletId);
         $product = Product::where('organization_id', $organizationId)->findOrFail($productId);
 
+        // ── PRD-02 BR-HQ-07/08: Override Policy Guard untuk custom_price ──────
+        $user = Auth::user();
+        if (! $user->hasRole('SUPERADMIN_HQ') && array_key_exists('custom_price', $validated)) {
+            $check = \App\Http\Controllers\Api\OverrideController::checkAllowed($organizationId, 'custom_price');
+            if (! $check['allowed']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $check['message'],
+                ], 403);
+            }
+        }
+
         $outletProduct = OutletProduct::firstOrCreate(
             ['outlet_id' => $outlet->id, 'product_id' => $product->id],
             ['is_available' => true, 'is_featured' => false]
         );
+
+        // Catat nilai pusat (base_price) sebelum custom_price diubah.
+        $centralBefore = $outletProduct->custom_price;
 
         if (array_key_exists('custom_price', $validated)) {
             $outletProduct->custom_price = $validated['custom_price'];
@@ -316,6 +331,18 @@ class CatalogController extends Controller
             $outletProduct->is_available = $validated['is_available'];
         }
         $outletProduct->save();
+
+        // Catat override bila user non-HQ mengubah custom_price.
+        if (! $user->hasRole('SUPERADMIN_HQ') && array_key_exists('custom_price', $validated)) {
+            \App\Http\Controllers\Api\OverrideController::record(
+                $organizationId,
+                $outlet->id,
+                'custom_price',
+                $product->id, // central_value berisi product_id untuk revert
+                $validated['custom_price'],
+                $user->id,
+            );
+        }
 
         return response()->json([
             'data'    => $outletProduct->fresh(),

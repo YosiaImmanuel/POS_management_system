@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\ApprovalRequest;
 use App\Models\Category;
+use App\Models\ConfigDistribution;
+use App\Models\ConfigurationTemplate;
 use App\Models\Customer;
 use App\Models\DiningArea;
 use App\Models\HeldOrder;
@@ -12,6 +14,9 @@ use App\Models\ModifierGroup;
 use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Models\Outlet;
+use App\Models\OutletGroup;
+use App\Models\OutletOverride;
+use App\Models\OutletOverridePolicy;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
@@ -47,10 +52,15 @@ class AppServiceProvider extends ServiceProvider
         $organizationScoped = [
             ApprovalRequest::class, // approval lintas modul — selalu tenant-scoped
             Category::class,
+            ConfigDistribution::class,
+            ConfigurationTemplate::class,
             Customer::class,
             Order::class,           // riwayat lintas outlet, tetap dibatasi 1 organisasi
             ModifierGroup::class,   // induk modifier_options (divalidasi via whereHas)
             Outlet::class,
+            OutletGroup::class,
+            OutletOverride::class,
+            OutletOverridePolicy::class,
             PaymentMethod::class,
             Product::class,
             PurchaseOrder::class,

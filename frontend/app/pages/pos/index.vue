@@ -407,7 +407,7 @@
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">ONLINE</span>
         </div>
         <div class="font-bold text-sm text-white">{{ user?.name || 'Kasir' }}</div>
-        <div class="text-xs text-slate-400 mt-0.5">Outlet: <span class="text-slate-200">{{ user?.active_outlet?.name || 'Nusantara Bistro' }}</span></div>
+        <div class="text-xs text-slate-400 mt-0.5">Outlet: <span class="text-slate-200">{{ user?.active_outlet?.name || '-' }}</span></div>
         <div class="text-xs text-slate-400">Register: <span class="font-mono text-blue-400 font-bold">REG-01</span></div>
       </div>
 
