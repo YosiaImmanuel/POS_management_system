@@ -19,6 +19,32 @@ const password = ref('')
 const errorMessage = ref('')
 const showPassword = ref(false)
 
+/* Jam & tanggal di panel kiri (hanya tampilan) */
+const now = ref<Date | null>(null)
+let clockTimer: ReturnType<typeof setInterval> | undefined
+
+const timeText = computed(() =>
+  now.value
+    ? now.value
+        .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
+        .replace('.', ':')
+    : ''
+)
+const dateText = computed(() =>
+  now.value
+    ? now.value.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })
+    : ''
+)
+
+onMounted(() => {
+  now.value = new Date()
+  clockTimer = setInterval(() => (now.value = new Date()), 1000)
+})
+
+onBeforeUnmount(() => {
+  if (clockTimer) clearInterval(clockTimer)
+})
+
 const handleLogin = async () => {
   errorMessage.value = ''
   if (!identifier.value || !password.value) {
@@ -37,29 +63,45 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <div class="login-page relative min-h-screen flex items-center justify-center p-4 overflow-hidden">
-    <!-- Dekorasi: bintang kecil di pojok kanan atas -->
-    <svg class="absolute top-6 right-6 w-16 sm:w-24 pointer-events-none" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M50 4 C54 32 68 46 96 50 C68 54 54 68 50 96 C46 68 32 54 4 50 C32 46 46 32 50 4Z"
-            fill="#FBBF4E" stroke="#F59E42" stroke-width="3" stroke-linejoin="round" />
-    </svg>
-    <svg class="absolute top-24 right-24 sm:top-32 sm:right-40 w-8 sm:w-12 pointer-events-none" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M50 4 C54 32 68 46 96 50 C68 54 54 68 50 96 C46 68 32 54 4 50 C32 46 46 32 50 4Z"
-            fill="#FBBF4E" stroke="#F59E42" stroke-width="4" stroke-linejoin="round" />
-    </svg>
+  <div class="login-page min-h-screen flex flex-col lg:flex-row">
 
-    <!-- Dekorasi: bukit hijau di bagian bawah -->
-    <div class="hill pointer-events-none" aria-hidden="true"></div>
+    <!-- Panel kiri: info & jam (di mobile jadi header ringkas) -->
+    <aside class="side-panel relative overflow-hidden text-white lg:w-[40%] px-8 py-6 lg:px-12 lg:py-12 flex lg:flex-col justify-between items-center lg:items-stretch">
+      <!-- Dekorasi lingkaran halus -->
+      <span class="ring ring-1 pointer-events-none" aria-hidden="true"></span>
+      <span class="ring ring-2 pointer-events-none" aria-hidden="true"></span>
 
-    <div class="relative z-10 w-full max-w-sm">
-      <!-- Card -->
-      <div class="login-card rounded-xl px-8 py-9">
+      <!-- Jam & tanggal (hanya desktop) -->
+      <div class="relative hidden lg:block">
+        <p class="text-sm text-teal-100/90 capitalize">{{ dateText }}</p>
+        <p class="clock mt-2 font-semibold leading-none">{{ timeText }}</p>
+      </div>
+
+      <!-- Brand -->
+      <div class="relative">
+        <p class="text-xl lg:text-2xl font-bold tracking-tight">
+          Genzys <span class="text-teal-200">POS</span>
+        </p>
+        <p class="hidden lg:block text-xs text-teal-100/80 mt-1">
+          Platform Manajemen Restoran &amp; Kasir
+        </p>
+        <p class="hidden lg:block text-[11px] text-teal-100/60 mt-6">
+          POS Restaurant Management System &bull; v1.0
+        </p>
+      </div>
+    </aside>
+
+    <!-- Panel kanan: form login -->
+    <main class="flex-1 bg-white flex items-center justify-center px-6 py-10">
+      <div class="w-full max-w-sm">
 
         <!-- Header -->
-        <div class="text-center mb-7">
-          <h1 class="text-3xl font-bold text-white tracking-tight">Login</h1>
-          <p class="text-xs text-green-100/80 mt-1.5">
-            Platform Manajemen Restoran &amp; Kasir
+        <div class="text-center mb-8">
+          <h1 class="text-2xl font-semibold text-slate-900 tracking-tight">
+            Selamat datang
+          </h1>
+          <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+            Silakan masuk dengan akun Anda untuk melanjutkan.
           </p>
         </div>
 
@@ -85,9 +127,9 @@ const handleLogin = async () => {
               required
               autocomplete="username"
               placeholder="Email atau Username"
-              class="field w-full pl-5 pr-12 py-3 rounded-full text-sm text-white placeholder-green-50/80 transition-all"
+              class="field w-full pl-5 pr-12 py-3 rounded-full text-sm text-slate-800 placeholder-slate-400 transition-all"
             />
-            <svg class="absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-white pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg class="absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-teal-700 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.42 0-8 2.24-8 5v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1c0-2.76-3.58-5-8-5Z" />
             </svg>
           </div>
@@ -102,13 +144,13 @@ const handleLogin = async () => {
               required
               autocomplete="current-password"
               placeholder="Password"
-              class="field w-full pl-5 pr-12 py-3 rounded-full text-sm text-white placeholder-green-50/80 transition-all"
+              class="field w-full pl-5 pr-12 py-3 rounded-full text-sm text-slate-800 placeholder-slate-400 transition-all"
             />
             <button
               type="button"
               @click="showPassword = !showPassword"
               :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
-              class="absolute right-4 top-1/2 -translate-y-1/2 p-1 text-white/90 hover:text-white transition-colors rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              class="absolute right-4 top-1/2 -translate-y-1/2 p-1 text-teal-700 hover:text-teal-900 transition-colors rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
             >
               <!-- Gembok tertutup -->
               <svg v-if="!showPassword" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -121,77 +163,81 @@ const handleLogin = async () => {
             </button>
           </div>
 
-          <!-- Forgot password -->
-          <div>
-            <button
-              type="button"
-              class="text-xs font-medium text-white hover:underline focus:outline-none focus-visible:underline"
-            >
-              Forgot Password?
-            </button>
-          </div>
-
           <!-- Submit -->
           <button
             type="submit"
             :disabled="loading"
-            class="w-full py-2.5 rounded-full text-sm font-semibold bg-white text-slate-800 transition-all hover:bg-green-50 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-green-800 focus-visible:ring-white"
+            class="submit-btn w-full py-3 rounded-full text-sm font-semibold text-white transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-600"
           >
             <span v-if="loading" class="flex items-center justify-center gap-2">
-              <span class="w-4 h-4 border-2 border-green-800/30 border-t-green-800 rounded-full animate-spin inline-block"></span>
+              <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin inline-block"></span>
               Memverifikasi...
             </span>
             <span v-else>Login</span>
           </button>
         </form>
       </div>
-
-      <!-- Footer hint -->
-      <p class="relative text-center text-xs text-green-50/90 mt-5">
-        POS Restaurant Management System &bull; v1.0
-      </p>
-    </div>
+    </main>
   </div>
 </template>
 
 <style scoped>
 .login-page {
-  background: #fdf0cf;
   font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  background: #ffffff;
 }
 
-/* Bukit hijau melengkung di bawah */
-.hill {
+/* Panel kiri teal gelap */
+.side-panel {
+  background: linear-gradient(160deg, #0b5d63 0%, #064a50 100%);
+}
+.clock {
+  font-size: clamp(3rem, 6vw, 4.5rem);
+  letter-spacing: -0.02em;
+}
+
+/* Lingkaran dekoratif halus */
+.ring {
   position: absolute;
-  left: -25%;
-  bottom: -12vh;
-  width: 150%;
-  height: 42vh;
-  background: #11601f;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ring-1 {
+  width: 28rem;
+  height: 28rem;
+  right: -10rem;
+  bottom: -9rem;
+}
+.ring-2 {
+  width: 18rem;
+  height: 18rem;
+  right: -5rem;
+  bottom: -4rem;
 }
 
-/* Card hijau tua */
-.login-card {
-  background: #1b5e20;
-  box-shadow: 0 24px 40px -8px rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.2);
-}
-
-/* Input pill hijau muda */
+/* Input pill teal muda */
 .field {
-  background: #4ea35d;
+  background: #eaf3f3;
   border: 2px solid transparent;
 }
 .field:focus {
   outline: none;
-  background: #55ad65;
-  border-color: rgba(255, 255, 255, 0.85);
+  background: #ffffff;
+  border-color: #0b5d63;
 }
-/* Cegah autofill browser mengubah warna input jadi putih/kuning */
+/* Cegah autofill browser mengubah warna input */
 .field:-webkit-autofill {
-  -webkit-text-fill-color: #fff;
-  box-shadow: 0 0 0 1000px #4ea35d inset;
+  -webkit-text-fill-color: #1e293b;
+  box-shadow: 0 0 0 1000px #eaf3f3 inset;
   transition: background-color 9999s ease-in-out 0s;
 }
 
+/* Tombol teal */
+.submit-btn {
+  background: #0b5d63;
+  box-shadow: 0 8px 16px -6px rgba(11, 93, 99, 0.55);
+}
+.submit-btn:hover:not(:disabled) {
+  background: #084c51;
+}
 </style>
