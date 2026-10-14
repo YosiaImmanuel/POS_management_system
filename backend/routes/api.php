@@ -185,6 +185,9 @@ Route::prefix('v1')->group(function () {
             // POS Catalog (optimized)
             Route::get('/catalog', [CatalogController::class, 'posCatalog'])->middleware(CheckUserPermission::class . ':pos:access');
 
+            // Register outlet aktif (dipakai terminal POS; cukup pos:access)
+            Route::get('/registers', [PosController::class, 'registers'])->middleware(CheckUserPermission::class . ':pos:access');
+
             // Shifts
             Route::get('/shifts/current', [PosController::class, 'currentShift'])->middleware(CheckUserPermission::class . ':pos:access');
             Route::post('/shifts/open', [PosController::class, 'openShift'])->middleware(CheckUserPermission::class . ':shift:open');

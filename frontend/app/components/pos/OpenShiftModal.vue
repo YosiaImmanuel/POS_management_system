@@ -57,7 +57,7 @@
 import { ref } from 'vue'
 import { usePosShiftStore } from '~/stores/usePosShiftStore'
 
-const props = defineProps<{ show: boolean; registerId: number }>()
+const props = defineProps<{ show: boolean; registerId: number | null }>()
 const emit = defineEmits(['close', 'opened'])
 
 const shiftStore = usePosShiftStore()
@@ -72,6 +72,10 @@ const formatCurrency = (v: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v)
 
 async function openShift() {
+  if (!props.registerId) {
+    error.value = 'Register kasir tidak ditemukan untuk outlet ini. Tambahkan lewat menu "Perangkat Register".'
+    return
+  }
   loading.value = true
   error.value = ''
   try {

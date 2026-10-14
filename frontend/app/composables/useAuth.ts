@@ -69,6 +69,10 @@ export const useAuth = () => {
       if (res.success) {
         token.value = res.data.token
         user.value = res.data.user
+        // Login backoffice bukan sesi terminal kasir: buang sesi terminal lama
+        // agar header X-Outlet-Id dari perangkat sebelumnya tidak bocor ke user
+        // ini (bisa memicu 403 OUTLET_ACCESS_DENIED di seluruh halaman POS).
+        terminal.value = null
         pinVerified.value = false // Require PIN next
         return { success: true, message: res.message, user: res.data.user }
       }

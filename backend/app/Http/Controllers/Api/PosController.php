@@ -17,6 +17,7 @@ use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Register;
 use App\Models\Shift;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -41,9 +42,27 @@ class PosController extends Controller
 
     // ─── Shift Management ─────────────────────────────────────────────────────
 
+    /**
+     * Daftar register pada outlet aktif. Dipakai terminal POS untuk menemukan
+     * register tanpa butuh permission outlet:view (yang tidak dimiliki kasir).
+     */
+    public function registers(): JsonResponse
+    {
+        $registers = Register::where('outlet_id', Auth::user()->current_outlet_id)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get(['id', 'outlet_id', 'register_number', 'name', 'is_active', 'current_shift_id']);
+
+        return response()->json(['data' => $registers]);
+    }
+
     public function currentShift(Request $request): JsonResponse
     {
-        $shift = Shift::where('register_id', $request->register_id)
+        if (! $request->filled('register_id') || ! is_numeric($request->register_id)) {
+            return response()->json(['data' => null]);
+        }
+
+        $shift = Shift::where('register_id', (int) $request->register_id)
             ->where('status', 'OPEN')
             ->with('user')
             ->first();

@@ -148,7 +148,7 @@ const props = defineProps<{
   show: boolean
   hasActiveCart: boolean
   cartData?: any
-  registerId: number
+  registerId: number | null
 }>()
 
 const emit = defineEmits<{

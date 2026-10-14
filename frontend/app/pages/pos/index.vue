@@ -595,7 +595,34 @@ const lastChange = ref<number>(0)
 const currentShiftSummaryData = ref<any>(null)
 const submitting = ref(false)
 
-const registerId = computed(() => terminal.value?.register?.id || 1)
+const registerId = ref<number | null>(terminal.value?.register?.id ?? null)
+
+async function resolveRegisterId() {
+  if (registerId.value) return
+
+  // Pakai endpoint POS (cukup pos:access) — bukan /outlets, karena kasir tidak
+  // punya permission outlet:view sehingga /outlets akan 403.
+  const fetchRegisters = async (): Promise<any[]> => {
+    const res = await $api('/pos/registers')
+    return res.data || []
+  }
+
+  let registers: any[] = []
+  try {
+    registers = await fetchRegisters()
+  } catch (e) {
+    // Percobaan pertama bisa gagal (403) bila cookie terminal lama menunjuk outlet
+    // lain. Plugin api membuang cookie tersebut, jadi coba sekali lagi.
+    try {
+      registers = await fetchRegisters()
+    } catch (e2) {
+      console.error('Gagal memuat register outlet:', e2)
+      return
+    }
+  }
+
+  registerId.value = registers[0]?.id ?? null
+}
 
 // Computed
 const allProducts = computed(() => catalog.value.flatMap((c) => c.products || []))
@@ -664,11 +691,14 @@ onMounted(async () => {
     loadingCatalog.value = false
   }
 
-  try {
-    const regId = registerId.value
-    const data = await $api(`/pos/shifts/current?register_id=${regId}`)
-    if (data.data) shiftStore.setShift(data.data)
-  } catch {}
+  await resolveRegisterId()
+
+  if (registerId.value) {
+    try {
+      const data = await $api(`/pos/shifts/current?register_id=${registerId.value}`)
+      if (data.data) shiftStore.setShift(data.data)
+    } catch {}
+  }
 })
 
 function openModifierModal(product: any) {
@@ -678,10 +708,15 @@ function openModifierModal(product: any) {
 
 async function submitOrder() {
   if (cart.items.length === 0 || !shiftStore.currentShift) return
+  const regId = registerId.value
+  if (!regId) {
+    alert('Register kasir untuk outlet ini belum terdaftar. Tambahkan lewat menu "Perangkat Register".')
+    return
+  }
   submitting.value = true
 
   try {
-    const payload = cart.toOrderPayload(registerId.value, shiftStore.currentShift.id, uuidv4())
+    const payload = cart.toOrderPayload(regId, shiftStore.currentShift.id, uuidv4())
     const data = await $api('/pos/orders', { method: 'POST', body: payload })
 
     if (cart.diningTableId) {

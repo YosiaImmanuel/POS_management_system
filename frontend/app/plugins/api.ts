@@ -28,6 +28,12 @@ export default defineNuxtPlugin((nuxtApp) => {
         token.value = null
         navigateTo('/login')
       }
+      // Sesi terminal (pos_terminal) menunjuk outlet yang tidak bisa diakses user
+      // (mis. sisa sesi kasir outlet lain). Buang cookie terminal agar request
+      // berikutnya memakai konteks outlet milik user, bukan 403 terus-menerus.
+      if (response.status === 403 && (response._data as any)?.error_code === 'OUTLET_ACCESS_DENIED' && terminal.value) {
+        terminal.value = null
+      }
     },
   })
 
