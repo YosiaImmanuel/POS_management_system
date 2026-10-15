@@ -36,8 +36,7 @@ class RoleAndPermissionSeeder extends Seeder
             // User & RBAC
             ['name' => 'user:view', 'group_name' => 'user', 'description' => 'Melihat daftar pengguna'],
             ['name' => 'user:create', 'group_name' => 'user', 'description' => 'Membuat pengguna baru'],
-            ['name' => 'user:update', 'group_name' => 'user', 'description' => 'Mengubah profil, role, dan scope pengguna'],
-            ['name' => 'user:delete', 'group_name' => 'user', 'description' => 'Menonaktifkan pengguna'],
+            ['name' => 'user:update', 'group_name' => 'user', 'description' => 'Mengubah profil, role, scope, dan status (nonaktifkan/aktifkan) pengguna'],
             ['name' => 'role:view', 'group_name' => 'user', 'description' => 'Melihat daftar role'],
             ['name' => 'role:manage', 'group_name' => 'user', 'description' => 'Mengelola role dan matriks permission'],
 

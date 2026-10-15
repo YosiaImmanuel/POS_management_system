@@ -5,9 +5,15 @@ const users = ref<any[]>([])
 const roles = ref<any[]>([])
 const outlets = ref<any[]>([])
 const loading = ref(true)
-const showCreateModal = ref(false)
+const saving = ref(false)
 
-const form = ref({
+const showModal = ref(false)
+const modalMode = ref<'create' | 'edit'>('create')
+const editingId = ref<number | null>(null)
+
+const isEdit = computed(() => modalMode.value === 'edit')
+
+const emptyForm = () => ({
   name: '',
   username: '',
   email: '',
@@ -18,10 +24,14 @@ const form = ref({
   outlet_ids: [] as number[],
 })
 
+const form = ref(emptyForm())
+
+const authHeader = () => ({ Authorization: `Bearer ${token.value}` })
+
 // PIN hanya untuk role yang login POS via pin_hash
 const needsPin = computed(() => {
   const pinRoleIds = roles.value
-    .filter((r: any) => ['CASHIER', 'SUPERADMIN_HQ'].includes(r.name))
+    .filter((r: any) => ['CASHIER', 'SUPERADMIN_HQ', 'KITCHEN_STAFF'].includes(r.name))
     .map((r: any) => r.id)
   return form.value.role_ids.some((id) => pinRoleIds.includes(id))
 })
@@ -30,15 +40,9 @@ const fetchData = async () => {
   loading.value = true
   try {
     const [usersRes, rolesRes, outletsRes] = await Promise.all([
-      $fetch<{ success: boolean; data: any }>(`${apiBase}/users`, {
-        headers: { Authorization: `Bearer ${token.value}` },
-      }),
-      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/roles`, {
-        headers: { Authorization: `Bearer ${token.value}` },
-      }),
-      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/outlets`, {
-        headers: { Authorization: `Bearer ${token.value}` },
-      }),
+      $fetch<{ success: boolean; data: any }>(`${apiBase}/users`, { headers: authHeader() }),
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/roles`, { headers: authHeader() }),
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/outlets`, { headers: authHeader() }),
     ])
     users.value = usersRes.data.data || usersRes.data
     roles.value = rolesRes.data
@@ -50,33 +54,83 @@ const fetchData = async () => {
   }
 }
 
-const handleCreate = async () => {
+const openCreate = () => {
+  modalMode.value = 'create'
+  editingId.value = null
+  form.value = emptyForm()
+  showModal.value = true
+}
+
+const openEdit = (userItem: any) => {
+  modalMode.value = 'edit'
+  editingId.value = userItem.id
+  form.value = {
+    name: userItem.name ?? '',
+    username: userItem.username ?? '',
+    email: userItem.email ?? '',
+    phone: userItem.phone ?? '',
+    password: '', // kosong = jangan ubah password
+    pin: '',      // kosong = jangan ubah PIN
+    role_ids: (userItem.roles || []).map((r: any) => r.id),
+    outlet_ids: (userItem.outlets || []).map((o: any) => o.id),
+  }
+  showModal.value = true
+}
+
+const handleSubmit = async () => {
   if (form.value.role_ids.length === 0) {
     alert('Pilih minimal 1 role.')
     return
   }
+  if (!isEdit.value && !form.value.password) {
+    alert('Password wajib diisi untuk staf baru.')
+    return
+  }
+  if (needsPin.value && !isEdit.value && !form.value.pin) {
+    alert('PIN kasir wajib diisi (6 digit).')
+    return
+  }
+  if (needsPin.value && form.value.pin && form.value.pin.length !== 6) {
+    alert('PIN harus 6 digit.')
+    return
+  }
+
+  saving.value = true
   try {
-    const body: Record<string, any> = { ...form.value }
-    if (!needsPin.value) body.pin = ''
-    await $fetch(`${apiBase}/users`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token.value}` },
-      body,
-    })
-    showCreateModal.value = false
-    form.value = {
-      name: '',
-      username: '',
-      email: '',
-      phone: '',
-      password: 'password123',
-      pin: '',
-      role_ids: [],
-      outlet_ids: [],
+    const body: Record<string, any> = {
+      name: form.value.name,
+      email: form.value.email,
+      username: form.value.username || null,
+      phone: form.value.phone || null,
+      role_ids: form.value.role_ids,
+      outlet_ids: form.value.outlet_ids,
     }
+
+    if (isEdit.value) {
+      // Hanya kirim password/PIN bila diisi (kosong = biarkan seperti semula).
+      if (form.value.password) body.password = form.value.password
+      if (needsPin.value && form.value.pin) body.pin = form.value.pin
+      await $fetch(`${apiBase}/users/${editingId.value}`, {
+        method: 'PUT',
+        headers: authHeader(),
+        body,
+      })
+    } else {
+      body.password = form.value.password
+      body.pin = needsPin.value ? form.value.pin : ''
+      await $fetch(`${apiBase}/users`, {
+        method: 'POST',
+        headers: authHeader(),
+        body,
+      })
+    }
+
+    showModal.value = false
     await fetchData()
   } catch (err: any) {
-    alert(err.data?.message || 'Gagal menambahkan staf.')
+    alert(err.data?.message || (isEdit.value ? 'Gagal memperbarui staf.' : 'Gagal menambahkan staf.'))
+  } finally {
+    saving.value = false
   }
 }
 
@@ -85,7 +139,7 @@ const toggleStatus = async (userItem: any) => {
   try {
     await $fetch(`${apiBase}/users/${userItem.id}/status`, {
       method: 'PATCH',
-      headers: { Authorization: `Bearer ${token.value}` },
+      headers: authHeader(),
       body: { status: newStatus },
     })
     userItem.status = newStatus
@@ -100,7 +154,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div style="padding: 24px; max-width: 1000px; margin: 0 auto;">
+  <div style="padding: 24px; max-width: 1100px; margin: 0 auto;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
       <div>
         <NuxtLink to="/" style="font-size: 13px; color: #2563eb; text-decoration: none;">&larr; Kembali ke Dashboard</NuxtLink>
@@ -108,7 +162,7 @@ onMounted(() => {
       </div>
       <button
         type="button"
-        @click="showCreateModal = true"
+        @click="openCreate"
         style="background: #2563eb; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;"
       >
         + Tambah Staf Baru
@@ -171,38 +225,83 @@ onMounted(() => {
               </span>
             </td>
             <td style="padding: 12px 16px;">
-              <button
-                type="button"
-                @click="toggleStatus(userItem)"
-                style="font-size: 12px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; cursor: pointer;"
-              >
-                {{ userItem.status === 'ACTIVE' ? 'Suspend' : 'Aktifkan' }}
-              </button>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button
+                  type="button"
+                  @click="openEdit(userItem)"
+                  style="font-size: 12px; padding: 4px 10px; border: 1px solid #bfdbfe; border-radius: 4px; background: #eff6ff; color: #1d4ed8; font-weight: 600; cursor: pointer;"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  @click="toggleStatus(userItem)"
+                  style="font-size: 12px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; cursor: pointer;"
+                >
+                  {{ userItem.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan' }}
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <!-- Modal Form Tambah Staf -->
-    <div v-if="showCreateModal" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50;">
-      <div style="background: white; padding: 24px; border-radius: 8px; width: 100%; max-width: 480px;">
-        <h2 style="font-size: 18px; font-weight: bold; margin: 0 0 16px;">Tambah Pengguna / Staf Baru</h2>
-        <form @submit.prevent="handleCreate">
+    <!-- Modal Form Tambah / Edit Staf -->
+    <div v-if="showModal" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;">
+      <div style="background: white; padding: 24px; border-radius: 8px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;">
+        <h2 style="font-size: 18px; font-weight: bold; margin: 0 0 16px;">
+          {{ isEdit ? 'Edit Pengguna / Staf' : 'Tambah Pengguna / Staf Baru' }}
+        </h2>
+        <form @submit.prevent="handleSubmit">
           <div style="margin-bottom: 12px;">
             <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Nama Lengkap</label>
             <input v-model="form.name" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
           </div>
+
           <div style="display: flex; gap: 12px; margin-bottom: 12px;">
             <div style="flex: 1;">
               <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Email</label>
               <input v-model="form.email" type="email" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
             </div>
-            <div v-if="needsPin" style="flex: 1;">
-              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">PIN Kasir (6 digit)</label>
-              <input v-model="form.pin" maxlength="6" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
+            <div style="flex: 1;">
+              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Username (opsional)</label>
+              <input v-model="form.username" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
             </div>
           </div>
+
+          <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+            <div style="flex: 1;">
+              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">No. HP (opsional)</label>
+              <input v-model="form.phone" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
+            </div>
+            <div style="flex: 1;">
+              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
+                Password <span v-if="isEdit" style="color: #64748b; font-weight: 400;">(kosongkan jika tidak diubah)</span>
+              </label>
+              <input
+                v-model="form.password"
+                type="text"
+                :required="!isEdit"
+                :placeholder="isEdit ? 'Tidak diubah' : ''"
+                style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;"
+              />
+            </div>
+          </div>
+
+          <div v-if="needsPin" style="margin-bottom: 12px;">
+            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
+              PIN Kasir (6 digit) <span v-if="isEdit" style="color: #64748b; font-weight: 400;">(kosongkan jika tidak diubah)</span>
+            </label>
+            <input
+              v-model="form.pin"
+              maxlength="6"
+              :required="!isEdit"
+              :placeholder="isEdit ? 'Tidak diubah' : ''"
+              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;"
+            />
+          </div>
+
           <div style="margin-bottom: 12px;">
             <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Pilih Role</label>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -212,6 +311,7 @@ onMounted(() => {
               </label>
             </div>
           </div>
+
           <div style="margin-bottom: 16px;">
             <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Tugaskan ke Outlet (Scope Cabang)</label>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -221,9 +321,12 @@ onMounted(() => {
               </label>
             </div>
           </div>
+
           <div style="display: flex; justify-content: flex-end; gap: 8px;">
-            <button type="button" @click="showCreateModal = false" style="background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Batal</button>
-            <button type="submit" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Simpan</button>
+            <button type="button" @click="showModal = false" style="background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Batal</button>
+            <button type="submit" :disabled="saving" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+              {{ saving ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Simpan') }}
+            </button>
           </div>
         </form>
       </div>

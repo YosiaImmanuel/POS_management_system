@@ -19,6 +19,7 @@ const navGroups = [
     items: [
       { name: 'Denah Meja', to: '/pos/tables', icon: '🪑', permission: 'fnb:view_tables' },
       { name: 'KDS Dapur', to: '/kds', icon: '🍳', permission: 'fnb:operate_kds' },
+      { name: 'KDS Display (TV)', to: '/kds/display', icon: '📺', permission: 'fnb:operate_kds' },
       { name: 'Layout Meja', to: '/admin/fnb/table-layout', icon: '🗺️', permission: 'fnb:manage_tables' },
       { name: 'Resep & BOM', to: '/admin/fnb/recipes', icon: '📋', permission: 'fnb:manage_recipes' },
     ],
