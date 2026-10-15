@@ -48,7 +48,7 @@
           </div>
           <div class="flex justify-between">
             <span class="text-gray-500">Tipe Layanan</span>
-            <span class="font-semibold uppercase">{{ receiptData?.order_type || 'DINE_IN' }}</span>
+            <span class="font-semibold uppercase">{{ receiptData?.order_type || 'TAKE_AWAY' }}</span>
           </div>
           <div v-if="receiptData?.customer" class="flex justify-between">
             <span class="text-gray-500">Pelanggan</span>

@@ -657,6 +657,10 @@ onMounted(async () => {
     } catch {
       cart.tableIdentifier = String(tableId)
     }
+  } else {
+    // Dibuka tanpa meja → jangan default DINE_IN, supaya order tidak salah
+    // tercatat sebagai dine-in tanpa meja.
+    cart.orderType = 'TAKE_AWAY'
   }
 
   try {
@@ -819,7 +823,7 @@ function onOrderResumed(cartData: any) {
   if (cartData?.items) {
     cart.items = cartData.items
     cart.customerId = cartData.customer_id ?? null
-    cart.orderType = cartData.order_type ?? 'DINE_IN'
+    cart.orderType = cartData.order_type ?? 'TAKE_AWAY'
   }
 }
 

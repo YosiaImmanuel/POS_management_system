@@ -24,7 +24,9 @@ export const usePosCartStore = defineStore('posCart', () => {
   const items = ref<CartItem[]>([])
   const customerId = ref<number | null>(null)
   const customerName = ref<string>('')
-  const orderType = ref<'DINE_IN' | 'TAKE_AWAY' | 'DELIVERY'>('DINE_IN')
+  // Default Take Away: dine-in hanya dipakai bila meja benar-benar terpasang
+  // (POS dibuka dari Layout Meja lewat ?table_id=).
+  const orderType = ref<'DINE_IN' | 'TAKE_AWAY' | 'DELIVERY'>('TAKE_AWAY')
   const diningTableId = ref<number | null>(null)
   const tableIdentifier = ref<string>('')
   const orderNotes = ref<string>('')
@@ -134,6 +136,8 @@ export const usePosCartStore = defineStore('posCart', () => {
     manualDiscount.value = 0
     diningTableId.value = null
     tableIdentifier.value = ''
+    // Tanpa meja → kembali ke default Take Away, jangan tinggalkan DINE_IN basi.
+    orderType.value = 'TAKE_AWAY'
   }
 
   function toOrderPayload(registerId: number, shiftId: number, idempotencyKey: string) {
