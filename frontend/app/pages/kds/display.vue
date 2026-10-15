@@ -189,7 +189,8 @@ onUnmounted(() => {
   gap: 0.75rem;
   overflow-y: auto;
   padding: 1.25rem;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  /* 3 kartu per baris, seperti gambar contoh */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   scrollbar-width: none;
 }
 .col__body::-webkit-scrollbar {
@@ -201,13 +202,15 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 3.5rem;
-  border-radius: 0.4rem;
+  /* Persegi panjang lebar (sekitar 1.8 : 1), sudut sedikit membulat */
+  aspect-ratio: 11 / 6;
+  border-radius: 0.5rem;
   background: var(--pill);
-  font-size: 1.75rem;
-  font-weight: 700;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  font-size: clamp(1.25rem, 2.2vw, 2.5rem);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: #fff;
 }
-</style>  
+</style>
