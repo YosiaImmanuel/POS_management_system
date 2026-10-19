@@ -85,6 +85,12 @@ function toggleItem(ticket: Ticket, item: any) {
   checkedItems.value = next
 }
 
+function itemModifiers(item: any): any[] {
+  const mods = item.order_item?.modifiers || item.modifiers
+  if (Array.isArray(mods)) return mods
+  return []
+}
+
 async function loadTickets() {
   try {
     const response = await $api('/kds/tickets')
@@ -243,18 +249,64 @@ onUnmounted(() => {
         <!-- Daftar item -->
         <div class="divide-y divide-slate-100 px-4">
           <div v-for="(item, index) in ticket.items" :key="item.id || index" class="py-3">
-            <div class="flex items-center gap-3">
-              <p class="min-w-0 flex-1 truncate text-sm font-bold" :class="checkedItems.has(itemKey(ticket, item)) ? 'text-slate-300 line-through' : ''">{{ item.order_item?.product?.name || item.name }}</p>
-              <span class="text-sm font-bold text-slate-500">{{ item.order_item?.quantity || item.quantity }}x</span>
-              <button
-                class="flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition"
-                :class="checkedItems.has(itemKey(ticket, item)) ? 'border-emerald-500 bg-emerald-500' : 'border-slate-300 bg-white hover:border-slate-400'"
-                @click="toggleItem(ticket, item)"
-              >
-                <svg v-if="checkedItems.has(itemKey(ticket, item))" class="h-3 w-3 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-              </button>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <p
+                  class="text-sm font-bold leading-snug"
+                  :class="checkedItems.has(itemKey(ticket, item)) ? 'text-slate-300 line-through' : 'text-slate-900'"
+                >
+                  {{ item.order_item?.product?.name || item.name }}
+                </p>
+
+                <!-- Varian (bila ada) -->
+                <p
+                  v-if="item.order_item?.variant?.name || item.variant"
+                  class="mt-0.5 text-xs font-semibold"
+                  :class="checkedItems.has(itemKey(ticket, item)) ? 'text-slate-300 line-through' : 'text-slate-500'"
+                >
+                  Varian: {{ item.order_item?.variant?.name || item.variant }}
+                </p>
+
+                <!-- Modifier / Topping (mis. Level pedas, ekstra keju, dll.) -->
+                <div v-if="itemModifiers(item).length" class="mt-1.5 space-y-1">
+                  <div
+                    v-for="(mod, mIdx) in itemModifiers(item)"
+                    :key="mIdx"
+                    class="flex items-center gap-1.5 text-xs font-semibold"
+                    :class="checkedItems.has(itemKey(ticket, item)) ? 'text-slate-300 line-through' : 'text-slate-700'"
+                  >
+                    <span class="text-amber-500 font-extrabold leading-none">+</span>
+                    <span
+                      class="rounded px-1.5 py-0.5 font-bold transition"
+                      :class="checkedItems.has(itemKey(ticket, item)) ? 'bg-slate-100 text-slate-300 border border-slate-200' : 'bg-amber-50 text-amber-900 border border-amber-200/70'"
+                    >
+                      {{ typeof mod === 'object' ? mod.name : mod }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Catatan Tambahan (notes) di bawah modifier -->
+                <div
+                  v-if="item.order_item?.notes || item.notes"
+                  class="mt-2 flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition"
+                  :class="checkedItems.has(itemKey(ticket, item)) ? 'bg-slate-50 text-slate-300 border border-slate-200 line-through' : 'bg-orange-50/90 text-orange-900 border border-orange-200/80'"
+                >
+                  <span class="shrink-0 text-orange-600" :class="checkedItems.has(itemKey(ticket, item)) ? 'opacity-30' : ''">📝</span>
+                  <span class="break-words italic">{{ item.order_item?.notes || item.notes }}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 pt-0.5">
+                <span class="text-sm font-bold text-slate-500">{{ item.order_item?.quantity || item.quantity }}x</span>
+                <button
+                  class="flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition"
+                  :class="checkedItems.has(itemKey(ticket, item)) ? 'border-emerald-500 bg-emerald-500' : 'border-slate-300 bg-white hover:border-slate-400'"
+                  @click="toggleItem(ticket, item)"
+                >
+                  <svg v-if="checkedItems.has(itemKey(ticket, item))" class="h-3 w-3 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                </button>
+              </div>
             </div>
-            <p v-if="item.order_item?.notes || item.notes" class="mt-1 pl-1 text-xs font-semibold text-amber-600">{{ item.order_item?.notes || item.notes }}</p>
           </div>
         </div>
 

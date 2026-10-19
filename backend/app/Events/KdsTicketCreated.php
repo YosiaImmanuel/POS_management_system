@@ -34,9 +34,14 @@ class KdsTicketCreated implements ShouldBroadcastNow
             'table_identifier' => $order?->table_identifier,
             'created_at'       => $this->ticket->created_at?->toIso8601String(),
             'items'            => $this->ticket->items->map(fn ($item) => [
-                'name'     => $item->orderItem?->product?->name,
-                'quantity' => $item->orderItem?->quantity,
-                'notes'    => $item->orderItem?->notes,
+                'name'      => $item->orderItem?->product?->name,
+                'variant'   => $item->orderItem?->variant?->name,
+                'modifiers' => $item->orderItem?->modifiers?->map(fn ($m) => [
+                    'id'   => $m->id,
+                    'name' => $m->name,
+                ])->values()->toArray() ?? [],
+                'quantity'  => $item->orderItem?->quantity,
+                'notes'     => $item->orderItem?->notes,
             ])->toArray(),
         ];
     }

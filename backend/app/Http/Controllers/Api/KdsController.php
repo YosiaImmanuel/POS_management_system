@@ -102,7 +102,13 @@ class KdsController extends Controller
                 $q->whereIn('status', ['PENDING', 'PREPARING', 'READY'])
                     ->orWhere(fn ($served) => $served->where('status', 'SERVED')->whereDate('completed_at', today()));
             })
-            ->with(['items.orderItem.product', 'order', 'station:id,name'])
+            ->with([
+                'items.orderItem.product',
+                'items.orderItem.variant',
+                'items.orderItem.modifiers',
+                'order',
+                'station:id,name',
+            ])
             ->oldest()
             ->get();
 
@@ -127,7 +133,12 @@ class KdsController extends Controller
 
         $query = KdsTicket::where('kitchen_station_id', $station->id)
             ->whereIn('status', ['PENDING', 'PREPARING', 'READY', 'SERVED'])
-            ->with(['items.orderItem.product', 'order'])
+            ->with([
+                'items.orderItem.product',
+                'items.orderItem.variant',
+                'items.orderItem.modifiers',
+                'order',
+            ])
             ->oldest();
 
         // Riwayat SERVED dipangkas: hanya tiket selesai hari ini yang ikut tampil

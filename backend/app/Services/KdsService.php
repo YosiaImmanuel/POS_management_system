@@ -67,7 +67,7 @@ class KdsService
                 ]);
             }
 
-            $tickets[] = $ticket->fresh(['items.orderItem.product', 'order']);
+            $tickets[] = $ticket->fresh(['items.orderItem.product', 'items.orderItem.variant', 'items.orderItem.modifiers', 'order']);
         }
 
         return $tickets;
@@ -136,7 +136,7 @@ class KdsService
         // Idempoten: klik ganda / permintaan yang meminta status yang sama
         // dianggap sukses tanpa efek (mencegah error 422 di layar KDS).
         if ($ticket->status === $status) {
-            return $ticket->fresh(['items.orderItem.product', 'order']);
+            return $ticket->fresh(['items.orderItem.product', 'items.orderItem.variant', 'items.orderItem.modifiers', 'order']);
         }
 
         $allowedTransitions = [
@@ -174,6 +174,6 @@ class KdsService
             $ticket->items()->update(['status' => $itemStatus]);
         }
 
-        return $ticket->fresh(['items.orderItem.product', 'order']);
+        return $ticket->fresh(['items.orderItem.product', 'items.orderItem.variant', 'items.orderItem.modifiers', 'order']);
     }
 }
