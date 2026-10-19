@@ -193,7 +193,7 @@ const processSubClass = computed(() => {
   const count = processOrders.value.length
   if (count <= 1) return 'text-2xl'
   if (count <= 4) return 'text-lg'
-  return 'text-sm'
+  return 'text-base'
 })
 
 async function loadTickets() {
@@ -285,15 +285,15 @@ onUnmounted(() => {
             <span class="font-bold tabular-nums text-[#4a4a4a]" :class="processNumberClass">
               {{ order.number }}
             </span>
-            <span class="mt-3 font-bold text-slate-500" :class="processSubClass">
-              {{ order.tableIdentifier }}
-            </span>
-            <span
-              class="font-bold uppercase tracking-[0.2em] text-slate-500"
-              :class="processSubClass"
-            >
-              {{ orderTypeLabel(order.orderType) }}
-            </span>
+            <span class="mt-3 font-semibold uppercase text-slate-600" :class="processSubClass">
+  {{ order.tableIdentifier }}
+</span>
+<span
+  class="font-bold uppercase tracking-wider text-slate-600"
+  :class="processSubClass"
+>
+  {{ orderTypeLabel(order.orderType) }}
+</span>
           </article>
           <p
             v-if="!column.orders.length"
@@ -314,8 +314,8 @@ onUnmounted(() => {
               {{ order.number }}
             </span>
             <div class="flex flex-col leading-tight">
-              <span class="text-xl font-bold uppercase text-slate-700">{{ order.tableIdentifier }}</span>
-              <span class="text-base font-bold uppercase tracking-wider text-slate-500">
+              <span class="text-xl font-semibold uppercase text-slate-600">{{ order.tableIdentifier }}</span>
+              <span class="text-base font-bold uppercase tracking-wider text-slate-600">
                 {{ orderTypeLabel(order.orderType) }}
               </span>
             </div>
