@@ -65,6 +65,11 @@ onMounted(() => {
     navigateTo('/login')
     return
   }
+  // [OOS-001] Role KDS Display tidak memakai PIN; langsung ke layar display.
+  if ((user.value?.roles || []).includes('KDS_DISPLAY')) {
+    navigateTo('/kds/display')
+    return
+  }
   window.addEventListener('keydown', handleKeydown)
 })
 
@@ -101,6 +106,11 @@ const handleVerifyPin = async () => {
   const res = await verifyMyPin(pin.value)
   if (res.success) {
     const roles: string[] = user.value?.roles || []
+    // [OOS-001] Role KDS Display langsung ke layar display.
+    if (roles.includes('KDS_DISPLAY')) {
+      navigateTo('/kds/display')
+      return
+    }
     const isCashierOnly = roles.includes('CASHIER') && !roles.includes('SUPERADMIN_HQ') && !roles.includes('STORE_MANAGER')
     if (isCashierOnly) {
       navigateTo('/pos')

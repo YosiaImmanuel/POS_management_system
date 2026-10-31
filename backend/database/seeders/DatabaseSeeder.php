@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RoleAndPermissionSeeder::class,
+            KdsDisplayRoleSeeder::class, // [OOS-001] role KDS Display read-only
             PlatformAdminSeeder::class,
             InitialOrganizationSeeder::class,
             Fase1DemoSeeder::class,

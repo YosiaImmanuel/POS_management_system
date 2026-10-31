@@ -8,6 +8,8 @@
  *
  * Akses cukup permission `fnb:operate_kds` (diatur aturan global `/kds`),
  * TIDAK memakai middleware 'kds-staff' agar manager/superadmin juga bisa memantau.
+ * [OOS-001] Role KDS_DISPLAY (read-only, tanpa PIN) diatur di auth.global.ts —
+ * lihat docs/OUT_OF_SCOPE.md.
  * Cakupan data mengikuti outlet aktif user yang login (current_outlet_id).
  */
 interface Ticket {

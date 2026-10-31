@@ -127,7 +127,9 @@ class UserController extends Controller
             $updateData['password'] = Hash::make($validated['password']);
         }
 
-        if (isset($validated['pin'])) {
+        // Gunakan array_key_exists agar pin kosong (dikonversi menjadi null)
+        // tetap dianggap permintaan menghapus PIN, bukan diabaikan.
+        if (array_key_exists('pin', $validated)) {
             $updateData['pin_hash'] = ! empty($validated['pin']) ? Hash::make($validated['pin']) : null;
         }
 

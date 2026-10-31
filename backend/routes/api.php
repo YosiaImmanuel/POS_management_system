@@ -346,9 +346,10 @@ Route::prefix('v1')->group(function () {
 
         // ─── FASE 2: Kitchen Display System (KDS) ────────────────────────────
         Route::prefix('kds')->group(function () {
-            // Layar KDS tunggal: semua tiket outlet user yang login (kitchen staff).
-            Route::get('/tickets', [KdsController::class, 'allTickets'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
-            Route::get('/stations', [KdsController::class, 'stations'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
+            // [OOS-001] Role KDS_DISPLAY read-only — lihat docs/OUT_OF_SCOPE.md.
+            // GET boleh diakses fnb:operate_kds (staf dapur) atau fnb:view_kds_display (TV read-only).
+            Route::get('/tickets', [KdsController::class, 'allTickets'])->middleware(CheckUserPermission::class . ':fnb:operate_kds,fnb:view_kds_display');
+            Route::get('/stations', [KdsController::class, 'stations'])->middleware(CheckUserPermission::class . ':fnb:operate_kds,fnb:view_kds_display');
             Route::post('/stations', [KdsController::class, 'storeStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
             Route::put('/stations/{id}', [KdsController::class, 'updateStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
             Route::delete('/stations/{id}', [KdsController::class, 'destroyStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');

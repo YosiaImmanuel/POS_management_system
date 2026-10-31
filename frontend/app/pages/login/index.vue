@@ -54,7 +54,9 @@ const handleLogin = async () => {
 
   const res = await login(identifier.value, password.value)
   if (res.success) {
-    navigateTo('/login/pin')
+    // [OOS-001] Akun KDS Display langsung ke layar TV tanpa verifikasi PIN.
+    const roles: string[] = res.user?.roles || []
+    navigateTo(roles.includes('KDS_DISPLAY') ? '/kds/display' : '/login/pin')
   } else {
     errorMessage.value = res.message
   }

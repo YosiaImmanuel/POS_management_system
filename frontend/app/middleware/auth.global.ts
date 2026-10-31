@@ -1,4 +1,4 @@
-type RouteRule = { prefix: string; permission: string | null; redirect: string }
+type RouteRule = { prefix: string; permission: string | string[] | null; redirect: string }
 
 // Urutan penting: prefix yang lebih spesifik harus berada di atas prefix yang lebih umum.
 // Daftar ini juga dipakai landingPathFor() untuk mencari halaman cadangan.
@@ -28,6 +28,9 @@ const routeRules: RouteRule[] = [
   { prefix: '/admin/purchasing', permission: 'purchasing:view', redirect: '/' },
   { prefix: '/admin/retail', permission: 'retail:view', redirect: '/' },
   // Operasional
+  // [OOS-001] Role KDS_DISPLAY read-only — lihat docs/OUT_OF_SCOPE.md.
+  // Rule /kds/display harus di atas /kds agar tidak tertangkap prefix yang lebih umum.
+  { prefix: '/kds/display', permission: ['fnb:operate_kds', 'fnb:view_kds_display'], redirect: '/' },
   { prefix: '/kds', permission: 'fnb:operate_kds', redirect: '/pos' },
   { prefix: '/pos/tables', permission: 'fnb:view_tables', redirect: '/' },
   { prefix: '/pos/returns', permission: 'retail:return', redirect: '/' },
@@ -37,6 +40,8 @@ const routeRules: RouteRule[] = [
 // Halaman cadangan saat user tidak boleh lihat dashboard (perlu report:view_sales).
 // Urut berdasarkan prioritas: kerja harian dulu, lalu backoffice.
 const landingCandidates: Array<{ path: string; permission: string }> = [
+  // [OOS-001] Layar display read-only.
+  { path: '/kds/display', permission: 'fnb:view_kds_display' },
   { path: '/kds', permission: 'fnb:operate_kds' },
   { path: '/pos', permission: 'pos:access' },
   { path: '/admin/inventory', permission: 'inventory:view' },
@@ -61,6 +66,8 @@ function landingPathFor(user: any): string {
   const roles: string[] = user?.roles || []
   if (roles.includes('PLATFORM_ADMIN')) return '/platform/organizations'
   if (roles.includes('SUPERADMIN_HQ')) return '/'
+  // [OOS-001] Akun TV hanya boleh mendarat di layar display.
+  if (roles.includes('KDS_DISPLAY')) return '/kds/display'
 
   const perms: string[] = user?.permissions || []
   const can = (permission: string) => perms.includes(permission)
@@ -92,6 +99,11 @@ export default defineNuxtRouteMiddleware((to) => {
   const isPlatformAdmin = (u: any): boolean =>
     Array.isArray(u?.roles) && u.roles.includes('PLATFORM_ADMIN')
 
+  // [OOS-001] Role KDS_DISPLAY read-only — lihat docs/OUT_OF_SCOPE.md.
+  // Akun TV tidak memakai PIN dan hanya boleh membuka layar display.
+  const roles: string[] = user.value?.roles || []
+  const isKdsDisplay = roles.includes('KDS_DISPLAY')
+
   // 1. Jika belum login (tidak ada token)
   if (!token.value) {
     if (!publicRoutes.includes(to.path)) {
@@ -100,8 +112,9 @@ export default defineNuxtRouteMiddleware((to) => {
     return
   }
 
-  // 2. Jika sudah ada token tetapi belum verifikasi PIN: wajib masuk /login/pin
-  if (!isPinVerified) {
+  // 2. Jika sudah ada token tetapi belum verifikasi PIN: wajib masuk /login/pin.
+  //    [OOS-001] Role KDS_DISPLAY dikecualikan karena akun TV tidak memakai PIN.
+  if (!isPinVerified && !isKdsDisplay) {
     if (to.path !== '/login/pin') {
       return navigateTo('/login/pin')
     }
@@ -112,6 +125,12 @@ export default defineNuxtRouteMiddleware((to) => {
   //    Tujuan akhir ditentukan oleh aturan permission di bawah (kasir → /pos, dapur → /kds, dst).
   if (publicRoutes.includes(to.path) || to.path === '/login/pin') {
     return navigateTo(landingPathFor(user.value))
+  }
+
+  // 3a. [OOS-001] Akun KDS Display hanya boleh membuka layar display.
+  //     Semua path lain (dashboard, POS, admin, /kds interaktif) dialihkan ke sini.
+  if (isKdsDisplay && to.path !== '/kds/display') {
+    return navigateTo('/kds/display')
   }
 
   // 3b. Panel platform (/platform/*): khusus PLATFORM_ADMIN.
@@ -130,15 +149,15 @@ export default defineNuxtRouteMiddleware((to) => {
 
   // 4. Proteksi route berbasis permission (selaras dengan RoleAndPermissionSeeder di backend).
   //    SUPERADMIN_HQ bebas akses. Role lain dicek lewat daftar permission dari API.
-  const roles: string[] = user.value?.roles || []
   if (roles.includes('SUPERADMIN_HQ')) {
     return
   }
 
-  const can = (permission: string | null): boolean => {
+  const can = (permission: string | string[] | null): boolean => {
     if (!permission) return true
     const perms: string[] = user.value?.permissions || []
-    return perms.includes(permission)
+    const required = Array.isArray(permission) ? permission : [permission]
+    return required.some((p) => perms.includes(p))
   }
 
   // 4a. Cek aturan permission yang terdaftar (specific prefix di baca lebih dulu).

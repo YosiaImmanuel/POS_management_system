@@ -28,13 +28,10 @@ const form = ref(emptyForm())
 
 const authHeader = () => ({ Authorization: `Bearer ${token.value}` })
 
-// PIN hanya untuk role yang login POS via pin_hash
-const needsPin = computed(() => {
-  const pinRoleIds = roles.value
-    .filter((r: any) => ['CASHIER', 'SUPERADMIN_HQ', 'KITCHEN_STAFF'].includes(r.name))
-    .map((r: any) => r.id)
-  return form.value.role_ids.some((id) => pinRoleIds.includes(id))
-})
+// [OOS-001] PIN sekarang opsional untuk semua role lewat checkbox "Tambahkan PIN".
+// editingHadPin dipakai untuk tahu apakah PIN lama ada (edit) dan perlu konfirmasi hapus.
+const usePin = ref(false)
+const editingHadPin = ref(false)
 
 const fetchData = async () => {
   loading.value = true
@@ -58,6 +55,8 @@ const openCreate = () => {
   modalMode.value = 'create'
   editingId.value = null
   form.value = emptyForm()
+  usePin.value = false
+  editingHadPin.value = false
   showModal.value = true
 }
 
@@ -74,6 +73,8 @@ const openEdit = (userItem: any) => {
     role_ids: (userItem.roles || []).map((r: any) => r.id),
     outlet_ids: (userItem.outlets || []).map((o: any) => o.id),
   }
+  usePin.value = Boolean(userItem.pin_hash)
+  editingHadPin.value = Boolean(userItem.pin_hash)
   showModal.value = true
 }
 
@@ -86,13 +87,23 @@ const handleSubmit = async () => {
     alert('Password wajib diisi untuk staf baru.')
     return
   }
-  if (needsPin.value && !isEdit.value && !form.value.pin) {
-    alert('PIN kasir wajib diisi (6 digit).')
+  // [OOS-001] Checkbox PIN berlaku untuk semua role.
+  if (usePin.value && !form.value.pin && (!isEdit.value || !editingHadPin.value)) {
+    alert('PIN wajib diisi 6 digit.')
     return
   }
-  if (needsPin.value && form.value.pin && form.value.pin.length !== 6) {
+  if (usePin.value && form.value.pin && form.value.pin.length !== 6) {
     alert('PIN harus 6 digit.')
     return
+  }
+  // [OOS-001] Role KDS Display wajib punya outlet scope agar layar menampilkan outlet yang benar.
+  const kdsDisplayRoleId = roles.value.find((r: any) => r.name === 'KDS_DISPLAY')?.id
+  if (kdsDisplayRoleId && form.value.role_ids.includes(kdsDisplayRoleId) && form.value.outlet_ids.length === 0) {
+    alert('Role KDS Display wajib di-assign minimal 1 outlet.')
+    return
+  }
+  if (isEdit.value && editingHadPin.value && !usePin.value) {
+    if (!confirm('PIN pengguna akan dihapus. Lanjutkan?')) return
   }
 
   saving.value = true
@@ -107,9 +118,11 @@ const handleSubmit = async () => {
     }
 
     if (isEdit.value) {
-      // Hanya kirim password/PIN bila diisi (kosong = biarkan seperti semula).
+      // Password hanya dikirim bila diisi (kosong = biarkan seperti semula).
       if (form.value.password) body.password = form.value.password
-      if (needsPin.value && form.value.pin) body.pin = form.value.pin
+      // [OOS-001] Tidak dicentang = hapus PIN; kosong saat dicentang = pertahankan PIN lama.
+      if (!usePin.value) body.pin = ''
+      else if (form.value.pin) body.pin = form.value.pin
       await $fetch(`${apiBase}/users/${editingId.value}`, {
         method: 'PUT',
         headers: authHeader(),
@@ -117,7 +130,7 @@ const handleSubmit = async () => {
       })
     } else {
       body.password = form.value.password
-      body.pin = needsPin.value ? form.value.pin : ''
+      body.pin = usePin.value ? form.value.pin : ''
       await $fetch(`${apiBase}/users`, {
         method: 'POST',
         headers: authHeader(),
@@ -289,14 +302,26 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="needsPin" style="margin-bottom: 12px;">
+          <!-- [OOS-001] PIN opsional untuk semua role lewat checkbox. -->
+          <div style="margin-bottom: 12px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; cursor: pointer;">
+              <input v-model="usePin" type="checkbox" style="width: 16px; height: 16px;" />
+              Tambahkan PIN
+              <span style="color: #64748b; font-weight: 400;">(opsional, 6 digit)</span>
+            </label>
+            <p v-if="isEdit && editingHadPin && !usePin" style="margin: 6px 0 0; font-size: 12px; color: #b45309;">
+              PIN lama akan dihapus saat disimpan.
+            </p>
+          </div>
+
+          <div v-if="usePin" style="margin-bottom: 12px;">
             <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
-              PIN Kasir (6 digit) <span v-if="isEdit" style="color: #64748b; font-weight: 400;">(kosongkan jika tidak diubah)</span>
+              PIN (6 digit) <span v-if="isEdit" style="color: #64748b; font-weight: 400;">(kosongkan jika tidak diubah)</span>
             </label>
             <input
               v-model="form.pin"
               maxlength="6"
-              :required="!isEdit"
+              :required="!isEdit || !editingHadPin"
               :placeholder="isEdit ? 'Tidak diubah' : ''"
               style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;"
             />
