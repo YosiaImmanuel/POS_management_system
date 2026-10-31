@@ -52,11 +52,14 @@ useHead({
 
 const { $api } = useNuxtApp()
 const { subscribe, unsubscribe } = useRealtime()
+const { logout } = useAuth()
 
 const stationNames = ref<Record<number, string>>({})
 const tickets = ref<Ticket[]>([])
 const loading = ref(true)
 const error = ref('')
+const isFullscreen = ref(false)
+const canFullscreen = ref(false)
 
 let refreshTimer: ReturnType<typeof setInterval> | undefined
 let clockTimer: ReturnType<typeof setInterval> | undefined
@@ -198,6 +201,27 @@ const processSubClass = computed(() => {
   return 'text-base'
 })
 
+function syncFullscreen() {
+  isFullscreen.value = Boolean(document.fullscreenElement)
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await document.documentElement.requestFullscreen()
+    }
+  } catch {
+    // Browser menolak fullscreen (mis. bukan dari gesture user) — abaikan.
+  }
+}
+
+async function handleLogout() {
+  if (!confirm('Keluar dari akun display?')) return
+  await logout()
+}
+
 async function loadTickets() {
   try {
     const response = await $api('/kds/tickets')
@@ -214,6 +238,9 @@ async function loadTickets() {
 }
 
 onMounted(async () => {
+  canFullscreen.value = Boolean(document.documentElement.requestFullscreen)
+  document.addEventListener('fullscreenchange', syncFullscreen)
+
   clockTimer = setInterval(() => {
     now.value = new Date()
   }, 1000)
@@ -233,6 +260,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  document.removeEventListener('fullscreenchange', syncFullscreen)
   if (refreshTimer) clearInterval(refreshTimer)
   if (clockTimer) clearInterval(clockTimer)
   for (const channelName of channels) unsubscribe(channelName)
@@ -241,9 +269,41 @@ onUnmounted(() => {
 
 <template>
   <div class="display-page flex h-screen flex-col overflow-hidden">
-    <!-- Bar tanggal & jam -->
-    <div class="bg-white py-2 text-center text-xl font-semibold tabular-nums text-slate-800 shadow-sm">
-      {{ clockText }}
+    <!-- Bar tanggal & jam + kontrol layar -->
+    <div class="grid grid-cols-[1fr_auto_1fr] items-center bg-white px-4 py-2 shadow-sm">
+      <div aria-hidden="true"></div>
+      <p class="text-xl font-semibold tabular-nums text-slate-800">{{ clockText }}</p>
+
+      <!-- Tombol kontrol hanya tampil saat tidak fullscreen; otomatis muncul lagi setelah keluar fullscreen. -->
+      <div v-if="!isFullscreen" class="flex items-center justify-end gap-1.5">
+        <button
+          v-if="canFullscreen"
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+          :title="isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'"
+          :aria-label="isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'"
+          @click="toggleFullscreen"
+        >
+          <svg v-if="!isFullscreen" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+          <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          title="Logout"
+          aria-label="Logout"
+          @click="handleLogout"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m0 0 4-4m-4 4 4 4M10 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-9" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="flex flex-1 items-center justify-center text-lg text-teal-100/80">
