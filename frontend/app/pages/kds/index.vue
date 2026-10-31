@@ -1,7 +1,8 @@
 <script setup lang="ts">
 interface Ticket { id: number; status: string; priority: string; kitchen_station?: { id: number; name: string } | null; order?: { order_number?: string; order_type?: string; table_identifier?: string | null }; created_at: string; items: any[] }
 
-definePageMeta({ middleware: 'kds-staff' })
+// Tanpa layout default: halaman KDS tampil penuh tanpa sidebar.
+definePageMeta({ middleware: 'kds-staff', layout: false })
 
 const { $api } = useNuxtApp()
 const { subscribe, unsubscribe } = useRealtime()
@@ -13,7 +14,6 @@ const error = ref('')
 const now = ref(Date.now())
 const advancingIds = ref<Set<number>>(new Set())
 const checkedItems = ref<Set<string>>(new Set())
-const activeTab = ref<'all' | 'new' | 'process' | 'done'>('all')
 const rushOnly = ref(false)
 const showFilter = ref(false)
 let errorTimer: ReturnType<typeof setTimeout> | undefined
@@ -32,27 +32,30 @@ function orderNumber(ticket: Ticket) {
 function orderMeta(ticket: Ticket) { return ticket.order?.table_identifier ? `Meja ${ticket.order.table_identifier}` : (ticket.order?.order_type ?? '') }
 function stationName(ticket: Ticket) { return ticket.kitchen_station?.name || stationNames.value[ticket.kitchen_station_id] || '' }
 
-// ---- Filter & tab ----
-const filteredTickets = computed(() => tickets.value.filter((ticket) => {
-  if (rushOnly.value && ticket.priority !== 'RUSH') return false
-  if (activeTab.value === 'new') return ticket.status === 'PENDING'
-  if (activeTab.value === 'process') return ticket.status === 'PREPARING'
-  if (activeTab.value === 'done') return ticket.status === 'READY' || ticket.status === 'SERVED'
-  return true
-}))
+// ---- Filter & kolom status ----
+const baseTickets = computed(() =>
+  tickets.value.filter((ticket) => !rushOnly.value || ticket.priority === 'RUSH'),
+)
 
-const counts = computed(() => ({
-  all: tickets.value.length,
-  new: tickets.value.filter((t) => t.status === 'PENDING').length,
-  process: tickets.value.filter((t) => t.status === 'PREPARING').length,
-  done: tickets.value.filter((t) => t.status === 'READY' || t.status === 'SERVED').length,
-}))
-
-const tabs = computed(() => [
-  { key: 'new', label: 'New Order', count: counts.value.new },
-  { key: 'process', label: 'Process', count: counts.value.process },
-  { key: 'done', label: 'Done', count: counts.value.done },
-] as const)
+// Papan KDS tiga kolom: Waiting → Cooking → Completed.
+// READY dan SERVED digabung di Completed agar perilaku lama tetap sama.
+const columns = computed(() => [
+  {
+    key: 'PENDING',
+    label: 'Menunggu',
+    tickets: baseTickets.value.filter((t) => t.status === 'PENDING'),
+  },
+  {
+    key: 'PREPARING',
+    label: 'Diproses',
+    tickets: baseTickets.value.filter((t) => t.status === 'PREPARING'),
+  },
+  {
+    key: 'DONE',
+    label: 'Selesai',
+    tickets: baseTickets.value.filter((t) => t.status === 'READY' || t.status === 'SERVED'),
+  },
+])
 
 // ---- Tampilan per status ----
 function cardHeaderClass(status: string) {
@@ -180,23 +183,19 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100 p-4 text-slate-900 md:p-6">
-    <!-- Tab filter status -->
-    <div class="mx-auto mb-5 flex max-w-[1700px] flex-wrap items-center gap-3">
-      <span class="mr-1 text-base font-black">All Order</span>
-      <button
-        v-for="tab in tabs"
-        :key="tab.key"
-        class="rounded-full border-2 px-4 py-1.5 text-sm font-bold transition"
-        :class="activeTab === tab.key ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'"
-        @click="activeTab = tab.key"
-      >{{ tab.label }} ({{ tab.count }})</button>
+  <div class="flex min-h-screen flex-col bg-black text-slate-900 lg:h-screen lg:min-h-0">
+    <!-- Header teal -->
+    <div class="flex shrink-0 flex-wrap items-center gap-3 bg-[#0b5d63] px-4 py-4 text-white md:px-6">
+      <div>
+        <p class="text-base font-black leading-tight">Kitchen Display</p>
+        <p class="text-xs font-semibold text-teal-100/80">{{ outletName }}</p>
+      </div>
       <div class="relative ml-auto">
-        <button class="flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-bold shadow-sm hover:bg-slate-50" @click="showFilter = !showFilter">
+        <button class="flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50" @click="showFilter = !showFilter">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 0-8 3.5-8 8 0 3.5 2 6.5 5 7.7V21h6v-2.3c3-1.2 5-4.2 5-7.7 0-4.5-3.5-8-8-8zM9 21h6" /></svg>
           Filter
         </button>
-        <div v-if="showFilter" class="absolute right-0 z-20 mt-2 w-48 rounded-xl bg-white p-3 shadow-xl ring-1 ring-slate-200">
+        <div v-if="showFilter" class="absolute right-0 z-20 mt-2 w-48 rounded-xl bg-white p-3 text-slate-700 shadow-xl ring-1 ring-slate-200">
           <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold">
             <input v-model="rushOnly" type="checkbox" class="h-4 w-4 accent-[#b18a5a]">
             Hanya pesanan RUSH
@@ -205,16 +204,28 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-if="error" class="mx-auto mb-4 max-w-[1700px] rounded-xl bg-rose-100 p-4 text-sm font-semibold text-rose-700">{{ error }}</div>
-    <div v-if="loading" class="mx-auto max-w-[1700px] text-sm text-slate-400">Memuat tiket...</div>
-    <div v-else-if="!filteredTickets.length" class="mx-auto max-w-[1700px] rounded-2xl border-2 border-dashed border-slate-300 bg-white p-16 text-center text-slate-400">Tidak ada tiket pada tab ini.</div>
+    <div v-if="error" class="mx-4 mb-3 rounded-xl bg-rose-100 p-4 text-sm font-semibold text-rose-700 md:mx-6">{{ error }}</div>
+    <div v-if="loading" class="px-4 pb-4 text-sm text-slate-300 md:px-6">Memuat tiket...</div>
 
-    <main v-else class="mx-auto grid max-w-[1700px] items-start gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-      <article
-        v-for="ticket in filteredTickets"
-        :key="ticket.id"
-        class="flex flex-col overflow-hidden rounded-lg bg-white shadow-md ring-1 ring-slate-300"
+    <main v-else class="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 md:grid-cols-3 md:p-4">
+      <section
+        v-for="column in columns"
+        :key="column.key"
+        class="flex max-h-[75vh] min-h-0 flex-col overflow-hidden rounded-xl bg-slate-100 ring-1 ring-white/10 md:max-h-none"
       >
+        <!-- Header kolom putih + total tiket status -->
+        <header class="flex shrink-0 items-center justify-between border-b border-slate-300 bg-white px-4 py-3 text-slate-800">
+          <h2 class="text-base font-black uppercase tracking-widest">
+            {{ column.label }} ({{ column.tickets.length }})
+          </h2>
+        </header>
+
+        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+          <article
+            v-for="ticket in column.tickets"
+            :key="ticket.id"
+            class="flex flex-col overflow-hidden rounded-lg bg-white shadow-md ring-1 ring-slate-300"
+          >
         <!-- Header: nomor order, stasiun, RUSH, info meja/tipe, timer -->
         <div class="px-4 py-3 text-white" :class="cardHeaderClass(ticket.status)">
           <div class="flex items-start justify-between gap-3">
@@ -314,7 +325,13 @@ onUnmounted(() => {
             class="h-12 flex-1 cursor-default bg-emerald-100 text-sm font-black uppercase tracking-widest text-emerald-700"
           >✓ Selesai</button>
         </div>
-      </article>
+          </article>
+
+          <p v-if="!column.tickets.length" class="py-10 text-center text-sm font-semibold text-slate-400">
+            Tidak ada tiket.
+          </p>
+        </div>
+      </section>
     </main>
   </div>
 </template>
