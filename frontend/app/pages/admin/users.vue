@@ -26,6 +26,14 @@ const emptyForm = () => ({
 
 const form = ref(emptyForm())
 
+// Satu user satu outlet scope: dropdown tunggal, tetap dikirim sebagai outlet_ids (array).
+const selectedOutletId = computed({
+  get: () => form.value.outlet_ids[0] ?? '',
+  set: (value: any) => {
+    form.value.outlet_ids = value === '' || value === null || value === undefined ? [] : [Number(value)]
+  },
+})
+
 const authHeader = () => ({ Authorization: `Bearer ${token.value}` })
 
 // [OOS-001] PIN sekarang opsional untuk semua role lewat checkbox "Tambahkan PIN".
@@ -329,22 +337,24 @@ onMounted(() => {
 
           <div style="margin-bottom: 12px;">
             <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Pilih Role</label>
-            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-              <label v-for="role in roles" :key="role.id" style="font-size: 12px; display: flex; align-items: center; gap: 4px; background: #f8fafc; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer;">
-                <input type="checkbox" :value="role.id" v-model="form.role_ids" />
-                {{ role.name }}
-              </label>
-            </div>
+            <select
+              v-model="selectedRoleId"
+              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
+            >
+              <option value="">— Pilih role —</option>
+              <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
+            </select>
           </div>
 
           <div style="margin-bottom: 16px;">
             <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Tugaskan ke Outlet (Scope Cabang)</label>
-            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-              <label v-for="outlet in outlets" :key="outlet.id" style="font-size: 12px; display: flex; align-items: center; gap: 4px; background: #f8fafc; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer;">
-                <input type="checkbox" :value="outlet.id" v-model="form.outlet_ids" />
-                {{ outlet.name }}
-              </label>
-            </div>
+            <select
+              v-model="selectedOutletId"
+              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
+            >
+              <option value="">— Pilih outlet —</option>
+              <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.name }}</option>
+            </select>
           </div>
 
           <div style="display: flex; justify-content: flex-end; gap: 8px;">
