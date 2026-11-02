@@ -81,10 +81,17 @@
             <button
               v-for="product in filteredProducts"
               :key="product.id"
+              :disabled="isOutOfStock(product)"
               @click="openModifierModal(product)"
-              class="bg-white rounded-2xl p-3 text-left shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0 border border-gray-100 flex flex-col cursor-pointer"
+              class="bg-white rounded-2xl p-3 text-left shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0 border border-gray-100 flex flex-col cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:shadow-xs disabled:hover:translate-y-0"
             >
-              <div class="aspect-square bg-slate-50 rounded-xl mb-2.5 overflow-hidden flex items-center justify-center">
+              <div class="relative aspect-square bg-slate-50 rounded-xl mb-2.5 overflow-hidden flex items-center justify-center">
+                <div
+                  v-if="isOutOfStock(product)"
+                  class="absolute inset-0 bg-black/55 text-white text-xs font-extrabold flex items-center justify-center tracking-wide"
+                >
+                  STOK HABIS
+                </div>
                 <img
                   v-if="product.image_url"
                   :src="product.image_url"
@@ -187,6 +194,12 @@
                   + {{ item.modifiers.map(m => m.name).join(', ') }}
                 </div>
                 <div v-if="item.notes" class="text-xs text-amber-600 italic mt-0.5">📝 {{ item.notes }}</div>
+                <div
+                  v-if="item.stock_available != null && Number(item.quantity) > Number(item.stock_available)"
+                  class="text-[11px] text-rose-600 font-bold mt-0.5"
+                >
+                  ⚠ Melebihi stok — tersedia {{ item.stock_available }}
+                </div>
               </div>
               <button @click="cart.removeItem(idx)" class="text-gray-300 hover:text-rose-500 transition-colors flex-shrink-0 cursor-pointer">✕</button>
             </div>
@@ -273,6 +286,7 @@
       :product-name="selectedProduct.name"
       :base-price="selectedProduct.price"
       :modifier-groups="selectedProduct.modifier_groups ?? []"
+      :stock-available="selectedProduct.stock_available"
       @close="showModifierModal = false"
     />
 
@@ -705,13 +719,39 @@ onMounted(async () => {
   }
 })
 
+function isOutOfStock(product: any) {
+  if (!product?.is_track_stock) return false
+  if (product.variants?.length) return false
+  if (product.stock_available === null || product.stock_available === undefined) return false
+  return Number(product.stock_available) <= 0
+}
+
 function openModifierModal(product: any) {
+  if (isOutOfStock(product)) {
+    alert(`Stok ${product.name} habis di gudang outlet ini.`)
+    return
+  }
+
   selectedProduct.value = product
   showModifierModal.value = true
 }
 
 async function submitOrder() {
   if (cart.items.length === 0 || !shiftStore.currentShift) return
+
+  const overStock = cart.items.filter(
+    (item: any) => item.stock_available != null && Number(item.quantity) > Number(item.stock_available),
+  )
+  if (overStock.length) {
+    alert(
+      'Stok tidak mencukupi:\n' +
+        overStock
+          .map((item: any) => `- ${item.name}: diminta ${item.quantity}, tersedia ${item.stock_available}`)
+          .join('\n'),
+    )
+    return
+  }
+
   const regId = registerId.value
   if (!regId) {
     alert('Register kasir untuk outlet ini belum terdaftar. Tambahkan lewat menu "Perangkat Register".')

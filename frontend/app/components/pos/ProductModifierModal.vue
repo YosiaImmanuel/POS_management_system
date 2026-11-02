@@ -110,6 +110,7 @@ const props = defineProps<{
   productName: string
   basePrice: number
   modifierGroups: ModifierGroup[]
+  stockAvailable?: number | null
 }>()
 
 const emit = defineEmits(['close'])
@@ -186,6 +187,7 @@ function addToCart() {
     discount_amount: 0,
     notes: notes.value,
     modifiers,
+    stock_available: props.stockAvailable ?? null,
   })
 
   emit('close')

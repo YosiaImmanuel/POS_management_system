@@ -53,15 +53,28 @@ class InventoryService
             $before = (float) $stock->quantity;
             $after  = $before + $quantityChange;
 
-            // Prevent negative stock if outlet setting is enabled
+            // Cegah stok minus. Default aktif; bisa dimatikan per outlet lewat
+            // setting prevent_negative_stock (FR-INV-11).
             if ($after < 0) {
-                $outlet   = Warehouse::find($warehouseId)?->outlet;
-                $settings = $outlet ? OutletSetting::where('outlet_id', $outlet->id)->first() : null;
-                $preventNegative = $settings?->prevent_negative_stock ?? false;
+                $warehouse = Warehouse::find($warehouseId);
+                $outlet    = $warehouse?->outlet;
+                $setting   = $outlet
+                    ? OutletSetting::where('outlet_id', $outlet->id)
+                        ->where('setting_key', 'prevent_negative_stock')
+                        ->first()
+                    : null;
+
+                $preventNegative = $setting
+                    ? (bool) data_get($setting->setting_value, 'value', true)
+                    : true;
 
                 if ($preventNegative) {
+                    $productName   = Product::find($productId)?->name ?? "Produk #{$productId}";
+                    $warehouseName = $warehouse?->name ?? "Gudang #{$warehouseId}";
+                    $needed        = abs($quantityChange);
+
                     throw ValidationException::withMessages([
-                        'quantity' => "Stok tidak mencukupi. Tersedia: {$before}, diminta: {$quantityChange}.",
+                        'quantity' => "Stok {$productName} di {$warehouseName} tidak mencukupi. Tersedia: {$before}, dibutuhkan: {$needed}.",
                     ]);
                 }
             }

@@ -45,7 +45,7 @@ class OrderCalculationService
             'tax_rate'            => $getRate('tax_rate', 'tax_rate'),
             'service_charge_rate' => $getRate('service_charge_rate', 'service_charge_rate'),
             'tax_included'        => $getBool('tax_included', (bool) ($outlet->tax_included ?? false)),
-            'prevent_negative_stock' => $getBool('prevent_negative_stock', false),
+            'prevent_negative_stock' => $getBool('prevent_negative_stock', true),
             'rounding_enabled'    => $getBool('rounding_enabled', true),
         ];
     }

@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Models\Brand;
 use App\Models\Organization;
 use App\Models\Outlet;
+use App\Models\OutletSetting;
 use App\Models\PaymentMethod;
 use App\Models\Register;
 use App\Models\Region;
 use App\Models\Role;
+use App\Models\Stock;
 use App\Models\User;
+use App\Models\Warehouse;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -193,6 +196,102 @@ class PosFlowTest extends TestCase
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
+    public function test_payment_is_rejected_when_stock_would_go_negative(): void
+    {
+        $warehouse = $this->makeWarehouse($this->outletX, 'WH-X');
+
+        Stock::create([
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $this->productIdA,
+            'variant_id'        => null,
+            'quantity'          => 0,
+            'reserved_quantity' => 0,
+            'min_stock_alert'   => 0,
+        ]);
+
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $response = $this->cashierPost("/api/v1/pos/orders/{$orderId}/payments", [
+            'payments' => [
+                ['payment_method_id' => $this->paymentMethodIdA, 'amount_paid' => 50000],
+            ],
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('tidak mencukupi', (string) $response->json('message'));
+
+        $this->assertDatabaseHas('orders', ['id' => $orderId, 'status' => 'OPEN']);
+        $this->assertSame(0.0, (float) Stock::where('warehouse_id', $warehouse->id)->value('quantity'));
+        $this->assertDatabaseMissing('stock_movements', [
+            'reference_type' => 'App\\Models\\Order',
+            'reference_id'   => $orderId,
+            'type'           => 'SALE',
+        ]);
+    }
+
+    public function test_payment_deducts_stock_when_available(): void
+    {
+        $warehouse = $this->makeWarehouse($this->outletX, 'WH-X');
+
+        Stock::create([
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $this->productIdA,
+            'variant_id'        => null,
+            'quantity'          => 5,
+            'reserved_quantity' => 0,
+            'min_stock_alert'   => 0,
+        ]);
+
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/payments", [
+            'payments' => [
+                ['payment_method_id' => $this->paymentMethodIdA, 'amount_paid' => 50000],
+            ],
+        ])->assertSuccessful();
+
+        $this->assertSame(4.0, (float) Stock::where('warehouse_id', $warehouse->id)->value('quantity'));
+        $this->assertDatabaseHas('stock_movements', [
+            'warehouse_id'    => $warehouse->id,
+            'product_id'      => $this->productIdA,
+            'type'            => 'SALE',
+            'quantity_change' => -1,
+        ]);
+    }
+
+    public function test_negative_stock_is_allowed_when_outlet_setting_disabled(): void
+    {
+        $warehouse = $this->makeWarehouse($this->outletX, 'WH-X');
+
+        OutletSetting::create([
+            'outlet_id'     => $this->outletX->id,
+            'setting_key'   => 'prevent_negative_stock',
+            'setting_value' => ['value' => false],
+        ]);
+
+        Stock::create([
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $this->productIdA,
+            'variant_id'        => null,
+            'quantity'          => 0,
+            'reserved_quantity' => 0,
+            'min_stock_alert'   => 0,
+        ]);
+
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/payments", [
+            'payments' => [
+                ['payment_method_id' => $this->paymentMethodIdA, 'amount_paid' => 50000],
+            ],
+        ])->assertSuccessful();
+
+        $this->assertSame(-1.0, (float) Stock::where('warehouse_id', $warehouse->id)->value('quantity'));
+    }
+
     private function openShiftAsCashier(): int
     {
         return $this->cashierPost('/api/v1/pos/shifts/open', [
@@ -267,6 +366,18 @@ class PosFlowTest extends TestCase
             'code'            => "O{$suffix}",
             'name'            => "Outlet {$suffix}",
             'status'          => 'ACTIVE',
+        ]);
+    }
+
+    private function makeWarehouse(Outlet $outlet, string $code): Warehouse
+    {
+        return Warehouse::create([
+            'organization_id' => $outlet->organization_id,
+            'outlet_id'       => $outlet->id,
+            'code'            => $code,
+            'name'            => "Gudang {$code}",
+            'type'            => 'STORE_STORAGE',
+            'is_active'       => true,
         ]);
     }
 

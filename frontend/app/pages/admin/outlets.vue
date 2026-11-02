@@ -22,6 +22,7 @@ const blankForm = () => ({
   phone: '',
   tax_rate: 10,
   service_charge_rate: 5,
+  prevent_negative_stock: true,
 })
 
 const form = ref(blankForm())
@@ -87,9 +88,24 @@ const openEdit = (outlet: any) => {
     phone: outlet.phone || '',
     tax_rate: Number(outlet.tax_rate) || 0,
     service_charge_rate: Number(outlet.service_charge_rate) || 0,
+    prevent_negative_stock: true,
   }
   errorMessage.value = ''
   showEditModal.value = true
+
+  // Ambil setting stok dari detail outlet (default: cegah stok minus aktif).
+  $fetch<{ success: boolean; data: any }>(`${apiBase}/outlets/${outlet.id}`, {
+    headers: { Authorization: `Bearer ${token.value}` },
+  })
+    .then((res) => {
+      const setting = (res.data?.settings || []).find(
+        (item: any) => item.setting_key === 'prevent_negative_stock',
+      )
+      form.value.prevent_negative_stock = setting
+        ? Boolean(setting.setting_value?.value ?? true)
+        : true
+    })
+    .catch(() => {})
 }
 
 const submitCreate = async () => {
@@ -133,6 +149,20 @@ const submitEdit = async () => {
         service_charge_rate: form.value.service_charge_rate,
       },
     })
+
+    await $fetch(`${apiBase}/outlets/${editingId.value}/settings`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token.value}` },
+      body: {
+        settings: [
+          {
+            key: 'prevent_negative_stock',
+            value: { value: form.value.prevent_negative_stock },
+          },
+        ],
+      },
+    })
+
     showEditModal.value = false
     editingId.value = null
     await fetchOutlets()
@@ -327,6 +357,15 @@ onMounted(() => {
         </div>
 
         <form class="space-y-4" @submit.prevent="submitEdit">
+          <label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
+            <input v-model="form.prevent_negative_stock" type="checkbox" class="mt-0.5 w-4 h-4" />
+            <span>
+              <span class="block text-sm font-semibold text-slate-700">Cegah stok minus</span>
+              <span class="block text-xs text-slate-500">
+                Transaksi ditolak bila stok tidak mencukupi. Matikan hanya bila outlet memang mengizinkan stok minus.
+              </span>
+            </span>
+          </label>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Brand *</label>

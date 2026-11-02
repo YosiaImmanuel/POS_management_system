@@ -18,6 +18,8 @@ export interface CartItem {
   notes: string
   modifiers: ModifierOption[]
   image_url?: string
+  // Stok tersedia di gudang outlet saat item dimasukkan (null = tidak dilacak).
+  stock_available?: number | null
 }
 
 export const usePosCartStore = defineStore('posCart', () => {
@@ -84,6 +86,7 @@ export const usePosCartStore = defineStore('posCart', () => {
     const normalized = {
       ...item,
       quantity: item.quantity ?? 1,
+      stock_available: item.stock_available ?? null,
       unit_price: Number(item.unit_price) || 0,
       discount_amount: Number(item.discount_amount) || 0,
       modifiers: (item.modifiers ?? []).map((m) => ({

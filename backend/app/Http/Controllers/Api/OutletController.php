@@ -104,6 +104,12 @@ class OutletController extends Controller
                 );
             }
 
+            // Default kebijakan stok: transaksi ditolak bila membuat stok minus.
+            OutletSetting::updateOrCreate(
+                ['outlet_id' => $outlet->id, 'setting_key' => 'prevent_negative_stock'],
+                ['setting_value' => ['value' => true]]
+            );
+
             $register = Register::firstOrCreate(
                 ['outlet_id' => $outlet->id, 'register_number' => 'REG-01'],
                 ['name' => 'Kasir Utama 1', 'is_active' => true]

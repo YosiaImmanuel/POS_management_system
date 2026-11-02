@@ -8,6 +8,8 @@ use App\Models\Outlet;
 use App\Models\OutletProduct;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Stock;
+use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -39,7 +41,18 @@ class ProductCatalogService
         // Pengaturan pajak/service normalisasi agar kalkulasi kasir = kalkulasi server
         $settings = OrderCalculationService::settingsForOutlet($outlet->id);
 
-        return $categories->map(function (Category $category) use ($products, $outletProductMap, $settings) {
+        // Stok tersedia per produk di gudang outlet ini, dipakai POS untuk
+        // peringatan "stok habis" sebelum kasir menagih.
+        $warehouse = Warehouse::where('outlet_id', $outlet->id)->first()
+            ?? Warehouse::where('organization_id', $organizationId)->first();
+
+        $stockMap = $warehouse
+            ? Stock::where('warehouse_id', $warehouse->id)
+                ->get()
+                ->keyBy(fn (Stock $stock) => $stock->product_id . ':' . ($stock->variant_id ?? '0'))
+            : collect();
+
+        return $categories->map(function (Category $category) use ($products, $outletProductMap, $settings, $stockMap) {
             $categoryProducts = $products->where('category_id', $category->id)->values();
 
             return [
@@ -47,13 +60,28 @@ class ProductCatalogService
                 'name'     => $category->name,
                 'image_url' => $category->image_url,
                 'settings' => $settings,
-                'products' => $categoryProducts->map(function (Product $product) use ($outletProductMap) {
+                'products' => $categoryProducts->map(function (Product $product) use ($outletProductMap, $stockMap) {
                     $outletProduct = $outletProductMap->get($product->id);
 
                     // Skip product if explicitly unavailable at this outlet
                     if ($outletProduct && !$outletProduct->is_available) {
                         return null;
                     }
+
+                    $activeVariants = $product->variants->where('is_active', true)->values();
+
+                    // Stok tersedia = on-hand - reserved pada gudang outlet ini.
+                    $availableFor = function (?int $variantId) use ($product, $stockMap): ?float {
+                        if (! $product->is_track_stock) {
+                            return null;
+                        }
+
+                        $stock = $stockMap->get($product->id . ':' . ($variantId ?? '0'));
+
+                        return $stock
+                            ? (float) $stock->quantity - (float) $stock->reserved_quantity
+                            : 0.0;
+                    };
 
                     return [
                         'id'             => $product->id,
@@ -68,7 +96,11 @@ class ProductCatalogService
                         'is_track_stock' => $product->is_track_stock,
                         'tax_included'   => $product->tax_included,
                         'is_featured'    => $outletProduct?->is_featured ?? false,
-                        'variants'       => $product->variants->where('is_active', true)->values(),
+                        'stock_available' => $activeVariants->isEmpty() ? $availableFor(null) : null,
+                        'variants'       => $activeVariants->map(fn (ProductVariant $variant) => array_merge(
+                            $variant->toArray(),
+                            ['stock_available' => $availableFor($variant->id)],
+                        ))->values(),
                         'modifier_groups' => $product->modifierGroups->map(function (ModifierGroup $group) {
                             return [
                                 'id'            => $group->id,
