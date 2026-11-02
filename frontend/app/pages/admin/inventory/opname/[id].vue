@@ -21,6 +21,9 @@
               {{ statusLabel(opname.status) }}
             </span>
             <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">{{ opname.type }}</span>
+            <span v-if="opname.category" class="text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold">
+              {{ opname.category.name }}
+            </span>
           </div>
           <div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-2">
             <span>Lokasi: <b class="text-slate-800">{{ opname.warehouse?.name }}</b></span>
@@ -74,7 +77,16 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-50 text-sm">
-            <tr v-for="item in opname.items" :key="item.id" class="hover:bg-gray-50">
+            <template v-for="group in groupedItems" :key="group.key">
+              <tr v-if="group.label" class="bg-slate-50">
+                <td colspan="5" class="px-6 py-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">{{ group.label }}</span>
+                    <span class="text-[11px] text-slate-400">{{ group.items.length }} item</span>
+                  </div>
+                </td>
+              </tr>
+              <tr v-for="item in group.items" :key="item.id" class="hover:bg-gray-50">
               <td class="px-6 py-4">
                 <div class="font-bold text-gray-900">{{ item.product?.name }}</div>
                 <div class="text-xs text-gray-400 font-mono">{{ item.product?.sku }}</div>
@@ -107,7 +119,8 @@
                 />
                 <span v-else class="text-xs text-gray-500">{{ item.reason || '—' }}</span>
               </td>
-            </tr>
+              </tr>
+            </template>
             <tr v-if="!opname.items?.length">
               <td colspan="5" class="px-6 py-12 text-center text-gray-400">
                 <div class="text-4xl mb-2">📋</div>
@@ -132,6 +145,24 @@ const { $api } = useNuxtApp()
 
 const opname = ref<any>(null)
 const loading = ref(true)
+
+// Item dikelompokkan: kategori yang dipilih dulu, lalu stok di luar kategori.
+const groupedItems = computed(() => {
+  const items = opname.value?.items ?? []
+  const categoryId = opname.value?.category_id
+
+  if (!categoryId) {
+    return [{ key: 'all', label: '', items }]
+  }
+
+  const inCategory = items.filter((item: any) => Number(item.product?.category_id) === Number(categoryId))
+  const outside = items.filter((item: any) => Number(item.product?.category_id) !== Number(categoryId))
+
+  return [
+    { key: 'category', label: opname.value?.category?.name ?? 'Kategori', items: inCategory },
+    { key: 'outside', label: 'Di luar kategori · punya stok', items: outside },
+  ].filter((group) => group.items.length > 0)
+})
 const saving = ref(false)
 
 const canEdit = computed(() => Boolean(opname.value) && !['APPROVED', 'REJECTED'].includes(opname.value.status))

@@ -35,4 +35,16 @@ class Warehouse extends Model
     {
         return $this->belongsTo(Outlet::class);
     }
+
+    /**
+     * Gudang operasional sebuah outlet. Tidak ada fallback ke gudang lain:
+     * bila outlet belum punya gudang, pemanggil wajib menolak transaksi.
+     */
+    public static function resolveForOutlet(int $outletId): ?self
+    {
+        return static::where('outlet_id', $outletId)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->first();
+    }
 }

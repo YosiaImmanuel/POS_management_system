@@ -178,8 +178,15 @@ class RetailService
                 'created_by'        => Auth::id(),
             ]);
 
-            $warehouse = Warehouse::where('outlet_id', $returnOutletId)->first()
-                ?? Warehouse::where('organization_id', $order->organization_id)->first();
+            $warehouse = Warehouse::resolveForOutlet($returnOutletId);
+            $needsRestock = collect($lines)
+                ->contains(fn ($line) => ($line['condition'] ?? 'GOOD_RETURN_TO_STOCK') === 'GOOD_RETURN_TO_STOCK');
+
+            if (! $warehouse && $needsRestock) {
+                throw ValidationException::withMessages([
+                    'warehouse' => 'Outlet ini belum memiliki gudang aktif. Retur barang layak jual tidak dapat memulihkan stok.',
+                ]);
+            }
 
             $totalRefund = 0;
 

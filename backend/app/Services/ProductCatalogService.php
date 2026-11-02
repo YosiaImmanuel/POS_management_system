@@ -43,8 +43,7 @@ class ProductCatalogService
 
         // Stok tersedia per produk di gudang outlet ini, dipakai POS untuk
         // peringatan "stok habis" sebelum kasir menagih.
-        $warehouse = Warehouse::where('outlet_id', $outlet->id)->first()
-            ?? Warehouse::where('organization_id', $organizationId)->first();
+        $warehouse = Warehouse::resolveForOutlet($outlet->id);
 
         $stockMap = $warehouse
             ? Stock::where('warehouse_id', $warehouse->id)
@@ -52,7 +51,7 @@ class ProductCatalogService
                 ->keyBy(fn (Stock $stock) => $stock->product_id . ':' . ($stock->variant_id ?? '0'))
             : collect();
 
-        return $categories->map(function (Category $category) use ($products, $outletProductMap, $settings, $stockMap) {
+        return $categories->map(function (Category $category) use ($products, $outletProductMap, $settings, $stockMap, $warehouse) {
             $categoryProducts = $products->where('category_id', $category->id)->values();
 
             return [
@@ -60,7 +59,7 @@ class ProductCatalogService
                 'name'     => $category->name,
                 'image_url' => $category->image_url,
                 'settings' => $settings,
-                'products' => $categoryProducts->map(function (Product $product) use ($outletProductMap, $stockMap) {
+                'products' => $categoryProducts->map(function (Product $product) use ($outletProductMap, $stockMap, $warehouse) {
                     $outletProduct = $outletProductMap->get($product->id);
 
                     // Skip product if explicitly unavailable at this outlet
@@ -71,8 +70,9 @@ class ProductCatalogService
                     $activeVariants = $product->variants->where('is_active', true)->values();
 
                     // Stok tersedia = on-hand - reserved pada gudang outlet ini.
-                    $availableFor = function (?int $variantId) use ($product, $stockMap): ?float {
-                        if (! $product->is_track_stock) {
+                    $availableFor = function (?int $variantId) use ($product, $stockMap, $warehouse): ?float {
+                        // Tanpa gudang outlet, stok tidak bisa ditebak — jangan tampilkan 0.
+                        if (! $product->is_track_stock || ! $warehouse) {
                             return null;
                         }
 

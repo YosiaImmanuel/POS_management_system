@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Brand;
+use App\Models\Category;
 use App\Models\Organization;
 use App\Models\Outlet;
 use App\Models\OutletProduct;
@@ -255,6 +256,76 @@ class InventoryFlowTest extends TestCase
         $item = $items->firstWhere('product_id', $newProduct->id);
         $this->assertNotNull($item);
         $this->assertSame(0.0, (float) $item['system_quantity']);
+    }
+
+    public function test_full_opname_category_scope_keeps_products_with_stock_outside_category(): void
+    {
+        $drinks = Category::create([
+            'organization_id' => $this->org->id,
+            'name'            => 'Minuman',
+            'slug'            => 'minuman',
+            'is_active'       => true,
+        ]);
+
+        $foods = Category::create([
+            'organization_id' => $this->org->id,
+            'name'            => 'Makanan',
+            'slug'            => 'makanan',
+            'is_active'       => true,
+        ]);
+
+        // Produk berstok di luar kategori tetap ikut dihitung.
+        $this->product->update(['category_id' => $foods->id]);
+
+        // Produk kategori terpilih, belum punya stok.
+        $matcha = Product::create([
+            'organization_id' => $this->org->id,
+            'category_id'     => $drinks->id,
+            'name'            => 'Matcha Latte',
+            'sku'             => 'MT-900',
+            'type'            => 'STANDARD',
+            'unit'            => 'PCS',
+            'base_price'      => 25000,
+            'is_track_stock'  => true,
+            'is_active'       => true,
+        ]);
+
+        // Produk di luar kategori tanpa stok → tidak ikut.
+        $fries = Product::create([
+            'organization_id' => $this->org->id,
+            'category_id'     => $foods->id,
+            'name'            => 'French Fries',
+            'sku'             => 'FF-900',
+            'type'            => 'STANDARD',
+            'unit'            => 'PCS',
+            'base_price'      => 20000,
+            'is_track_stock'  => true,
+            'is_active'       => true,
+        ]);
+
+        foreach ([$matcha, $fries] as $product) {
+            OutletProduct::create([
+                'outlet_id'    => $this->outlet->id,
+                'product_id'   => $product->id,
+                'is_available' => true,
+                'is_featured'  => false,
+            ]);
+        }
+
+        $create = $this->api()->postJson('/api/v1/inventory/opnames', [
+            'warehouse_id'   => $this->source->id,
+            'category_id'    => $drinks->id,
+            'scheduled_date' => now()->toDateString(),
+            'type'           => 'FULL',
+        ])->assertCreated();
+
+        $items = collect($create->json('data.items'));
+
+        $this->assertCount(2, $items);
+        $this->assertTrue($items->contains('product_id', $matcha->id));
+        $this->assertTrue($items->contains('product_id', $this->product->id));
+        $this->assertFalse($items->contains('product_id', $fries->id));
+        $this->assertSame($drinks->id, $create->json('data.category_id'));
     }
 
     public function test_cycle_opname_only_contains_selected_products(): void

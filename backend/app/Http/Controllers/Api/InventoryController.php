@@ -280,6 +280,7 @@ class InventoryController extends Controller
     {
         $validated = $request->validate([
             'warehouse_id'   => ['required', $this->orgExists('warehouses')],
+            'category_id'    => ['nullable', $this->orgExists('categories')],
             'scheduled_date' => 'required|date',
             'type'           => 'nullable|in:FULL,CYCLE',
             'product_ids'    => 'required_if:type,CYCLE|array',
@@ -291,13 +292,19 @@ class InventoryController extends Controller
         $opname = DB::transaction(function () use ($validated, $type) {
             $opname = StockOpname::create([
                 'warehouse_id'   => $validated['warehouse_id'],
+                'category_id'    => $type === 'FULL' ? ($validated['category_id'] ?? null) : null,
                 'opname_number'  => 'OPN-' . now()->format('Ymd') . '-' . strtoupper(substr(uniqid(), -5)),
                 'type'           => $type,
                 'scheduled_date' => $validated['scheduled_date'],
                 'status'         => 'DRAFT',
             ]);
 
-            $this->seedOpnameItems($opname, $type, $validated['product_ids'] ?? []);
+            $this->seedOpnameItems(
+                $opname,
+                $type,
+                $validated['product_ids'] ?? [],
+                $validated['category_id'] ?? null,
+            );
 
             if ($opname->items()->count() === 0) {
                 throw ValidationException::withMessages([
@@ -317,9 +324,10 @@ class InventoryController extends Controller
     public function showOpname(int $id): JsonResponse
     {
         $opname = StockOpname::with([
-                'items.product:id,name,sku',
+                'items.product:id,name,sku,category_id',
                 'items.variant:id,variant_name',
                 'warehouse:id,name',
+                'category:id,name',
                 'approver:id,name',
                 'counter:id,name',
             ])
@@ -422,7 +430,7 @@ class InventoryController extends Controller
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private function seedOpnameItems(StockOpname $opname, string $type, array $productIds): void
+    private function seedOpnameItems(StockOpname $opname, string $type, array $productIds, ?int $categoryId = null): void
     {
         if ($type === 'CYCLE') {
             foreach ($productIds as $productId) {
@@ -461,6 +469,12 @@ class InventoryController extends Controller
         // Produk yang dijual di outlet ini tapi belum punya baris stok tetap ikut
         // dihitung dengan stok sistem 0, supaya full count benar-benar menyeluruh.
         foreach ($this->fullCountProducts($opname->warehouse_id) as $product) {
+            // Kategori dipilih: produk di luar kategori hanya ikut bila sudah
+            // punya baris stok di gudang ini (sudah dimasukkan pada loop di atas).
+            if ($categoryId && (int) $product->category_id !== (int) $categoryId) {
+                continue;
+            }
+
             if ($product->variants->isNotEmpty()) {
                 foreach ($product->variants as $variant) {
                     $stock = $stocks->get($product->id . ':' . $variant->id);

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class StockOpname extends Model
 {
     protected $fillable = [
-        'warehouse_id', 'opname_number', 'type', 'scheduled_date', 'status',
+        'warehouse_id', 'category_id', 'opname_number', 'type', 'scheduled_date', 'status',
         'approved_by', 'counted_by', 'posted_at', 'rejection_reason',
     ];
 
@@ -21,6 +21,11 @@ class StockOpname extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     public function items(): HasMany

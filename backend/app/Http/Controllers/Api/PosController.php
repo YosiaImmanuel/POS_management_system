@@ -27,6 +27,7 @@ use App\Services\OrderCalculationService;
 use App\Services\TableService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -730,19 +731,24 @@ class PosController extends Controller
             // F&B: release the dining table linked to this order
             $releasedTable = $this->tables->releaseByOrder($order);
 
-            // Deduct inventory
-            $warehouse = Warehouse::where('outlet_id', $order->outlet_id)->first()
-                ?? Warehouse::where('organization_id', $order->organization_id)->first();
-            if ($warehouse) {
-                $itemsData = $order->items->where('status', 'ACTIVE')->map(fn($item) => [
-                    'product_id' => $item->product_id,
-                    'variant_id' => $item->variant_id,
-                    'quantity'   => $item->quantity,
-                    'cost_price' => $item->cost_price,
-                ])->toArray();
+            // Deduct inventory. Gudang wajib milik outlet transaksi — tidak ada
+            // fallback ke gudang outlet lain.
+            $warehouse = Warehouse::resolveForOutlet($order->outlet_id);
 
-                $this->inventory->deductForSale($warehouse->id, $itemsData, $order->id);
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse' => 'Outlet ini belum memiliki gudang aktif. Tambahkan gudang toko (Store Storage) untuk outlet sebelum menerima pembayaran.',
+                ]);
             }
+
+            $itemsData = $order->items->where('status', 'ACTIVE')->map(fn($item) => [
+                'product_id' => $item->product_id,
+                'variant_id' => $item->variant_id,
+                'quantity'   => $item->quantity,
+                'cost_price' => $item->cost_price,
+            ])->toArray();
+
+            $this->inventory->deductForSale($warehouse->id, $itemsData, $order->id);
 
             return [$payments, $releasedTable];
         });
@@ -843,18 +849,22 @@ class PosController extends Controller
             if ($isFullRefund) {
                 $order->update(['status' => 'REFUNDED']);
 
-                $warehouse = Warehouse::where('outlet_id', $order->outlet_id)->first()
-                    ?? Warehouse::where('organization_id', $order->organization_id)->first();
-                if ($warehouse) {
-                    $itemsData = $order->items()->where('status', 'ACTIVE')->get()->map(fn ($item) => [
-                        'product_id' => $item->product_id,
-                        'variant_id' => $item->variant_id,
-                        'quantity'   => $item->quantity,
-                        'cost_price' => $item->cost_price,
-                    ])->toArray();
+                $warehouse = Warehouse::resolveForOutlet($order->outlet_id);
 
-                    $this->inventory->restoreForVoid($warehouse->id, $itemsData, $order->id);
+                if (! $warehouse) {
+                    throw ValidationException::withMessages([
+                        'warehouse' => 'Outlet ini belum memiliki gudang aktif. Stok tidak dapat dikembalikan sampai gudang toko ditambahkan.',
+                    ]);
                 }
+
+                $itemsData = $order->items()->where('status', 'ACTIVE')->get()->map(fn ($item) => [
+                    'product_id' => $item->product_id,
+                    'variant_id' => $item->variant_id,
+                    'quantity'   => $item->quantity,
+                    'cost_price' => $item->cost_price,
+                ])->toArray();
+
+                $this->inventory->restoreForVoid($warehouse->id, $itemsData, $order->id);
 
                 // F&B: pastikan meja tidak masih terikat order ini
                 $this->tables->releaseByOrder($order);
