@@ -9,11 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class StockOpname extends Model
 {
     protected $fillable = [
-        'warehouse_id', 'opname_number', 'scheduled_date', 'status', 'approved_by',
+        'warehouse_id', 'opname_number', 'type', 'scheduled_date', 'status',
+        'approved_by', 'counted_by', 'posted_at', 'rejection_reason',
     ];
 
     protected $casts = [
         'scheduled_date' => 'date',
+        'posted_at'      => 'datetime',
     ];
 
     public function warehouse(): BelongsTo
@@ -29,5 +31,10 @@ class StockOpname extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function counter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'counted_by');
     }
 }

@@ -253,19 +253,23 @@ class InventoryService
     }
 
     /**
-     * Process a stock transfer: DRAFT → REQUESTED → IN_TRANSIT → RECEIVED.
-     * Stock is deducted from source on IN_TRANSIT and credited to destination on RECEIVED.
+     * Process a stock transfer: REQUESTED (approved) → IN_TRANSIT → RECEIVED/REJECTED.
+     * Stok keluar dari gudang asal saat shipment dan masuk ke gudang tujuan saat receiving.
      */
-    public function processTransfer(StockTransfer $transfer, string $action): StockTransfer
+    public function processTransfer(StockTransfer $transfer, string $action, array $payload = []): StockTransfer
     {
-        return DB::transaction(function () use ($transfer, $action) {
+        return DB::transaction(function () use ($transfer, $action, $payload) {
             match ($action) {
                 'send' => $this->sendTransfer($transfer),
-                'receive' => $this->receiveTransfer($transfer),
+                'receive' => $this->receiveTransfer(
+                    $transfer,
+                    $payload['items'] ?? [],
+                    $payload['notes'] ?? null,
+                ),
                 default => throw new \InvalidArgumentException("Unknown transfer action: {$action}"),
             };
 
-            return $transfer->fresh(['items.product', 'fromWarehouse', 'toWarehouse']);
+            return $transfer->fresh(['items.product', 'items.variant', 'fromWarehouse', 'toWarehouse', 'approver', 'receiver']);
         });
     }
 
@@ -275,45 +279,142 @@ class InventoryService
             throw ValidationException::withMessages(['status' => 'Transfer harus berstatus REQUESTED untuk dikirim.']);
         }
 
+        if (! $transfer->approved_at) {
+            throw ValidationException::withMessages(['status' => 'Transfer harus disetujui sebelum dikirim.']);
+        }
+
         foreach ($transfer->items as $item) {
+            $stock = Stock::where('warehouse_id', $transfer->from_warehouse_id)
+                ->where('product_id', $item->product_id)
+                ->where('variant_id', $item->variant_id)
+                ->first();
+
+            $available = $stock
+                ? (float) $stock->quantity - (float) $stock->reserved_quantity
+                : 0.0;
+            $requested = (float) $item->quantity_requested;
+
+            if ($requested > $available) {
+                throw ValidationException::withMessages([
+                    'items' => "Stok tidak mencukupi untuk dikirim. Tersedia: {$available}, diminta: {$requested}.",
+                ]);
+            }
+
             $this->mutateStock(
                 warehouseId:    $transfer->from_warehouse_id,
                 productId:      $item->product_id,
                 variantId:      $item->variant_id,
                 type:           'TRANSFER_OUT',
-                quantityChange: -(float) $item->quantity_requested,
+                quantityChange: -$requested,
                 referenceType:  'App\Models\StockTransfer',
                 referenceId:    $transfer->id,
+                notes:          "Pengiriman transfer {$transfer->transfer_number}",
             );
+
+            $item->update(['quantity_shipped' => $requested]);
         }
 
         $transfer->update([
             'status'      => 'IN_TRANSIT',
+            'shipped_by'  => Auth::id(),
             'shipped_at'  => now(),
         ]);
     }
 
-    private function receiveTransfer(StockTransfer $transfer): void
+    /**
+     * Receiving full / partial / rejected.
+     *
+     * @param array<int, array{id:int, quantity_received:float, reason?:?string}> $receivedItems
+     */
+    private function receiveTransfer(StockTransfer $transfer, array $receivedItems, ?string $notes): void
     {
         if ($transfer->status !== 'IN_TRANSIT') {
             throw ValidationException::withMessages(['status' => 'Transfer harus berstatus IN_TRANSIT untuk diterima.']);
         }
 
-        foreach ($transfer->items as $item) {
-            $this->mutateStock(
-                warehouseId:    $transfer->to_warehouse_id,
-                productId:      $item->product_id,
-                variantId:      $item->variant_id,
-                type:           'TRANSFER_IN',
-                quantityChange: (float) $item->quantity_shipped,
-                referenceType:  'App\Models\StockTransfer',
-                referenceId:    $transfer->id,
-            );
+        $expectedIds = $transfer->items->pluck('id')->sort()->values()->all();
+        $providedIds = collect($receivedItems)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->sort()
+            ->values()
+            ->all();
+
+        if ($expectedIds !== $providedIds) {
+            throw ValidationException::withMessages([
+                'items' => 'Semua item transfer wajib dicantumkan saat penerimaan.',
+            ]);
         }
 
+        $inputs = collect($receivedItems)->keyBy('id');
+        $allFull = true;
+        $anyReceived = false;
+        $discrepancyNotes = [];
+
+        foreach ($transfer->items as $item) {
+            $input    = $inputs->get($item->id);
+            $received = $input ? (float) $input['quantity_received'] : 0.0;
+            $shipped  = (float) $item->quantity_shipped;
+
+            if ($received < 0 || $received > $shipped) {
+                throw ValidationException::withMessages([
+                    'items' => "Jumlah diterima harus antara 0 dan {$shipped}.",
+                ]);
+            }
+
+            if ($received > 0) {
+                $anyReceived = true;
+
+                $this->mutateStock(
+                    warehouseId:    $transfer->to_warehouse_id,
+                    productId:      $item->product_id,
+                    variantId:      $item->variant_id,
+                    type:           'TRANSFER_IN',
+                    quantityChange: $received,
+                    referenceType:  'App\Models\StockTransfer',
+                    referenceId:    $transfer->id,
+                    notes:          "Penerimaan transfer {$transfer->transfer_number}",
+                );
+            }
+
+            if ($received < $shipped) {
+                $allFull = false;
+                $reason = $input['reason'] ?? null;
+                $discrepancyNotes[] = "Item #{$item->id}: dikirim {$shipped}, diterima {$received}"
+                    . ($reason ? " ({$reason})" : '');
+            }
+
+            $item->update(['quantity_received' => $received]);
+        }
+
+        // Penerimaan ditolak seluruhnya: barang kembali ke stok gudang asal.
+        if (! $anyReceived) {
+            foreach ($transfer->items as $item) {
+                $this->mutateStock(
+                    warehouseId:    $transfer->from_warehouse_id,
+                    productId:      $item->product_id,
+                    variantId:      $item->variant_id,
+                    type:           'RETURN',
+                    quantityChange: (float) $item->quantity_shipped,
+                    referenceType:  'App\Models\StockTransfer',
+                    referenceId:    $transfer->id,
+                    notes:          "Transfer {$transfer->transfer_number} ditolak penerimaannya",
+                );
+            }
+        }
+
+        $receivingStatus = ! $anyReceived ? 'REJECTED' : ($allFull ? 'FULL' : 'PARTIAL');
+        $combinedNotes   = trim(implode("\n", array_filter([
+            $notes,
+            $discrepancyNotes ? "Selisih:\n" . implode("\n", $discrepancyNotes) : null,
+        ])));
+
         $transfer->update([
-            'status'       => 'RECEIVED',
-            'received_at'  => now(),
+            'status'           => $anyReceived ? 'RECEIVED' : 'REJECTED',
+            'receiving_status' => $receivingStatus,
+            'receiving_notes'  => $combinedNotes ?: null,
+            'received_by'      => Auth::id(),
+            'received_at'      => now(),
         ]);
     }
 
@@ -347,6 +448,7 @@ class InventoryService
             $opname->update([
                 'status'      => 'APPROVED',
                 'approved_by' => Auth::id(),
+                'posted_at'   => now(),
             ]);
         });
     }

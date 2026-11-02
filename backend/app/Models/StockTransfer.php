@@ -11,11 +11,14 @@ class StockTransfer extends Model
     protected $fillable = [
         'organization_id', 'transfer_number', 'from_warehouse_id',
         'to_warehouse_id', 'status', 'notes', 'shipped_at', 'received_at', 'created_by',
+        'approved_by', 'approved_at', 'shipped_by', 'received_by', 'receiving_status',
+        'receiving_notes', 'rejection_reason',
     ];
 
     protected $casts = [
         'shipped_at'  => 'datetime',
         'received_at' => 'datetime',
+        'approved_at' => 'datetime',
     ];
 
     public function organization(): BelongsTo
@@ -41,5 +44,20 @@ class StockTransfer extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function shipper(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'shipped_by');
+    }
+
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
     }
 }

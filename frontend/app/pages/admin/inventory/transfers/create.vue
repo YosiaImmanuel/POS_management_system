@@ -128,7 +128,7 @@ async function submitTransfer() {
         })),
       },
     })
-    router.push('/admin/inventory/transfers')
+    router.push('/admin/inventory?tab=transfers')
   } catch (e: any) {
     error.value = e?.data?.message || 'Gagal membuat transfer.'
   } finally {
@@ -137,7 +137,7 @@ async function submitTransfer() {
 }
 
 onMounted(async () => {
-  const [wRes, pRes] = await Promise.all([$api('/warehouses'), $api('/products')])
+  const [wRes, pRes] = await Promise.all([$api('/warehouses'), $api('/products?per_page=200')])
   warehouses.value = wRes.data || []
   products.value = pRes.data || []
 })

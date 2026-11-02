@@ -105,7 +105,7 @@ class CatalogController extends Controller
             }))
             ->when($request->is_active !== null, fn($q) => $q->where('is_active', $request->boolean('is_active')))
             ->orderBy('name')
-            ->paginate(50);
+            ->paginate(min((int) $request->query('per_page', 50), 200));
 
         return response()->json($products);
     }

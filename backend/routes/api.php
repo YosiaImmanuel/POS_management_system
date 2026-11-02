@@ -167,6 +167,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('/', [InventoryController::class, 'indexTransfers'])->middleware(CheckUserPermission::class . ':inventory:view');
                 Route::post('/', [InventoryController::class, 'storeTransfer'])->middleware(CheckUserPermission::class . ':inventory:transfer');
                 Route::get('/{id}', [InventoryController::class, 'showTransfer'])->middleware(CheckUserPermission::class . ':inventory:view');
+                Route::post('/{id}/approve', [InventoryController::class, 'approveTransfer'])->middleware(CheckUserPermission::class . ':inventory:transfer');
+                Route::post('/{id}/reject', [InventoryController::class, 'rejectTransfer'])->middleware(CheckUserPermission::class . ':inventory:transfer');
                 Route::post('/{id}/send', [InventoryController::class, 'sendTransfer'])->middleware(CheckUserPermission::class . ':inventory:transfer');
                 Route::post('/{id}/receive', [InventoryController::class, 'receiveTransfer'])->middleware(CheckUserPermission::class . ':inventory:transfer');
             });
@@ -177,6 +179,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('/{id}', [InventoryController::class, 'showOpname'])->middleware(CheckUserPermission::class . ':inventory:view');
                 Route::put('/{id}/items', [InventoryController::class, 'updateOpnameItems'])->middleware(CheckUserPermission::class . ':inventory:opname');
                 Route::post('/{id}/approve', [InventoryController::class, 'approveOpname'])->middleware(CheckUserPermission::class . ':inventory:opname');
+                Route::post('/{id}/reject', [InventoryController::class, 'rejectOpname'])->middleware(CheckUserPermission::class . ':inventory:opname');
             });
         });
 
