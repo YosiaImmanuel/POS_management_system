@@ -200,6 +200,8 @@ Route::prefix('v1')->group(function () {
 
             // Orders
             Route::post('/orders', [PosController::class, 'createOrder'])->middleware(CheckUserPermission::class . ':pos:create_order');
+            // Second round dine-in: tambah item ke bill meja yang masih OPEN.
+            Route::post('/orders/{id}/items', [PosController::class, 'appendOrderItems'])->middleware(CheckUserPermission::class . ':pos:create_order');
             Route::get('/orders/active', [PosController::class, 'activeOrders'])->middleware(CheckUserPermission::class . ':pos:access');
             Route::post('/orders/hold', [PosController::class, 'holdOrder'])->middleware(CheckUserPermission::class . ':pos:hold_order');
             Route::get('/orders/held', [PosController::class, 'heldOrders'])->middleware(CheckUserPermission::class . ':pos:access');

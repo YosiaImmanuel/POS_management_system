@@ -18,6 +18,7 @@ const navGroups = [
     title: 'F&B & Dapur (Fase 2)',
     items: [
       { name: 'Denah Meja', to: '/pos/tables', icon: '🪑', permission: 'fnb:view_tables' },
+      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', icon: '🍽️', permission: 'fnb:manage_kds' },
       { name: 'KDS Dapur', to: '/kds', icon: '🍳', permission: 'fnb:operate_kds' },
       { name: 'KDS Display (TV)', to: '/kds/display', icon: '📺', permission: 'fnb:operate_kds' },
       { name: 'Layout Meja', to: '/admin/fnb/table-layout', icon: '🗺️', permission: 'fnb:manage_tables' },

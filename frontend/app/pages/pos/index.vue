@@ -126,6 +126,9 @@
             <h2 class="font-extrabold text-gray-900 text-base">Keranjang</h2>
             <p class="text-[11px] text-gray-500">{{ cart.itemCount }} item belanja</p>
             <p v-if="cart.diningTableId" class="text-[11px] font-bold text-blue-600">Meja {{ cart.tableIdentifier || cart.diningTableId }}</p>
+            <p v-if="appendOrderId" class="text-[11px] font-bold text-emerald-600">
+              + Tambah ke {{ appendOrderLabel || `order #${appendOrderId}` }}
+            </p>
           </div>
           <div class="flex items-center gap-1.5">
             <select
@@ -604,6 +607,10 @@ const pendingItemVoid = ref<{ order: any; itemIds: number[]; reason: string } | 
 const pendingRefund = ref<{ payment: any; order: any; amount: number; reason: string } | null>(null)
 const overrideAction = ref<'VOID_ORDER' | 'REFUND'>('VOID_ORDER')
 const activeOrdersRef = ref<InstanceType<typeof ActiveOrdersModal> | null>(null)
+
+// Second round: tambah item ke bill meja yang sudah OPEN (bukan order baru).
+const appendOrderId = ref<number | null>(null)
+const appendOrderLabel = ref('')
 const lastPaidOrder = ref<any>(null)
 const lastChange = ref<number>(0)
 const currentShiftSummaryData = ref<any>(null)
@@ -670,6 +677,24 @@ onMounted(async () => {
       cart.tableIdentifier = tableResponse.data?.table_number || String(tableId)
     } catch {
       cart.tableIdentifier = String(tableId)
+    }
+
+    // Mode tambah pesanan: bill meja sudah ada, jadi item baru ditempelkan ke order itu.
+    const appendId = Number(route.query.append_order_id)
+    if (Number.isInteger(appendId) && appendId > 0) {
+      appendOrderId.value = appendId
+      try {
+        const active = await $api('/pos/orders/active')
+        const target = (active.data || []).find((order: any) => order.id === appendId)
+        if (!target) {
+          alert('Pesanan meja ini sudah dibayar atau ditutup. Silakan buat pesanan baru.')
+          await navigateTo('/pos/tables')
+          return
+        }
+        appendOrderLabel.value = target.order_number
+      } catch {
+        // Gagal memuat daftar pesanan aktif — biarkan, backend tetap memvalidasi.
+      }
     }
   } else {
     // Dibuka tanpa meja → jangan default DINE_IN, supaya order tidak salah
@@ -757,6 +782,23 @@ async function submitOrder() {
     alert('Register kasir untuk outlet ini belum terdaftar. Tambahkan lewat menu "Perangkat Register".')
     return
   }
+  // Second round: tambahkan item ke bill meja yang sudah ada.
+  if (appendOrderId.value) {
+    submitting.value = true
+    try {
+      const payload = cart.toOrderPayload(regId, shiftStore.currentShift.id, uuidv4())
+      await $api(`/pos/orders/${appendOrderId.value}/items`, { method: 'POST', body: { items: payload.items } })
+      cart.clearCart()
+      alert('Pesanan tambahan dikirim ke dapur.')
+      await navigateTo('/pos/tables')
+    } catch (e: any) {
+      alert(e?.data?.message ?? 'Gagal menambah pesanan.')
+    } finally {
+      submitting.value = false
+    }
+    return
+  }
+
   submitting.value = true
 
   try {

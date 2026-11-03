@@ -16,7 +16,7 @@ definePageMeta({ middleware: 'kds-staff', layout: false })
 
 const { $api } = useNuxtApp()
 const { subscribe, unsubscribe } = useRealtime()
-const { user } = useAuth()
+const { user, logout } = useAuth()
 const stationNames = ref<Record<number, string>>({})
 const tickets = ref<Ticket[]>([])
 const loading = ref(true)
@@ -28,12 +28,35 @@ const checkedItems = ref<Set<string>>(new Set())
 const toggledIds = ref<Set<number>>(new Set())
 const rushOnly = ref(false)
 const showFilter = ref(false)
+const isFullscreen = ref(false)
+const canFullscreen = ref(false)
 let errorTimer: ReturnType<typeof setTimeout> | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 let channels: string[] = []
 
 const nextStatus: Record<string, string> = { PENDING: 'PREPARING', PREPARING: 'READY', READY: 'SERVED' }
 const outletName = computed(() => user.value?.active_outlet?.name || 'Outlet')
+
+function syncFullscreen() {
+  isFullscreen.value = Boolean(document.fullscreenElement)
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await document.documentElement.requestFullscreen()
+    }
+  } catch {
+    // Browser menolak fullscreen (mis. bukan dari gesture user) — abaikan.
+  }
+}
+
+async function handleLogout() {
+  if (!confirm('Keluar dari akun ini?')) return
+  await logout()
+}
 
 // API menyarangkan data pesanan di ticket.order; fallback ke properti lama.
 function orderNumber(ticket: Ticket) {
@@ -228,6 +251,9 @@ function chime() {
 }
 
 onMounted(async () => {
+  canFullscreen.value = Boolean(document.documentElement.requestFullscreen)
+  document.addEventListener('fullscreenchange', syncFullscreen)
+
   await loadTickets()
   timer = setInterval(() => { now.value = Date.now() }, 1000)
 
@@ -242,6 +268,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  document.removeEventListener('fullscreenchange', syncFullscreen)
   if (timer) clearInterval(timer)
   for (const channelName of channels) unsubscribe(channelName)
 })
@@ -249,6 +276,39 @@ onUnmounted(() => {
 
 <template>
   <div class="flex min-h-screen flex-col bg-black text-slate-900 lg:h-screen lg:min-h-0">
+    <!-- Topbar kontrol: fullscreen + logout. Disembunyikan saat layar penuh. -->
+    <div v-if="!isFullscreen" class="flex shrink-0 items-center justify-end bg-white px-4 py-2 shadow-sm">
+      <div class="flex items-center justify-end gap-1.5">
+        <button
+          v-if="canFullscreen"
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+          :title="isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'"
+          :aria-label="isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'"
+          @click="toggleFullscreen"
+        >
+          <svg v-if="!isFullscreen" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+          <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          title="Logout"
+          aria-label="Logout"
+          @click="handleLogout"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m0 0 4-4m-4 4 4 4M10 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-9" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
     <!-- Header teal -->
     <div class="flex shrink-0 flex-wrap items-center gap-3 bg-[#0b5d63] px-4 py-4 text-white md:px-6">
       <div>

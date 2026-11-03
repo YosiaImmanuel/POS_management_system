@@ -322,6 +322,119 @@ class PosFlowTest extends TestCase
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
+    public function test_create_order_rejects_product_unavailable_at_outlet(): void
+    {
+        \App\Models\OutletProduct::create([
+            'outlet_id'    => $this->outletX->id,
+            'product_id'   => $this->productIdA,
+            'is_available' => false,
+        ]);
+
+        $shiftId = $this->openShiftAsCashier();
+
+        $this->cashierPost('/api/v1/pos/orders', [
+            'idempotency_key' => 'unavailable-' . uniqid(),
+            'shift_id'        => $shiftId,
+            'register_id'     => $this->registerX->id,
+            'order_type'      => 'TAKE_AWAY',
+            'items'           => [
+                ['product_id' => $this->productIdA, 'quantity' => 1, 'unit_price' => 30000],
+            ],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['items']);
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_outlet_availability_flag_only_affects_its_own_outlet(): void
+    {
+        // Produk dinonaktifkan di outlet Y, bukan di outlet X tempat kasir bertransaksi.
+        \App\Models\OutletProduct::create([
+            'outlet_id'    => $this->outletY->id,
+            'product_id'   => $this->productIdA,
+            'is_available' => false,
+        ]);
+
+        $shiftId = $this->openShiftAsCashier();
+        $this->createOrderAsCashier($shiftId);
+
+        $this->assertDatabaseCount('orders', 1);
+    }
+
+    public function test_append_items_adds_to_open_table_bill_without_new_order(): void
+    {
+        $area = \App\Models\DiningArea::create([
+            'outlet_id' => $this->outletX->id,
+            'name'      => 'Lantai 1',
+            'is_active' => true,
+        ]);
+        $table = \App\Models\DiningTable::create([
+            'dining_area_id' => $area->id,
+            'table_number'   => 'A1',
+            'capacity'       => 4,
+            'status'         => 'AVAILABLE',
+        ]);
+        \App\Models\KitchenStation::create([
+            'outlet_id'      => $this->outletX->id,
+            'name'           => 'Dapur X',
+            'is_kds_enabled' => true,
+        ]);
+
+        $shiftId = $this->openShiftAsCashier();
+
+        $orderId = $this->cashierPost('/api/v1/pos/orders', [
+            'idempotency_key'  => 'second-round-' . uniqid(),
+            'shift_id'         => $shiftId,
+            'register_id'      => $this->registerX->id,
+            'order_type'       => 'DINE_IN',
+            'dining_table_id'  => $table->id,
+            'items'            => [
+                ['product_id' => $this->productIdA, 'quantity' => 1, 'unit_price' => 30000],
+            ],
+        ])->assertStatus(201)->json('data.id');
+
+        $totalBefore = (float) \App\Models\Order::find($orderId)->total_amount;
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/items", [
+            'items' => [
+                ['product_id' => $this->productIdA, 'quantity' => 1, 'unit_price' => 30000],
+            ],
+        ])->assertStatus(201);
+
+        $order = \App\Models\Order::with('items')->find($orderId);
+
+        $this->assertSame('OPEN', $order->status);
+        $this->assertCount(2, $order->items);
+        $this->assertGreaterThan($totalBefore, (float) $order->total_amount);
+        $this->assertSame($table->id, $order->dining_table_id);
+        $this->assertDatabaseHas('dining_tables', [
+            'id'               => $table->id,
+            'status'           => 'OCCUPIED',
+            'current_order_id' => $orderId,
+        ]);
+        // Satu tiket saat order dibuat + satu tiket untuk item tambahan.
+        $this->assertSame(2, \App\Models\KdsTicket::where('order_id', $orderId)->count());
+        $this->assertDatabaseCount('orders', 1);
+    }
+
+    public function test_append_items_rejects_order_that_is_already_paid(): void
+    {
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/payments", [
+            'payments' => [
+                ['payment_method_id' => $this->paymentMethodIdA, 'amount_paid' => 100000],
+            ],
+        ])->assertSuccessful();
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/items", [
+            'items' => [
+                ['product_id' => $this->productIdA, 'quantity' => 1, 'unit_price' => 30000],
+            ],
+        ])->assertStatus(404);
+    }
+
     private function openShiftAsCashier(): int
     {
         return $this->cashierPost('/api/v1/pos/shifts/open', [

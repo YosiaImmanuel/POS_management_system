@@ -19,19 +19,22 @@ class KdsController extends Controller
         private KdsService $kds,
     ) {}
 
-    public function stations(): JsonResponse
+    public function stations(Request $request): JsonResponse
     {
-        $stations = KitchenStation::where('outlet_id', Auth::user()->current_outlet_id)
-            ->with('categories:id,name')
+        $outletId = $this->resolveOutletId($request);
+
+        $stations = KitchenStation::where('outlet_id', $outletId)
+            ->with('categories:id,name', 'outlet:id,name')
             ->orderBy('name')
             ->get();
 
-        return response()->json(['data' => $stations]);
+        return response()->json(['data' => $stations, 'outlet_id' => $outletId]);
     }
 
     public function storeStation(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'outlet_id'      => 'nullable|integer',
             'name'           => 'required|string|max:100',
             'printer_ip'     => 'nullable|string|max:50',
             'is_kds_enabled' => 'nullable|boolean',
@@ -39,8 +42,11 @@ class KdsController extends Controller
             'category_ids.*' => ['integer', $this->orgExists('categories')],
         ]);
 
+        // Stasiun harus menempel ke outlet yang dipilih admin, bukan ke outlet
+        // aktif yang kebetulan sedang dipakai (dulu selalu current_outlet_id
+        // sehingga stasiun Depok bisa tidak sengaja tersimpan ke Bandung).
         $station = KitchenStation::create([
-            'outlet_id'      => Auth::user()->current_outlet_id,
+            'outlet_id'      => $this->resolveOutletId($request),
             'name'           => $validated['name'],
             'printer_ip'     => $validated['printer_ip'] ?? null,
             'is_kds_enabled' => $validated['is_kds_enabled'] ?? true,
@@ -53,7 +59,7 @@ class KdsController extends Controller
 
     public function updateStation(Request $request, int $id): JsonResponse
     {
-        $station = KitchenStation::where('outlet_id', Auth::user()->current_outlet_id)->findOrFail($id);
+        $station = $this->findStation($id);
 
         $validated = $request->validate([
             'name'           => 'nullable|string|max:100',
@@ -74,7 +80,7 @@ class KdsController extends Controller
 
     public function destroyStation(int $id): JsonResponse
     {
-        $station = KitchenStation::where('outlet_id', Auth::user()->current_outlet_id)->findOrFail($id);
+        $station = $this->findStation($id);
 
         // Lepas relasi routing kategori, lalu hapus stasiun.
         // Tiket KDS yang sudah terbit tidak ikut terhapus (riwayat dapur tetap utuh).
@@ -129,7 +135,7 @@ class KdsController extends Controller
 
     public function tickets(Request $request, int $stationId): JsonResponse
     {
-        $station = KitchenStation::where('outlet_id', Auth::user()->current_outlet_id)->findOrFail($stationId);
+        $station = $this->findStation($stationId);
 
         $query = KdsTicket::where('kitchen_station_id', $station->id)
             ->whereIn('status', ['PENDING', 'PREPARING', 'READY', 'SERVED'])
@@ -192,6 +198,37 @@ class KdsController extends Controller
         $this->broadcast(new KdsTicketStatusChanged($ticket));
 
         return response()->json(['data' => $ticket, 'message' => 'Status tiket diperbarui.']);
+    }
+
+    /**
+     * Outlet yang dipakai untuk operasi stasiun: eksplisit dari request
+     * (outlet_id) atau outlet aktif user, selalu divalidasi ke hak akses.
+     */
+    private function resolveOutletId(Request $request): int
+    {
+        $requested = $request->input('outlet_id') ?? $request->query('outlet_id');
+        $outletId = $requested !== null ? (int) $requested : (int) Auth::user()->current_outlet_id;
+
+        if (! $outletId || ! Auth::user()->canAccessOutlet($outletId)) {
+            abort(403, 'Anda tidak memiliki hak akses ke outlet ini.');
+        }
+
+        return $outletId;
+    }
+
+    /**
+     * Stasiun bisa berada di outlet lain dari outlet aktif admin (mis. superadmin
+     * mengatur stasiun Depok) — validasi lewat hak akses outlet stasiun itu.
+     */
+    private function findStation(int $id): KitchenStation
+    {
+        $station = KitchenStation::findOrFail($id);
+
+        if (! Auth::user()->canAccessOutlet($station->outlet_id)) {
+            abort(403, 'Anda tidak memiliki hak akses ke stasiun ini.');
+        }
+
+        return $station;
     }
 
     /**

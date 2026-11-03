@@ -4,6 +4,8 @@ export interface User {
   username: string | null
   email: string
   phone: string | null
+  /** true bila akun punya PIN keamanan (layar /login/pin hanya untuk mereka). */
+  has_pin?: boolean
   organization: {
     id: number
     name: string

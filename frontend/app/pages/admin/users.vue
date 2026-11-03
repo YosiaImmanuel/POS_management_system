@@ -26,6 +26,14 @@ const emptyForm = () => ({
 
 const form = ref(emptyForm())
 
+// Satu user satu role: dropdown tunggal, tetap dikirim sebagai role_ids (array).
+const selectedRoleId = computed({
+  get: () => form.value.role_ids[0] ?? '',
+  set: (value: any) => {
+    form.value.role_ids = value === '' || value === null || value === undefined ? [] : [Number(value)]
+  },
+})
+
 // Satu user satu outlet scope: dropdown tunggal, tetap dikirim sebagai outlet_ids (array).
 const selectedOutletId = computed({
   get: () => form.value.outlet_ids[0] ?? '',

@@ -102,6 +102,8 @@ class AuthController extends Controller
                     'username' => $user->username,
                     'email' => $user->email,
                     'phone' => $user->phone,
+                    // [FIX] Frontend perlu tahu apakah akun memakai PIN.
+                    'has_pin' => (bool) $user->pin_hash,
                     'organization' => $user->organization ? [
                         'id' => $user->organization->id,
                         'name' => $user->organization->name,
@@ -312,6 +314,8 @@ class AuthController extends Controller
                     'username' => $user->username,
                     'email' => $user->email,
                     'phone' => $user->phone,
+                    // [FIX] Frontend perlu tahu apakah akun memakai PIN.
+                    'has_pin' => (bool) $user->pin_hash,
                     'organization' => $user->organization,
                     'roles' => $user->roles->pluck('name'),
                     'permissions' => $permissions,

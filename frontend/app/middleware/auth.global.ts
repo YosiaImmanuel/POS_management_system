@@ -86,7 +86,7 @@ function landingPathFor(user: any): string {
   return '/'
 }
 
-export default defineNuxtRouteMiddleware((to) => {
+export default defineNuxtRouteMiddleware(async (to) => {
   const token = useCookie<string | null>('auth_token')
   const pinVerifiedRaw = useCookie<string | boolean | null>('pin_verified')
   const user = useCookie<any>('auth_user')
@@ -104,6 +104,12 @@ export default defineNuxtRouteMiddleware((to) => {
   const roles: string[] = user.value?.roles || []
   const isKdsDisplay = roles.includes('KDS_DISPLAY')
 
+  // Cookie sesi lama belum menyimpan has_pin → sinkronkan sekali dari /auth/me
+  // supaya user tanpa PIN tidak terjebak di layar PIN.
+  if (token.value && user.value && user.value.has_pin === undefined) {
+    await useAuth().fetchMe()
+  }
+
   // 1. Jika belum login (tidak ada token)
   if (!token.value) {
     if (!publicRoutes.includes(to.path)) {
@@ -114,7 +120,8 @@ export default defineNuxtRouteMiddleware((to) => {
 
   // 2. Jika sudah ada token tetapi belum verifikasi PIN: wajib masuk /login/pin.
   //    [OOS-001] Role KDS_DISPLAY dikecualikan karena akun TV tidak memakai PIN.
-  if (!isPinVerified && !isKdsDisplay) {
+  //    Hanya akun yang benar-benar punya PIN (has_pin) yang diminta verifikasi.
+  if (!isPinVerified && !isKdsDisplay && user.value?.has_pin === true) {
     if (to.path !== '/login/pin') {
       return navigateTo('/login/pin')
     }

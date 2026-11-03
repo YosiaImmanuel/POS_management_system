@@ -13,6 +13,8 @@ interface DiningTable {
 
 interface DiningArea { id: number; name: string; tables: DiningTable[] }
 
+import MoveMergeTableModal from '~/components/fnb/MoveMergeTableModal.vue'
+
 const { $api } = useNuxtApp()
 const { user } = useAuth()
 const { subscribe, unsubscribe } = useRealtime()
@@ -51,6 +53,12 @@ function selectTable(table: DiningTable) {
     return
   }
   selectedTable.value = table
+}
+
+// Second round: buka POS dalam mode menambah item ke bill meja ini.
+function addOrder(table: DiningTable) {
+  if (!table.current_order_id) return
+  navigateTo({ path: '/pos', query: { table_id: table.id, append_order_id: table.current_order_id } })
 }
 
 function openOperation(mode: 'move' | 'merge') {
@@ -107,7 +115,8 @@ onUnmounted(() => {
       <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
         <div class="flex items-start justify-between"><div><p class="text-xs font-bold uppercase tracking-widest text-slate-400">Meja {{ selectedTable.table_number }}</p><h2 class="mt-1 text-xl font-black text-slate-900">{{ selectedTable.status }}</h2></div><button class="text-xl text-slate-400" @click="selectedTable = null">×</button></div>
         <div v-if="selectedTable.current_order" class="mt-5 rounded-xl bg-slate-50 p-4"><div class="flex justify-between text-sm"><span class="font-semibold text-slate-500">{{ selectedTable.current_order.order_number }}</span><strong>{{ money(selectedTable.current_order.total_amount) }}</strong></div></div>
-        <div class="mt-5 grid grid-cols-2 gap-2"><button class="rounded-xl bg-blue-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="openOperation('move')">Pindah meja</button><button class="rounded-xl bg-slate-900 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="openOperation('merge')">Gabung meja</button></div>
+        <button class="mt-5 w-full rounded-xl bg-emerald-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="addOrder(selectedTable)">Tambah pesanan</button>
+        <div class="mt-2 grid grid-cols-2 gap-2"><button class="rounded-xl bg-blue-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="openOperation('move')">Pindah meja</button><button class="rounded-xl bg-slate-900 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="openOperation('merge')">Gabung meja</button></div>
       </div>
     </div>
     <MoveMergeTableModal v-if="operation && selectedTable" :show="true" :mode="operation" :order="selectedTable.current_order" :tables="allTables" @close="closeOperation" @saved="loadTables" />

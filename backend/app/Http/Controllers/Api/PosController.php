@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemModifier;
 use App\Models\ApprovalRequest;
+use App\Models\OutletProduct;
 use App\Models\OutletSetting;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
@@ -227,6 +228,25 @@ class PosController extends Controller
         $outletId = $user->current_outlet_id;
         $outlet   = \App\Models\Outlet::findOrFail($outletId);
 
+        // Guard ketersediaan per outlet: produk yang dinonaktifkan lewat
+        // "Harga per Outlet" (is_available = false) tidak boleh dijual di outlet
+        // ini, walau keranjang klien masih menyimpannya.
+        $productIds = collect($validated['items'])->pluck('product_id')->unique()->values();
+
+        $unavailable = OutletProduct::where('outlet_id', $outletId)
+            ->where('is_available', false)
+            ->whereIn('product_id', $productIds)
+            ->with('product:id,name')
+            ->get();
+
+        if ($unavailable->isNotEmpty()) {
+            $names = $unavailable->pluck('product.name')->filter()->implode(', ');
+
+            throw ValidationException::withMessages([
+                'items' => "Produk berikut tidak tersedia di outlet ini: {$names}.",
+            ]);
+        }
+
         // Get outlet settings for tax/service charge (dinormalisasi ke desimal)
         $settingsArr = $this->calculator::settingsForOutlet($outletId);
 
@@ -340,6 +360,148 @@ class PosController extends Controller
         }
 
         return response()->json(['data' => $order->load('items.modifiers')], 201);
+    }
+
+    /**
+     * Tambah item ke order yang masih OPEN (second round dine-in).
+     *
+     * Tidak membuat order baru dan tidak menyentuh meja: item ditambahkan ke
+     * bill yang sama, total dihitung ulang, dan hanya item baru yang dibuatkan
+     * tiket KDS.
+     */
+    public function appendOrderItems(Request $request, int $orderId): JsonResponse
+    {
+        $validated = $request->validate([
+            'items'                                  => 'required|array|min:1',
+            'items.*.product_id'                     => ['required', $this->orgExists('products')],
+            'items.*.variant_id'                     => 'nullable|exists:product_variants,id',
+            'items.*.quantity'                       => 'required|integer|min:1',
+            'items.*.unit_price'                     => 'required|numeric|min:0',
+            'items.*.discount_amount'                => 'numeric|min:0',
+            'items.*.notes'                          => 'nullable|string',
+            'items.*.modifiers'                      => 'array',
+            'items.*.modifiers.*.modifier_option_id' => 'required|exists:modifier_options,id',
+            'items.*.modifiers.*.name'               => 'required|string',
+            'items.*.modifiers.*.price'              => 'required|numeric|min:0',
+        ]);
+
+        $order = Order::where('outlet_id', Auth::user()->current_outlet_id)
+            ->where('status', 'OPEN')
+            ->findOrFail($orderId);
+
+        // Guard ketersediaan per outlet (sama seperti createOrder).
+        $productIds = collect($validated['items'])->pluck('product_id')->unique()->values();
+
+        $unavailable = OutletProduct::where('outlet_id', $order->outlet_id)
+            ->where('is_available', false)
+            ->whereIn('product_id', $productIds)
+            ->with('product:id,name')
+            ->get();
+
+        if ($unavailable->isNotEmpty()) {
+            $names = $unavailable->pluck('product.name')->filter()->implode(', ');
+
+            throw ValidationException::withMessages([
+                'items' => "Produk berikut tidak tersedia di outlet ini: {$names}.",
+            ]);
+        }
+
+        $settingsArr = $this->calculator::settingsForOutlet($order->outlet_id);
+        $calculated  = $this->calculator->calculate($validated['items'], $settingsArr, 0);
+
+        // Diskon manual order = total diskon tersimpan - diskon per item yang sudah ada.
+        $existingItemDiscount = (float) OrderItem::where('order_id', $order->id)
+            ->where('status', 'ACTIVE')
+            ->sum('discount_amount');
+        $manualDiscount = max(0, (float) $order->discount_amount - $existingItemDiscount);
+
+        [$order, $tickets] = DB::transaction(function () use ($order, $calculated, $settingsArr, $manualDiscount) {
+            $newItemIds = [];
+
+            foreach ($calculated['items'] as $itemData) {
+                // Resolve HPP dari master produk/varian (fallback base_cost produk)
+                $costPrice = 0;
+                if (!empty($itemData['variant_id'])) {
+                    $variant    = ProductVariant::find($itemData['variant_id']);
+                    $parentProd = $variant ? Product::find($itemData['product_id']) : null;
+                    $costPrice  = (float) (($variant?->cost_adjustment ?? 0) !== 0
+                        ? $variant?->cost_adjustment
+                        : ($parentProd?->base_cost ?? 0));
+                } else {
+                    $prodCost  = Product::find($itemData['product_id']);
+                    $costPrice = (float) ($prodCost?->base_cost ?? 0);
+                }
+
+                $item = OrderItem::create([
+                    'order_id'        => $order->id,
+                    'product_id'      => $itemData['product_id'],
+                    'variant_id'      => $itemData['variant_id'] ?? null,
+                    'quantity'        => $itemData['quantity'],
+                    'unit_price'      => $itemData['unit_price'],
+                    'total_price'     => $itemData['total_price'],
+                    'cost_price'      => $costPrice,
+                    'cost_resolved'   => true,
+                    'discount_amount' => $itemData['discount_amount'] ?? 0,
+                    'notes'           => $itemData['notes'] ?? null,
+                    'status'          => 'ACTIVE',
+                ]);
+
+                foreach ($itemData['modifiers'] ?? [] as $modifier) {
+                    OrderItemModifier::create([
+                        'order_item_id'      => $item->id,
+                        'modifier_option_id' => $modifier['modifier_option_id'],
+                        'name'               => $modifier['name'],
+                        'price'              => $modifier['price'],
+                    ]);
+                }
+
+                $newItemIds[] = $item->id;
+            }
+
+            // Hitung ulang total seluruh item aktif (item lama + tambahan).
+            $freshItems = OrderItem::with('modifiers')
+                ->where('order_id', $order->id)
+                ->where('status', 'ACTIVE')
+                ->get();
+
+            $itemsData = $freshItems->map(fn (OrderItem $item) => [
+                'product_id'      => $item->product_id,
+                'variant_id'      => $item->variant_id,
+                'quantity'        => $item->quantity,
+                'unit_price'      => $item->unit_price,
+                'discount_amount' => $item->discount_amount,
+                'modifiers'       => $item->modifiers->map(fn ($m) => [
+                    'modifier_option_id' => $m->modifier_option_id,
+                    'name'               => $m->name,
+                    'price'              => $m->price,
+                ])->toArray(),
+            ])->toArray();
+
+            $totals = $this->calculator->calculate($itemsData, $settingsArr, $manualDiscount);
+
+            $order->update([
+                'subtotal'              => $totals['subtotal'],
+                'discount_amount'       => $totals['discount_amount'],
+                'tax_amount'            => $totals['tax_amount'],
+                'service_charge_amount' => $totals['service_charge_amount'],
+                'rounding_amount'       => $totals['rounding_amount'],
+                'total_amount'          => $totals['total_amount'],
+            ]);
+
+            // Tiket KDS hanya untuk item yang baru ditambahkan.
+            $tickets = $this->kds->createTicketsForOrder($order->fresh(), $newItemIds);
+
+            return [$order->fresh(['items.modifiers']), $tickets];
+        });
+
+        foreach ($tickets as $ticket) {
+            $this->broadcast(new KdsTicketCreated($ticket));
+        }
+
+        return response()->json([
+            'data'    => $order,
+            'message' => "Item tambahan ditambahkan ke {$order->order_number}.",
+        ], 201);
     }
 
     public function activeOrders(Request $request): JsonResponse

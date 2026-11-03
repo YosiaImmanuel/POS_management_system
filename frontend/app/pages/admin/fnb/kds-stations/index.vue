@@ -1,8 +1,14 @@
 <script setup lang="ts">
 const { $api } = useNuxtApp()
+const { user } = useAuth()
 
 const stations = ref<any[]>([])
 const categories = ref<any[]>([])
+const outlets = ref<any[]>([])
+// Stasiun dapur selalu milik satu outlet. Dulu outlet tidak bisa dipilih,
+// sehingga stasiun yang dibuat admin selalu masuk ke outlet aktif (mis. Bandung)
+// dan outlet lain (mis. Depok) tidak pernah menerima tiket KDS.
+const selectedOutletId = ref<number | ''>('')
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
@@ -19,18 +25,45 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [stationRes, categoryRes] = await Promise.all([
-      $api('/kds/stations'),
+    const [outletRes, categoryRes] = await Promise.all([
+      $api('/outlets'),
       $api('/categories'),
     ])
-    stations.value = stationRes.data || []
+    outlets.value = outletRes.data?.data || outletRes.data || []
     categories.value = categoryRes.data?.data || categoryRes.data || []
+
+    if (selectedOutletId.value === '') {
+      const preferred = user.value?.active_outlet?.id
+      selectedOutletId.value = outlets.value.some((o: any) => o.id === preferred)
+        ? preferred
+        : (outlets.value[0]?.id ?? '')
+    }
+
+    await loadStations()
   } catch (e: any) {
     error.value = e?.data?.message || 'Gagal memuat data stasiun.'
   } finally {
     loading.value = false
   }
 }
+
+async function loadStations() {
+  if (selectedOutletId.value === '') {
+    stations.value = []
+    return
+  }
+  const stationRes = await $api('/kds/stations', { query: { outlet_id: selectedOutletId.value } })
+  stations.value = stationRes.data || []
+}
+
+watch(selectedOutletId, async () => {
+  reset()
+  try {
+    await loadStations()
+  } catch (e: any) {
+    error.value = e?.data?.message || 'Gagal memuat data stasiun.'
+  }
+})
 
 function reset() {
   form.value = { id: null, name: '', printer_ip: '', is_kds_enabled: true, category_ids: [] }
@@ -52,6 +85,7 @@ async function save() {
   error.value = ''
   try {
     const body = {
+      outlet_id: selectedOutletId.value,
       name: form.value.name.trim(),
       printer_ip: form.value.printer_ip.trim() || null,
       is_kds_enabled: form.value.is_kds_enabled,
@@ -126,6 +160,20 @@ onMounted(load)
 
           <div class="mt-4 space-y-3">
             <div>
+              <label class="mb-1 block text-xs font-bold text-slate-600">Outlet</label>
+              <select
+                v-model="selectedOutletId"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-400 focus:outline-none"
+              >
+                <option value="">— Pilih outlet —</option>
+                <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.name }}</option>
+              </select>
+              <p class="mt-1 text-[11px] text-slate-400">
+                Stasiun hanya menerima tiket dari outlet ini. Ganti outlet untuk mengatur stasiun cabang lain.
+              </p>
+            </div>
+
+            <div>
               <label class="mb-1 block text-xs font-bold text-slate-600">Nama stasiun</label>
               <input
                 v-model="form.name"
@@ -173,7 +221,7 @@ onMounted(load)
             <button
               type="button"
               class="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-40"
-              :disabled="saving || !form.name.trim()"
+              :disabled="saving || !form.name.trim() || selectedOutletId === ''"
               @click="save"
             >
               {{ saving ? 'Menyimpan...' : form.id ? 'Simpan perubahan' : 'Buat stasiun' }}
@@ -211,6 +259,9 @@ onMounted(load)
                     {{ station.is_kds_enabled ? 'KDS AKTIF' : 'KDS NONAKTIF' }}
                   </span>
                 </div>
+                <p class="mt-1 text-xs font-semibold text-slate-600">
+                  {{ station.outlet?.name || 'Outlet' }}
+                </p>
                 <p class="mt-1 text-xs text-slate-500">
                   {{ station.printer_ip ? `Printer: ${station.printer_ip} · ` : '' }}Routing: {{ (station.categories ?? []).map((c: any) => c.name).join(', ') || 'tanpa mapping (fallback saja)' }}
                 </p>

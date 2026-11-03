@@ -130,6 +130,34 @@
         </div>
       </div>
 
+      <!-- Ketersediaan per Outlet (hanya mode buat) -->
+      <div v-if="!isEdit" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="font-semibold text-gray-800 mb-1">Ketersediaan per Outlet</h2>
+        <p class="text-sm text-gray-500 mb-4">
+          Hilangkan centang untuk outlet yang tidak menjual produk ini. Semua outlet tercentang secara default.
+        </p>
+        <div class="space-y-2">
+          <label
+            v-for="row in outletAvailability"
+            :key="row.outlet_id"
+            class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            <input
+              v-model="row.is_available"
+              type="checkbox"
+              class="w-4 h-4 rounded text-blue-600"
+            />
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-gray-800 truncate">{{ row.outlet_name }}</div>
+              <div class="text-xs" :class="row.is_available ? 'text-gray-400' : 'text-amber-600 font-semibold'">
+                {{ row.is_available ? 'Tersedia' : 'Tidak dijual di outlet ini' }}
+              </div>
+            </div>
+          </label>
+          <p v-if="!outletAvailability.length" class="text-sm text-gray-400">Belum ada outlet.</p>
+        </div>
+      </div>
+
       <!-- Modifier Groups -->
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <h2 class="font-semibold text-gray-800 mb-4">Modifier Groups</h2>
@@ -189,6 +217,9 @@ const error = ref('')
 
 const outletPrices = ref<any[]>([])
 const loadingOutlePrices = ref(false)
+
+// Mode buat: pilih outlet mana saja yang menjual produk ini (default semua).
+const outletAvailability = ref<Array<{ outlet_id: number; outlet_name: string; is_available: boolean }>>([])
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v || 0)
@@ -276,6 +307,14 @@ onMounted(async () => {
     }
 
     await loadOutletPrices()
+  } else {
+    const outletRes = await $api('/outlets')
+    const list = outletRes.data?.data || outletRes.data || []
+    outletAvailability.value = list.map((o: any) => ({
+      outlet_id: o.id,
+      outlet_name: o.name,
+      is_available: true,
+    }))
   }
 })
 
@@ -287,7 +326,31 @@ async function save() {
     if (isEdit.value) {
       await $api(`/products/${route.params.id}`, { method: 'PUT', body: payload })
     } else {
-      await $api('/products', { method: 'POST', body: payload })
+      const created = await $api('/products', { method: 'POST', body: payload })
+      const productId = created.data?.id
+
+      // Terapkan pilihan outlet: hanya outlet yang tidak dicentang yang dikirimi
+      // is_available = false (outlet lain otomatis tetap tersedia).
+      if (productId) {
+        const failed: string[] = []
+        for (const row of outletAvailability.value) {
+          if (row.is_available) continue
+          try {
+            await $api(`/outlets/${row.outlet_id}/products/${productId}/price`, {
+              method: 'PUT',
+              body: { custom_price: null, is_available: false },
+            })
+          } catch {
+            failed.push(row.outlet_name)
+          }
+        }
+
+        if (failed.length) {
+          alert(`Produk tersimpan, tetapi ketersediaan gagal diatur untuk: ${failed.join(', ')}. Atur manual di halaman edit.`)
+          router.push(`/admin/catalog/products/${productId}/edit`)
+          return
+        }
+      }
     }
     router.push('/admin/catalog/products')
   } catch (e: any) {

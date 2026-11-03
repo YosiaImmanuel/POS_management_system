@@ -14,15 +14,22 @@ class KdsService
      * the category → kitchen station routing.
      * Only for DINE_IN / TAKE_AWAY orders. Returns created tickets.
      *
+     * @param  int[]|null $onlyItemIds  Batasi ke item tertentu (tambahan pesanan
+     *                                  pada order yang sudah ada) agar item lama
+     *                                  tidak dibuatkan tiket ulang.
      * @return KdsTicket[]
      */
-    public function createTicketsForOrder(Order $order): array
+    public function createTicketsForOrder(Order $order, ?array $onlyItemIds = null): array
     {
         if (!in_array($order->order_type, ['DINE_IN', 'TAKE_AWAY'])) {
             return [];
         }
 
-        $items = $order->items()->where('status', 'ACTIVE')->with('product')->get();
+        $items = $order->items()
+            ->where('status', 'ACTIVE')
+            ->when($onlyItemIds !== null, fn ($q) => $q->whereIn('id', $onlyItemIds))
+            ->with('product')
+            ->get();
 
         // Group order items per kitchen station
         $perStation = [];
