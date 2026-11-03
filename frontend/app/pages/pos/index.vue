@@ -133,7 +133,9 @@
           <div class="flex items-center gap-1.5">
             <select
               v-model="cart.orderType"
-              class="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-gray-50 font-semibold text-gray-700"
+              class="text-xs border rounded-lg px-2 py-1.5 font-semibold"
+              :class="needsTable ? 'border-rose-400 bg-rose-50 text-rose-600' : 'border-gray-200 bg-gray-50 text-gray-700'"
+              :title="needsTable ? 'Dine In wajib memilih meja' : 'Tipe pesanan'"
             >
               <option value="DINE_IN">Dine In</option>
               <option value="TAKE_AWAY">Take Away</option>
@@ -253,12 +255,16 @@
 
           <button
             @click="submitOrder"
-            :disabled="cart.items.length === 0 || !shiftStore.currentShift || submitting"
+            :disabled="cart.items.length === 0 || !shiftStore.currentShift || submitting || needsTable"
             class="w-full py-3.5 bg-blue-600 text-white rounded-2xl font-extrabold text-base hover:bg-blue-700 disabled:opacity-40 transition-colors shadow-xs cursor-pointer"
           >
             <span v-if="submitting">Memproses...</span>
-            <span v-else>{{ cart.diningTableId ? 'Kirim ke dapur' : `Bayar ${formatCurrency(cart.totalAmount)}` }}</span>
+            <span v-else>{{ needsTable ? 'Pilih meja dulu' : cart.diningTableId ? 'Kirim ke dapur' : `Bayar ${formatCurrency(cart.totalAmount)}` }}</span>
           </button>
+
+          <div v-if="needsTable" class="text-center text-xs text-rose-500 font-bold mt-2">
+            Tipe Dine In wajib memilih meja. Buka Denah Meja untuk memilih meja.
+          </div>
 
           <div v-if="!shiftStore.currentShift" class="text-center text-xs text-rose-500 font-bold mt-2">
             Buka shift terlebih dahulu untuk memulai transaksi.
@@ -616,6 +622,10 @@ const lastChange = ref<number>(0)
 const currentShiftSummaryData = ref<any>(null)
 const submitting = ref(false)
 
+// Dine In wajib punya meja: meja adalah konteks bill (occupy + release saat bayar).
+// Tanpa meja, order tidak bisa dilacak di Denah Meja dan tidak bisa ditambah pesanan.
+const needsTable = computed(() => cart.orderType === 'DINE_IN' && !cart.diningTableId)
+
 const registerId = ref<number | null>(terminal.value?.register?.id ?? null)
 
 async function resolveRegisterId() {
@@ -763,6 +773,11 @@ function openModifierModal(product: any) {
 
 async function submitOrder() {
   if (cart.items.length === 0 || !shiftStore.currentShift) return
+
+  if (needsTable.value) {
+    alert('Pesanan Dine In wajib memilih meja.\nBuka Denah Meja, pilih meja yang tersedia, lalu input pesanan.')
+    return
+  }
 
   const overStock = cart.items.filter(
     (item: any) => item.stock_available != null && Number(item.quantity) > Number(item.stock_available),
