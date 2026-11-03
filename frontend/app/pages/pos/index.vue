@@ -121,27 +121,16 @@
       <div class="w-96 bg-white border-l border-gray-200 flex flex-col">
 
         <!-- Cart Header -->
-        <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+        <div class="px-5 py-3.5 border-b border-gray-200">
+          <div class="flex items-start justify-between gap-2">
           <div>
             <h2 class="font-extrabold text-gray-900 text-base">Keranjang</h2>
             <p class="text-[11px] text-gray-500">{{ cart.itemCount }} item belanja</p>
-            <p v-if="cart.diningTableId" class="text-[11px] font-bold text-blue-600">Meja {{ cart.tableIdentifier || cart.diningTableId }}</p>
             <p v-if="appendOrderId" class="text-[11px] font-bold text-emerald-600">
               + Tambah ke {{ appendOrderLabel || `order #${appendOrderId}` }}
             </p>
           </div>
           <div class="flex items-center gap-1.5">
-            <select
-              v-model="cart.orderType"
-              class="text-xs border rounded-lg px-2 py-1.5 font-semibold"
-              :class="needsTable ? 'border-rose-400 bg-rose-50 text-rose-600' : 'border-gray-200 bg-gray-50 text-gray-700'"
-              :title="needsTable ? 'Dine In wajib memilih meja' : 'Tipe pesanan'"
-            >
-              <option value="DINE_IN">Dine In</option>
-              <option value="TAKE_AWAY">Take Away</option>
-              <option value="DELIVERY">Delivery</option>
-            </select>
-
             <button
               type="button"
               @click="showHoldModal = true"
@@ -158,6 +147,28 @@
               class="text-xs text-rose-500 hover:text-rose-700 px-2 py-1.5 hover:bg-rose-50 rounded-lg transition font-medium cursor-pointer"
             >
               Kosongkan
+            </button>
+          </div>
+          </div>
+
+          <!-- Tipe pesanan: kartu, bukan dropdown -->
+          <div class="mt-3 grid grid-cols-3 gap-1.5">
+            <button
+              v-for="type in orderTypes"
+              :key="type.value"
+              type="button"
+              class="flex flex-col items-center gap-0.5 rounded-xl border-2 px-1 py-2 transition"
+              :class="cart.orderType === type.value
+                ? 'border-blue-500 bg-blue-50 text-blue-700'
+                : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50'"
+              :disabled="Boolean(appendOrderId)"
+              @click="selectOrderType(type.value)"
+            >
+              <span class="text-lg leading-none">{{ type.icon }}</span>
+              <span class="text-[11px] font-bold">{{ type.label }}</span>
+              <span v-if="type.value === 'DINE_IN' && cart.diningTableId" class="text-[10px] font-semibold text-blue-600">
+                Meja {{ cart.tableIdentifier || cart.diningTableId }}
+              </span>
             </button>
           </div>
         </div>
@@ -259,11 +270,16 @@
             class="w-full py-3.5 bg-blue-600 text-white rounded-2xl font-extrabold text-base hover:bg-blue-700 disabled:opacity-40 transition-colors shadow-xs cursor-pointer"
           >
             <span v-if="submitting">Memproses...</span>
-            <span v-else>{{ needsTable ? 'Pilih meja dulu' : cart.diningTableId ? 'Kirim ke dapur' : `Bayar ${formatCurrency(cart.totalAmount)}` }}</span>
+            <span v-else>{{ !cart.orderType ? 'Pilih tipe pesanan' : needsTable ? 'Pilih meja dulu' : cart.diningTableId ? 'Kirim ke dapur' : `Bayar ${formatCurrency(cart.totalAmount)}` }}</span>
           </button>
 
+          <div v-if="!cart.orderType && cart.items.length" class="text-center text-xs text-amber-600 font-bold mt-2">
+            Pilih tipe pesanan (Dine In / Take Away / Delivery) sebelum menyimpan.
+          </div>
+
           <div v-if="needsTable" class="text-center text-xs text-rose-500 font-bold mt-2">
-            Tipe Dine In wajib memilih meja. Buka Denah Meja untuk memilih meja.
+            Tipe Dine In wajib memilih meja.
+            <button type="button" class="underline hover:text-rose-700" @click="showTablePicker = true">Pilih meja</button>
           </div>
 
           <div v-if="!shiftStore.currentShift" class="text-center text-xs text-rose-500 font-bold mt-2">
@@ -274,6 +290,12 @@
     </div>
 
     <!-- ─── Modals ──────────────────────────────────────────────────────────── -->
+    <TablePickerModal
+      :show="showTablePicker"
+      @close="showTablePicker = false"
+      @select="onTableSelected"
+    />
+
     <OpenShiftModal
       :show="showOpenShift"
       :register-id="registerId"
@@ -569,6 +591,7 @@ import ActiveOrdersModal from '~/components/pos/ActiveOrdersModal.vue'
 import SplitBillModal from '~/components/pos/SplitBillModal.vue'
 import SupervisorOverrideModal from '~/components/pos/SupervisorOverrideModal.vue'
 import PaymentSuccessScreen from '~/components/pos/PaymentSuccessScreen.vue'
+import TablePickerModal from '~/components/pos/TablePickerModal.vue'
 
 definePageMeta({ layout: false, middleware: 'auth' })
 useHead({ title: 'POS - Kasir' })
@@ -625,6 +648,38 @@ const submitting = ref(false)
 // Dine In wajib punya meja: meja adalah konteks bill (occupy + release saat bayar).
 // Tanpa meja, order tidak bisa dilacak di Denah Meja dan tidak bisa ditambah pesanan.
 const needsTable = computed(() => cart.orderType === 'DINE_IN' && !cart.diningTableId)
+
+// Pilihan tipe pesanan dalam bentuk kartu (bukan dropdown).
+const orderTypes = [
+  { value: 'DINE_IN' as const, label: 'Dine In', icon: '🍽️' },
+  { value: 'TAKE_AWAY' as const, label: 'Take Away', icon: '🥡' },
+  { value: 'DELIVERY' as const, label: 'Delivery', icon: '🛵' },
+]
+
+const showTablePicker = ref(false)
+
+// Dine In butuh meja, jadi tipe baru benar-benar dipakai setelah meja dipilih.
+function selectOrderType(type: 'DINE_IN' | 'TAKE_AWAY' | 'DELIVERY') {
+  // Mode tambah pesanan: meja sudah terikat ke bill, tidak boleh diganti.
+  if (appendOrderId.value) return
+
+  if (type === 'DINE_IN') {
+    showTablePicker.value = true
+    return
+  }
+
+  cart.orderType = type
+  // Pindah ke tipe tanpa meja → lepas meja supaya tidak menempel ke bill meja lain.
+  cart.diningTableId = null
+  cart.tableIdentifier = ''
+}
+
+function onTableSelected(table: { id: number; table_number: string }) {
+  cart.diningTableId = table.id
+  cart.tableIdentifier = table.table_number
+  cart.orderType = 'DINE_IN'
+  showTablePicker.value = false
+}
 
 const registerId = ref<number | null>(terminal.value?.register?.id ?? null)
 
@@ -707,9 +762,9 @@ onMounted(async () => {
       }
     }
   } else {
-    // Dibuka tanpa meja → jangan default DINE_IN, supaya order tidak salah
-    // tercatat sebagai dine-in tanpa meja.
-    cart.orderType = 'TAKE_AWAY'
+    // Dibuka tanpa meja → tipe pesanan sengaja dikosongkan; kasir wajib memilih
+    // lewat kartu tipe pesanan sebelum menyimpan.
+    cart.orderType = null
   }
 
   try {
@@ -773,6 +828,11 @@ function openModifierModal(product: any) {
 
 async function submitOrder() {
   if (cart.items.length === 0 || !shiftStore.currentShift) return
+
+  if (!cart.orderType) {
+    alert('Pilih tipe pesanan dulu: Dine In, Take Away, atau Delivery.')
+    return
+  }
 
   if (needsTable.value) {
     alert('Pesanan Dine In wajib memilih meja.\nBuka Denah Meja, pilih meja yang tersedia, lalu input pesanan.')
@@ -920,7 +980,7 @@ function onOrderResumed(cartData: any) {
   if (cartData?.items) {
     cart.items = cartData.items
     cart.customerId = cartData.customer_id ?? null
-    cart.orderType = cartData.order_type ?? 'TAKE_AWAY'
+    cart.orderType = cartData.order_type ?? null
   }
 }
 
