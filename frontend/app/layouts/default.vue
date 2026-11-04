@@ -26,6 +26,13 @@ const navGroups = [
     ],
   },
   {
+    title: 'Operasional Retail (Fase 2)',
+    items: [
+      { name: 'Retur / Tukar Barang', to: '/pos/returns', icon: '↩️', permission: 'retail:return' },
+      { name: 'Batch & Kedaluwarsa', to: '/admin/retail/expiry-tracker', icon: '⏳', permission: 'retail:view' },
+    ],
+  },
+  {
     title: 'Katalog & Menu (Fase 1)',
     items: [
       { name: 'Produk & Menu', to: '/admin/catalog/products', icon: '🍔', permission: 'product:view' },
