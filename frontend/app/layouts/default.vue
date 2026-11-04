@@ -4,9 +4,26 @@ const route = useRoute()
 
 const isMobileSidebarOpen = ref(false)
 
+type BusinessType = 'FNB' | 'RETAIL' | 'HYBRID'
+
+interface NavItem {
+  name: string
+  to: string
+  icon: string
+  permission: string
+  highlight?: boolean
+  /** Modul khusus satu profil operasional (PRD-02 BR-HQ-04). */
+  businessType?: Exclude<BusinessType, 'HYBRID'>
+}
+
+interface NavGroup {
+  title: string
+  items: NavItem[]
+}
+
 // Setiap menu wajib punya `permission` — hanya tampil jika user punya akses.
 // SUPERADMIN_HQ otomatis lolos semua (ditangani helper can()).
-const navGroups = [
+const navGroups: NavGroup[] = [
   {
     title: 'Operasional',
     items: [
@@ -17,19 +34,19 @@ const navGroups = [
   {
     title: 'F&B & Dapur (Fase 2)',
     items: [
-      { name: 'Denah Meja', to: '/pos/tables', icon: '🪑', permission: 'fnb:view_tables' },
-      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', icon: '🍽️', permission: 'fnb:manage_kds' },
-      { name: 'KDS Dapur', to: '/kds', icon: '🍳', permission: 'fnb:operate_kds' },
-      { name: 'KDS Display (TV)', to: '/kds/display', icon: '📺', permission: 'fnb:operate_kds' },
-      { name: 'Layout Meja', to: '/admin/fnb/table-layout', icon: '🗺️', permission: 'fnb:manage_tables' },
-      { name: 'Resep & BOM', to: '/admin/fnb/recipes', icon: '📋', permission: 'fnb:manage_recipes' },
+      { name: 'Denah Meja', to: '/pos/tables', icon: '🪑', permission: 'fnb:view_tables', businessType: 'FNB' },
+      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', icon: '🍽️', permission: 'fnb:manage_kds', businessType: 'FNB' },
+      { name: 'KDS Dapur', to: '/kds', icon: '🍳', permission: 'fnb:operate_kds', businessType: 'FNB' },
+      { name: 'KDS Display (TV)', to: '/kds/display', icon: '📺', permission: 'fnb:operate_kds', businessType: 'FNB' },
+      { name: 'Layout Meja', to: '/admin/fnb/table-layout', icon: '🗺️', permission: 'fnb:manage_tables', businessType: 'FNB' },
+      { name: 'Resep & BOM', to: '/admin/fnb/recipes', icon: '📋', permission: 'fnb:manage_recipes', businessType: 'FNB' },
     ],
   },
   {
     title: 'Operasional Retail (Fase 2)',
     items: [
-      { name: 'Retur / Tukar Barang', to: '/pos/returns', icon: '↩️', permission: 'retail:return' },
-      { name: 'Batch & Kedaluwarsa', to: '/admin/retail/expiry-tracker', icon: '⏳', permission: 'retail:view' },
+      { name: 'Retur / Tukar Barang', to: '/pos/returns', icon: '↩️', permission: 'retail:return', businessType: 'RETAIL' },
+      { name: 'Batch & Kedaluwarsa', to: '/admin/retail/expiry-tracker', icon: '⏳', permission: 'retail:view', businessType: 'RETAIL' },
     ],
   },
   {
@@ -67,12 +84,25 @@ const navGroups = [
   },
 ]
 
-// Sembunyikan grup yang seluruh menu-nya tidak boleh diakses user
+// Profil operasional outlet aktif, diwarisi dari configuration template.
+// Outlet tanpa template / tanpa key dianggap HYBRID (semua modul tampil).
+const outletBusinessType = computed<BusinessType>(
+  () => (user.value?.active_outlet?.business_type as BusinessType | undefined) ?? 'HYBRID',
+)
+
+const matchesBusinessType = (businessType?: BusinessType) => {
+  if (!businessType) return true
+  return outletBusinessType.value === 'HYBRID' || outletBusinessType.value === businessType
+}
+
+// Sembunyikan menu yang tidak sesuai profil outlet atau tidak boleh diakses user.
 const visibleNavGroups = computed(() =>
   navGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.permission || can(item.permission)),
+      items: group.items.filter(
+        (item) => matchesBusinessType(item.businessType) && (!item.permission || can(item.permission)),
+      ),
     }))
     .filter((group) => group.items.length > 0),
 )

@@ -7,6 +7,7 @@ interface Template {
   code: string
   description: string | null
   config: {
+    business_type?: 'FNB' | 'RETAIL' | 'HYBRID'
     tax_rate?: number
     service_charge_rate?: number
     timezone?: string
@@ -23,10 +24,38 @@ const errorMessage = ref('')
 const showModal = ref(false)
 const editingId = ref<number | null>(null)
 const submitting = ref(false)
-const form = ref({
+type BusinessType = 'FNB' | 'RETAIL' | 'HYBRID'
+
+const businessTypeOptions: Array<{ value: BusinessType; label: string; hint: string }> = [
+  { value: 'FNB', label: 'F&B (Restoran)', hint: 'Menu meja, KDS, resep' },
+  { value: 'RETAIL', label: 'Retail (Toko)', hint: 'Retur, batch, expiry' },
+  { value: 'HYBRID', label: 'Hybrid (Keduanya)', hint: 'Semua modul tampil' },
+]
+
+const businessTypeLabel = (type?: BusinessType) =>
+  businessTypeOptions.find((o) => o.value === type)?.label ?? 'Hybrid (Keduanya)'
+
+const businessTypeClass = (type?: BusinessType) =>
+  ({
+    FNB: 'bg-blue-50 text-blue-700',
+    RETAIL: 'bg-emerald-50 text-emerald-700',
+    HYBRID: 'bg-amber-50 text-amber-700',
+  }[type ?? 'HYBRID'])
+
+const form = ref<{
+  name: string
+  code: string
+  description: string
+  business_type: BusinessType
+  tax_rate: number
+  service_charge_rate: number
+  timezone: string
+  currency: string
+}>({
   name: '',
   code: '',
   description: '',
+  business_type: 'HYBRID',
   tax_rate: 10,
   service_charge_rate: 5,
   timezone: 'Asia/Jakarta',
@@ -52,7 +81,7 @@ const fetchTemplates = async () => {
 
 const openAdd = () => {
   editingId.value = null
-  form.value = { name: '', code: '', description: '', tax_rate: 10, service_charge_rate: 5, timezone: 'Asia/Jakarta', currency: 'IDR' }
+  form.value = { name: '', code: '', description: '', business_type: 'HYBRID', tax_rate: 10, service_charge_rate: 5, timezone: 'Asia/Jakarta', currency: 'IDR' }
   errorMessage.value = ''
   showModal.value = true
 }
@@ -63,6 +92,7 @@ const openEdit = (tpl: Template) => {
     name: tpl.name,
     code: tpl.code,
     description: tpl.description || '',
+    business_type: tpl.config?.business_type ?? 'HYBRID',
     tax_rate: tpl.config?.tax_rate ?? 10,
     service_charge_rate: tpl.config?.service_charge_rate ?? 5,
     timezone: tpl.config?.timezone || 'Asia/Jakarta',
@@ -81,6 +111,7 @@ const submit = async () => {
       code: form.value.code,
       description: form.value.description || null,
       config: {
+        business_type: form.value.business_type,
         tax_rate: form.value.tax_rate,
         service_charge_rate: form.value.service_charge_rate,
         timezone: form.value.timezone,
@@ -143,7 +174,7 @@ onMounted(() => {
         <div>
           <h1 class="text-xl font-bold text-slate-900">Template Konfigurasi Outlet (PRD-02)</h1>
           <p class="text-sm text-slate-500 mt-1">
-            Template default (pajak, service charge, timezone, currency) yang di-apply saat membuat outlet baru (BR-HQ-04).
+            Template default (tipe operasional, pajak, service charge, timezone, currency) yang di-apply saat membuat outlet baru (BR-HQ-04).
           </p>
         </div>
         <button
@@ -169,6 +200,7 @@ onMounted(() => {
             <tr>
               <th class="px-6 py-3.5 font-semibold">Kode</th>
               <th class="px-6 py-3.5 font-semibold">Nama Template</th>
+              <th class="px-6 py-3.5 font-semibold">Tipe Operasional</th>
               <th class="px-6 py-3.5 font-semibold">Konfigurasi</th>
               <th class="px-6 py-3.5 font-semibold text-center">Status</th>
               <th class="px-6 py-3.5 font-semibold text-right" v-if="canManage">Aksi</th>
@@ -180,6 +212,14 @@ onMounted(() => {
               <td class="px-6 py-4">
                 <div class="font-semibold text-slate-900">{{ tpl.name }}</div>
                 <div v-if="tpl.description" class="text-xs text-slate-500">{{ tpl.description }}</div>
+              </td>
+              <td class="px-6 py-4">
+                <span
+                  class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold"
+                  :class="businessTypeClass(tpl.config?.business_type)"
+                >
+                  {{ businessTypeLabel(tpl.config?.business_type) }}
+                </span>
               </td>
               <td class="px-6 py-4 text-xs text-slate-600">
                 Pajak {{ tpl.config?.tax_rate ?? '-' }}% • Service {{ tpl.config?.service_charge_rate ?? '-' }}%<br />
@@ -244,6 +284,17 @@ onMounted(() => {
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Deskripsi</label>
             <textarea v-model="form.description" rows="2" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tipe Operasional *</label>
+            <select v-model="form.business_type" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option v-for="opt in businessTypeOptions" :key="opt.value" :value="opt.value">
+                {{ opt.label }} — {{ opt.hint }}
+              </option>
+            </select>
+            <p class="mt-1.5 text-[11px] text-slate-500">
+              Menentukan modul yang tampil untuk outlet pemakai template ini. Outlet tanpa template dianggap Hybrid.
+            </p>
           </div>
 
           <div class="text-xs font-bold text-slate-400 uppercase tracking-wide pt-2 border-t border-slate-100">Konfigurasi Default</div>

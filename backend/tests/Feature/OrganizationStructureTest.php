@@ -256,6 +256,121 @@ class OrganizationStructureTest extends TestCase
             ->assertJsonPath('data.template_applied', 'P11');
     }
 
+    // ─── Profil Operasional Outlet (business_type di template) ────────────────
+
+    public function test_configuration_template_accepts_business_type(): void
+    {
+        $this->postJson('/api/v1/config-templates', [
+            'name' => 'Template Resto',
+            'code' => 'FNB-STD',
+            'config' => ['business_type' => 'FNB', 'tax_rate' => 10, 'service_charge_rate' => 5],
+        ], $this->bearer($this->superadminToken))
+            ->assertStatus(201)
+            ->assertJsonPath('data.config.business_type', 'FNB');
+    }
+
+    public function test_configuration_template_rejects_unknown_business_type(): void
+    {
+        $this->postJson('/api/v1/config-templates', [
+            'name' => 'Template Salah',
+            'code' => 'BAD-STD',
+            'config' => ['business_type' => 'SALON'],
+        ], $this->bearer($this->superadminToken))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('config.business_type');
+    }
+
+    public function test_outlet_inherits_business_type_from_template(): void
+    {
+        $brand  = Brand::create(['organization_id' => $this->org->id, 'name' => 'Brand Profil', 'code' => 'BPRF', 'is_active' => true]);
+        $region = Region::create(['organization_id' => $this->org->id, 'name' => 'Region Profil', 'code' => 'RPRF']);
+
+        $tpl = $this->postJson('/api/v1/config-templates', [
+            'name' => 'Template Retail',
+            'code' => 'RTL-STD',
+            'config' => ['business_type' => 'RETAIL'],
+        ], $this->bearer($this->superadminToken))->json('data');
+
+        $withTemplate = $this->postJson('/api/v1/outlets', [
+            'brand_id' => $brand->id,
+            'region_id' => $region->id,
+            'configuration_template_id' => $tpl['id'],
+            'code' => 'RTL-01',
+            'name' => 'Outlet Retail',
+        ], $this->bearer($this->superadminToken))->assertStatus(201)->json('data.id');
+
+        $withoutTemplate = $this->postJson('/api/v1/outlets', [
+            'brand_id' => $brand->id,
+            'region_id' => $region->id,
+            'code' => 'RTL-02',
+            'name' => 'Outlet Tanpa Template',
+        ], $this->bearer($this->superadminToken))->assertStatus(201)->json('data.id');
+
+        $this->assertSame('RETAIL', Outlet::find($withTemplate)->business_type);
+        $this->assertSame('HYBRID', Outlet::find($withoutTemplate)->business_type);
+    }
+
+    public function test_outlet_template_can_be_changed_on_update(): void
+    {
+        $brand  = Brand::create(['organization_id' => $this->org->id, 'name' => 'Brand Ganti', 'code' => 'BGNT', 'is_active' => true]);
+        $region = Region::create(['organization_id' => $this->org->id, 'name' => 'Region Ganti', 'code' => 'RGNT']);
+
+        $fnb = $this->postJson('/api/v1/config-templates', [
+            'name' => 'Tpl FNB', 'code' => 'FNB-UPD', 'config' => ['business_type' => 'FNB'],
+        ], $this->bearer($this->superadminToken))->json('data');
+
+        $retail = $this->postJson('/api/v1/config-templates', [
+            'name' => 'Tpl Retail', 'code' => 'RTL-UPD', 'config' => ['business_type' => 'RETAIL'],
+        ], $this->bearer($this->superadminToken))->json('data');
+
+        $outletId = $this->postJson('/api/v1/outlets', [
+            'brand_id' => $brand->id,
+            'region_id' => $region->id,
+            'configuration_template_id' => $fnb['id'],
+            'code' => 'UPD-01',
+            'name' => 'Outlet Ganti Template',
+        ], $this->bearer($this->superadminToken))->assertStatus(201)->json('data.id');
+
+        $this->assertSame('FNB', Outlet::find($outletId)->business_type);
+
+        $this->putJson("/api/v1/outlets/{$outletId}", [
+            'configuration_template_id' => $retail['id'],
+        ], $this->bearer($this->superadminToken))->assertStatus(200);
+
+        $this->assertSame('RETAIL', Outlet::find($outletId)->business_type);
+
+        // Template boleh dilepas kembali -> profil HYBRID.
+        $this->putJson("/api/v1/outlets/{$outletId}", [
+            'configuration_template_id' => null,
+        ], $this->bearer($this->superadminToken))->assertStatus(200);
+
+        $this->assertSame('HYBRID', Outlet::find($outletId)->business_type);
+    }
+
+    public function test_auth_payload_exposes_outlet_business_type(): void
+    {
+        $tpl = ConfigurationTemplate::create([
+            'organization_id' => $this->org->id,
+            'name' => 'Template F&B',
+            'code' => 'FNB-AUTH',
+            'config' => ['business_type' => 'FNB'],
+            'is_active' => true,
+        ]);
+
+        $outlet = Outlet::where('organization_id', $this->org->id)->firstOrFail();
+        $outlet->update(['configuration_template_id' => $tpl->id]);
+
+        $this->getJson('/api/v1/auth/me', $this->bearer($this->superadminToken))
+            ->assertStatus(200)
+            ->assertJsonPath('data.user.active_outlet.business_type', 'FNB');
+
+        $this->postJson('/api/v1/auth/login', [
+            'identifier' => 'admin@str.test',
+            'password' => 'password123',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.user.active_outlet.business_type', 'FNB');
+    }
+
     // ─── Distribusi Konfigurasi Pusat (BR-HQ-05/06) ──────────────────────────
 
     public function test_crud_outlet_group(): void

@@ -75,11 +75,19 @@ class OutletController extends Controller
                 ->findOrFail($validated['configuration_template_id']);
 
             $cfg = $template->config ?? [];
-            $validated['timezone']             = $validated['timezone']             ?? ($cfg['timezone'] ?? null);
-            $validated['currency']             = $validated['currency']             ?? ($cfg['currency'] ?? null);
-            $validated['tax_rate']             = $validated['tax_rate']             ?? ($cfg['tax_rate'] ?? null);
-            $validated['service_charge_rate']  = $validated['service_charge_rate']  ?? ($cfg['service_charge_rate'] ?? null);
-            $validated['operating_hours']      = $validated['operating_hours']      ?? ($cfg['operating_hours'] ?? null);
+
+            // Hanya field yang tidak diisi request yang diambil dari template.
+            // Null dibuang agar default kolom database tetap berlaku saat
+            // template hanya berisi business_type.
+            foreach (['timezone', 'currency', 'tax_rate', 'service_charge_rate', 'operating_hours'] as $key) {
+                if (($validated[$key] ?? null) === null) {
+                    unset($validated[$key]);
+
+                    if (($cfg[$key] ?? null) !== null) {
+                        $validated[$key] = $cfg[$key];
+                    }
+                }
+            }
         }
 
         $outlet = Outlet::create([
@@ -161,6 +169,7 @@ class OutletController extends Controller
         $validated = $request->validate([
             'brand_id' => ['sometimes', 'required', $this->orgExists('brands')],
             'region_id' => ['sometimes', 'required', $this->orgExists('regions')],
+            'configuration_template_id' => ['nullable', $this->orgExists('configuration_templates')],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:50'],

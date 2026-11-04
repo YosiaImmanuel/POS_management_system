@@ -23,7 +23,7 @@ class AuthController extends Controller
         $identifier = $request->input('identifier');
         $password = $request->input('password');
 
-        $user = User::with(['roles.permissions', 'outlets', 'organization'])
+        $user = User::with(['roles.permissions', 'outlets.configurationTemplate', 'organization'])
             ->where('email', $identifier)
             ->orWhere('username', $identifier)
             ->first();
@@ -117,6 +117,8 @@ class AuthController extends Controller
                         'code' => $primaryOutlet->code,
                         'timezone' => $primaryOutlet->timezone,
                         'currency' => $primaryOutlet->currency,
+                        // PRD-02 BR-HQ-04: profil operasional diwarisi dari template.
+                        'business_type' => $primaryOutlet->business_type,
                     ] : null,
                     'available_outlets' => $user->outlets->map(fn ($o) => [
                         'id' => $o->id,
@@ -136,7 +138,7 @@ class AuthController extends Controller
         $deviceUid = $request->input('device_uid');
         $pin = $request->input('pin');
 
-        $device = Device::with(['outlet', 'register'])
+        $device = Device::with(['outlet.configurationTemplate', 'register'])
             ->where('device_uid', $deviceUid)
             ->first();
 
@@ -200,6 +202,7 @@ class AuthController extends Controller
                         'currency' => $device->outlet->currency,
                         'tax_rate' => $device->outlet->tax_rate,
                         'service_charge_rate' => $device->outlet->service_charge_rate,
+                        'business_type' => $device->outlet->business_type,
                     ],
                     'register' => $device->register ? [
                         'id' => $device->register->id,
@@ -297,7 +300,7 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user()->load(['roles.permissions', 'outlets', 'organization']);
+        $user = $request->user()->load(['roles.permissions', 'outlets.configurationTemplate', 'organization']);
 
         $permissions = $user->hasRole('SUPERADMIN_HQ')
             ? ['*']
@@ -319,7 +322,7 @@ class AuthController extends Controller
                     'organization' => $user->organization,
                     'roles' => $user->roles->pluck('name'),
                     'permissions' => $permissions,
-                    'active_outlet' => $primaryOutlet,
+                    'active_outlet' => $primaryOutlet?->append('business_type'),
                     'available_outlets' => $user->outlets,
                 ],
             ],

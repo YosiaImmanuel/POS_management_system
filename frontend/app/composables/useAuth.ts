@@ -19,6 +19,8 @@ export interface User {
     code: string
     timezone: string
     currency: string
+    /** Profil operasional outlet, diwarisi dari configuration template (PRD-02 BR-HQ-04). */
+    business_type?: 'FNB' | 'RETAIL' | 'HYBRID'
   } | null
   available_outlets: Array<{
     id: number

@@ -71,6 +71,10 @@ const applyTemplate = () => {
   if (tpl.config.service_charge_rate != null) form.value.service_charge_rate = Number(tpl.config.service_charge_rate)
 }
 
+// PRD-02 BR-HQ-04: profil operasional outlet diwarisi dari template.
+const businessTypeLabel = (type?: string) =>
+  ({ FNB: 'F&B', RETAIL: 'Retail', HYBRID: 'Hybrid' } as Record<string, string>)[type ?? ''] ?? 'Hybrid'
+
 const openCreate = () => {
   form.value = blankForm()
   errorMessage.value = ''
@@ -82,6 +86,7 @@ const openEdit = (outlet: any) => {
   form.value = {
     brand_id: outlet.brand_id,
     region_id: outlet.region_id || '',
+    configuration_template_id: outlet.configuration_template_id || '',
     code: outlet.code,
     name: outlet.name,
     address: outlet.address || '',
@@ -142,6 +147,9 @@ const submitEdit = async () => {
       body: {
         brand_id: Number(form.value.brand_id),
         region_id: Number(form.value.region_id),
+        configuration_template_id: form.value.configuration_template_id
+          ? Number(form.value.configuration_template_id)
+          : null,
         name: form.value.name,
         address: form.value.address,
         phone: form.value.phone,
@@ -366,6 +374,21 @@ onMounted(() => {
               </span>
             </span>
           </label>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Template Konfigurasi</label>
+            <select
+              v-model="form.configuration_template_id"
+              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">— Tanpa template (Hybrid) —</option>
+              <option v-for="tpl in templates.filter((t) => t.is_active)" :key="tpl.id" :value="tpl.id">
+                {{ tpl.name }} ({{ tpl.code }}) — {{ businessTypeLabel(tpl.config?.business_type) }}
+              </option>
+            </select>
+            <p class="text-xs text-slate-400 mt-1">
+              Menentukan profil operasional outlet (modul F&amp;B / Retail). Pajak &amp; service charge tidak diubah otomatis.
+            </p>
+          </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Brand *</label>

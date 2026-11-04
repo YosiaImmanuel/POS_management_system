@@ -37,6 +37,7 @@ class ConfigurationTemplateController extends Controller
             'config.service_charge_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'config.timezone' => ['nullable', 'string', 'max:50'],
             'config.currency' => ['nullable', 'string', 'size:3'],
+            'config.business_type' => ['nullable', 'in:FNB,RETAIL,HYBRID'],
             'config.operating_hours' => ['nullable', 'array'],
         ]);
 
@@ -78,6 +79,7 @@ class ConfigurationTemplateController extends Controller
             'config.service_charge_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'config.timezone' => ['nullable', 'string', 'max:50'],
             'config.currency' => ['nullable', 'string', 'size:3'],
+            'config.business_type' => ['nullable', 'in:FNB,RETAIL,HYBRID'],
             'config.operating_hours' => ['nullable', 'array'],
             'is_active' => ['sometimes', 'boolean'],
         ]);

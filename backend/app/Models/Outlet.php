@@ -77,4 +77,17 @@ class Outlet extends Model
     {
         return $this->hasMany(Device::class);
     }
+
+    /**
+     * Profil operasional outlet (PRD-02 BR-HQ-04): diwarisi dari configuration
+     * template. Outlet tanpa template / tanpa key dianggap HYBRID agar outlet
+     * lama tetap menampilkan seluruh modul (tidak ada regresi).
+     */
+    public function getBusinessTypeAttribute(): string
+    {
+        $config = $this->configurationTemplate?->config;
+        $type = is_array($config) ? ($config['business_type'] ?? null) : null;
+
+        return in_array($type, ['FNB', 'RETAIL', 'HYBRID'], true) ? $type : 'HYBRID';
+    }
 }
