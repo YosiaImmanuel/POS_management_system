@@ -26,7 +26,9 @@
             <label class="block text-sm font-medium text-gray-700 mb-1">Brand *</label>
             <select v-model="form.brand_id" class="input-field">
               <option v-if="!brandScoped" value="">Katalog Bersama (semua brand)</option>
-              <option v-for="b in brandOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
+              <option v-for="b in brandOptions" :key="b.id" :value="b.id">
+                {{ b.name }} ({{ typeLabel(b.business_type) }})
+              </option>
             </select>
             <p v-if="brandScoped" class="text-xs text-gray-500 mt-1">
               Produk hanya tampil di outlet brand ini.
@@ -168,8 +170,8 @@
         </div>
       </div>
 
-      <!-- Modifier Groups -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <!-- Modifier Groups: hanya untuk F&B / HYBRID. -->
+      <div v-if="showModifiers" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <h2 class="font-semibold text-gray-800 mb-4">Modifier Groups</h2>
         <p class="text-sm text-gray-500 mb-4">Pilih grup modifier yang berlaku untuk produk ini (topping, level pedas, dll.)</p>
         <div class="grid grid-cols-2 gap-2">
@@ -218,6 +220,23 @@ const router = useRouter()
 const { $api } = useNuxtApp()
 const { user } = useAuth()
 
+// Modifier (topping, level pedas) hanya relevan untuk F&B. Retail memakai
+// tipe brand-nya karena Brand Manager tidak punya outlet aktif.
+const businessType = computed(() => {
+  const active = user.value?.active_outlet?.business_type
+  return active ?? user.value?.business_type ?? 'HYBRID'
+})
+// Tipe brand yang dipilih lebih tepat daripada tipe user: HQ (HYBRID) yang
+// membuat produk untuk brand retail tidak perlu melihat Modifier Groups.
+const selectedBrand = computed(() =>
+  brands.value.find((b: any) => Number(b.id) === Number(form.value.brand_id)),
+)
+const effectiveBusinessType = computed(() => selectedBrand.value?.business_type ?? businessType.value)
+const showModifiers = computed(() => effectiveBusinessType.value !== 'RETAIL')
+
+const typeLabel = (type?: string) =>
+  type === 'FNB' ? 'F&B' : type === 'RETAIL' ? 'Retail' : 'Hybrid'
+
 const isEdit = computed(() => route.params.id !== undefined)
 useHead({ title: isEdit.value ? 'Edit Produk' : 'Tambah Produk' })
 
@@ -232,8 +251,9 @@ const brandScoped = computed(() => {
 
 const myBrandIds = computed(() => (user.value?.brands ?? []).map((b) => b.id))
 
+// Brand Manager memakai brand dari payload login (tidak butuh akses /brands).
 const brandOptions = computed(() =>
-  brandScoped.value ? brands.value.filter((b) => myBrandIds.value.includes(b.id)) : brands.value,
+  brandScoped.value ? (user.value?.brands ?? []) : brands.value,
 )
 const saving = ref(false)
 const error = ref('')

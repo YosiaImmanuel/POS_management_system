@@ -5,11 +5,9 @@ namespace Tests\Feature;
 use App\Models\Brand;
 use App\Models\Organization;
 use App\Models\Outlet;
-use App\Models\OutletOverride;
 use App\Models\Region;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\Warehouse;
 use Database\Seeders\KdsDisplayRoleSeeder;
 use Database\Seeders\PlatformAdminSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -17,11 +15,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Region scoping untuk Regional Manager / AREA_MANAGER (BR-HQ-12, PRD-10:728).
+ * Region scoping untuk Regional Manager / AREA_MANAGER (BR-HQ-12).
  *
- * Region adalah dimensi level organisasi (PRD-02:244-246): cakupannya melintasi
- * brand, jadi satu Regional Manager melihat semua outlet di regionnya — apa pun
- * brand-nya — dan tidak melihat region lain.
+ * Dokumen hanya memberi satu job untuk role ini: MELIHAT data sesuai region
+ * (PRD-10:86, acceptance PRD-10:728). Tidak ada job mengelola staf, gudang,
+ * brand, region, atau override — itu kewenangan HQ (PRD-02). Karena itu role
+ * ini read-only dan hanya memiliki permission yang tercatat di dokumen.
  */
 class RegionScopeTest extends TestCase
 {
@@ -79,8 +78,6 @@ class RegionScopeTest extends TestCase
 
     public function test_region_scope_spans_brands(): void
     {
-        $this->assertNotSame($this->brandA->id, $this->brandB->id);
-
         $ids = collect(
             $this->getJson('/api/v1/outlets', $this->bearer($this->areaManagerToken))
                 ->assertSuccessful()
@@ -89,129 +86,6 @@ class RegionScopeTest extends TestCase
 
         $this->assertContains($this->outletBandungA->id, $ids);
         $this->assertContains($this->outletBandungB->id, $ids);
-    }
-
-    public function test_area_manager_can_create_staff_inside_region(): void
-    {
-        $this->postJson('/api/v1/users', [
-            'name' => 'Manajer Bandung',
-            'email' => 'sm.bandung@region.test',
-            'password' => 'password123',
-            'role_ids' => [$this->roleId('STORE_MANAGER')],
-            'outlet_ids' => [$this->outletBandungA->id],
-            'primary_outlet_id' => $this->outletBandungA->id,
-        ], $this->bearer($this->areaManagerToken))->assertCreated();
-    }
-
-    public function test_area_manager_cannot_create_staff_outside_region(): void
-    {
-        $this->postJson('/api/v1/users', [
-            'name' => 'Manajer Surabaya',
-            'email' => 'sm.surabaya@region.test',
-            'password' => 'password123',
-            'role_ids' => [$this->roleId('STORE_MANAGER')],
-            'outlet_ids' => [$this->outletSurabaya->id],
-        ], $this->bearer($this->areaManagerToken))->assertStatus(422);
-
-        $this->assertDatabaseMissing('users', ['email' => 'sm.surabaya@region.test']);
-    }
-
-    public function test_area_manager_cannot_assign_privileged_role(): void
-    {
-        $this->postJson('/api/v1/users', [
-            'name' => 'Penyusup',
-            'email' => 'penyusup.region@region.test',
-            'password' => 'password123',
-            'role_ids' => [$this->roleId('SUPERADMIN_HQ')],
-            'outlet_ids' => [$this->outletBandungA->id],
-        ], $this->bearer($this->areaManagerToken))->assertStatus(422);
-    }
-
-    public function test_area_manager_only_lists_staff_of_own_region(): void
-    {
-        $this->makeUser('STORE_MANAGER', 'sm.bdg@region.test', [$this->outletBandungA], [$this->bandung]);
-        $this->makeUser('STORE_MANAGER', 'sm.sby@region.test', [$this->outletSurabaya], [$this->surabaya]);
-
-        $emails = collect(
-            $this->getJson('/api/v1/users', $this->bearer($this->areaManagerToken))
-                ->assertSuccessful()
-                ->json('data.data')
-        )->pluck('email')->all();
-
-        $this->assertContains('sm.bdg@region.test', $emails);
-        $this->assertNotContains('sm.sby@region.test', $emails);
-    }
-
-    public function test_area_manager_cannot_open_staff_outside_region(): void
-    {
-        $other = $this->makeUser('STORE_MANAGER', 'sm.sby2@region.test', [$this->outletSurabaya], [$this->surabaya]);
-
-        $this->getJson("/api/v1/users/{$other->id}", $this->bearer($this->areaManagerToken))
-            ->assertStatus(403);
-    }
-
-    public function test_area_manager_only_sees_overrides_of_own_region(): void
-    {
-        foreach ([$this->outletBandungA, $this->outletSurabaya] as $outlet) {
-            OutletOverride::create([
-                'organization_id' => $this->org->id,
-                'outlet_id' => $outlet->id,
-                'config_key' => 'tax_rate',
-                'central_value' => '10',
-                'override_value' => '11',
-                'status' => 'ACTIVE',
-            ]);
-        }
-
-        $data = $this->getJson('/api/v1/overrides/active', $this->bearer($this->areaManagerToken))
-            ->assertSuccessful()
-            ->json('data');
-
-        $this->assertCount(1, $data);
-        $this->assertSame($this->outletBandungA->id, $data[0]['outlet_id']);
-    }
-
-    public function test_area_manager_requires_at_least_one_region(): void
-    {
-        $this->postJson('/api/v1/users', [
-            'name' => 'RM Tanpa Region',
-            'email' => 'rm.kosong@region.test',
-            'password' => 'password123',
-            'role_ids' => [$this->roleId('AREA_MANAGER')],
-        ], $this->bearer($this->superadminToken))->assertStatus(422);
-
-        $this->assertDatabaseMissing('users', ['email' => 'rm.kosong@region.test']);
-    }
-
-    public function test_role_list_for_area_manager_only_shows_region_assignable_roles(): void
-    {
-        $names = collect(
-            $this->getJson('/api/v1/roles', $this->bearer($this->areaManagerToken))
-                ->assertSuccessful()
-                ->json('data')
-        )->pluck('name')->sort()->values()->all();
-
-        $this->assertSame(['CASHIER', 'KDS_DISPLAY', 'KITCHEN_STAFF', 'STORE_MANAGER', 'WAITER'], $names);
-    }
-
-    public function test_superadmin_still_sees_all_outlets(): void
-    {
-        $ids = collect(
-            $this->getJson('/api/v1/outlets', $this->bearer($this->superadminToken))
-                ->assertSuccessful()
-                ->json('data')
-        )->pluck('id')->all();
-
-        $this->assertCount(3, $ids);
-    }
-
-    public function test_area_manager_cannot_access_organization_structure(): void
-    {
-        // Menu Profil Organisasi, Brand, dan Region tidak diberikan ke Regional
-        // Manager — region miliknya sudah ada di payload login.
-        $this->getJson('/api/v1/organization', $this->bearer($this->areaManagerToken))->assertStatus(403);
-        $this->getJson('/api/v1/brands', $this->bearer($this->areaManagerToken))->assertStatus(403);
-        $this->getJson('/api/v1/regions', $this->bearer($this->areaManagerToken))->assertStatus(403);
     }
 
     public function test_area_manager_can_open_outlet_inside_region(): void
@@ -226,39 +100,80 @@ class RegionScopeTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_area_manager_only_sees_warehouses_of_own_region(): void
+    public function test_area_manager_has_only_documented_permissions(): void
     {
-        $own = Warehouse::create([
-            'organization_id' => $this->org->id,
-            'outlet_id' => $this->outletBandungA->id,
-            'code' => 'WH-BDG',
-            'name' => 'Gudang Bandung',
-            'type' => 'STORE_STORAGE',
-        ]);
+        $permissions = $this->getJson('/api/v1/auth/me', $this->bearer($this->areaManagerToken))
+            ->assertSuccessful()
+            ->json('data.user.permissions');
 
-        Warehouse::create([
-            'organization_id' => $this->org->id,
-            'outlet_id' => $this->outletSurabaya->id,
-            'code' => 'WH-SBY',
-            'name' => 'Gudang Surabaya',
-            'type' => 'STORE_STORAGE',
-        ]);
+        sort($permissions);
 
-        Warehouse::create([
-            'organization_id' => $this->org->id,
-            'outlet_id' => null,
-            'code' => 'WH-HQ',
-            'name' => 'Gudang Pusat',
-            'type' => 'CENTRAL_WAREHOUSE',
-        ]);
+        $this->assertSame(
+            ['auth:login', 'outlet:view', 'report:export', 'report:view_sales'],
+            $permissions
+        );
+    }
 
+    public function test_area_manager_cannot_access_organization_structure(): void
+    {
+        // Profil organisasi, brand, dan region adalah kewenangan HQ (PRD-02).
+        $this->getJson('/api/v1/organization', $this->bearer($this->areaManagerToken))->assertStatus(403);
+        $this->getJson('/api/v1/brands', $this->bearer($this->areaManagerToken))->assertStatus(403);
+        $this->getJson('/api/v1/regions', $this->bearer($this->areaManagerToken))->assertStatus(403);
+    }
+
+    public function test_area_manager_cannot_manage_staff(): void
+    {
+        // PRD-03 tidak memberi job pengelolaan user kepada Regional Manager.
+        $this->getJson('/api/v1/users', $this->bearer($this->areaManagerToken))->assertStatus(403);
+        $this->getJson('/api/v1/roles', $this->bearer($this->areaManagerToken))->assertStatus(403);
+
+        $this->postJson('/api/v1/users', [
+            'name' => 'Staf Baru',
+            'email' => 'staf.baru@region.test',
+            'password' => 'password123',
+            'role_ids' => [$this->roleId('CASHIER')],
+            'outlet_ids' => [$this->outletBandungA->id],
+        ], $this->bearer($this->areaManagerToken))->assertStatus(403);
+
+        $this->assertDatabaseMissing('users', ['email' => 'staf.baru@region.test']);
+    }
+
+    public function test_area_manager_cannot_view_overrides(): void
+    {
+        // Monitoring override adalah kewenangan HQ (PRD-02 BR-HQ-08).
+        $this->getJson('/api/v1/overrides/active', $this->bearer($this->areaManagerToken))
+            ->assertStatus(403);
+    }
+
+    public function test_area_manager_cannot_view_warehouses(): void
+    {
+        // Pengelolaan warehouse adalah kewenangan HQ (PRD-02).
+        $this->getJson('/api/v1/warehouses', $this->bearer($this->areaManagerToken))
+            ->assertStatus(403);
+    }
+
+    public function test_area_manager_requires_at_least_one_region(): void
+    {
+        $this->postJson('/api/v1/users', [
+            'name' => 'RM Tanpa Region',
+            'email' => 'rm.kosong@region.test',
+            'password' => 'password123',
+            'role_ids' => [$this->roleId('AREA_MANAGER')],
+        ], $this->bearer($this->superadminToken))->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['email' => 'rm.kosong@region.test']);
+    }
+
+    public function test_superadmin_still_sees_all_outlets(): void
+    {
         $ids = collect(
-            $this->getJson('/api/v1/warehouses', $this->bearer($this->areaManagerToken))
+            $this->getJson('/api/v1/outlets', $this->bearer($this->superadminToken))
                 ->assertSuccessful()
                 ->json('data')
         )->pluck('id')->all();
 
-        $this->assertSame([$own->id], $ids);
+        $this->assertCount(3, $ids);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -280,7 +195,7 @@ class RegionScopeTest extends TestCase
         return Role::where('name', $name)->firstOrFail()->id;
     }
 
-    private function makeUser(string $roleName, string $email, array $outlets, array $regions = []): User
+    private function makeUser(string $roleName, string $email, array $regions = []): User
     {
         $user = User::create([
             'organization_id' => $this->org->id,
@@ -292,10 +207,6 @@ class RegionScopeTest extends TestCase
 
         $user->roles()->sync([$this->roleId($roleName)]);
 
-        if ($outlets !== []) {
-            $user->outlets()->attach(collect($outlets)->pluck('id')->all(), ['is_primary' => true]);
-        }
-
         if ($regions !== []) {
             $user->regions()->attach(collect($regions)->pluck('id')->all());
         }
@@ -305,7 +216,7 @@ class RegionScopeTest extends TestCase
 
     private function makeAndLogin(string $roleName, string $email, array $regions): string
     {
-        $this->makeUser($roleName, $email, [], $regions);
+        $this->makeUser($roleName, $email, $regions);
 
         return $this->postJson('/api/v1/auth/login', [
             'identifier' => $email,

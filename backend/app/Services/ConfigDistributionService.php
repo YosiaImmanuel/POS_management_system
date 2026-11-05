@@ -92,10 +92,15 @@ class ConfigDistributionService
         $payload = $distribution->payload;
         $outlet  = Outlet::findOrFail($outletId);
 
-        // 1) Register seluruh produk aktif organisasi ke outlet ini (belum terdaftar).
-        $products = \App\Models\Product::where('organization_id', $outlet->organization_id)
-            ->where('is_active', true)
-            ->pluck('id');
+        // 1) Daftarkan produk yang memang milik outlet ini: katalog bersama
+        //    (brand_id NULL) + katalog brand outlet. Outlet retail tidak mewarisi
+        //    katalog F&B — produk ditautkan manual lewat ketersediaan per outlet.
+        $products = $outlet->business_type === 'RETAIL'
+            ? collect()
+            : \App\Models\Product::where('organization_id', $outlet->organization_id)
+                ->where('is_active', true)
+                ->where(fn ($q) => $q->whereNull('brand_id')->orWhere('brand_id', $outlet->brand_id))
+                ->pluck('id');
 
         foreach ($products as $productId) {
             OutletProduct::firstOrCreate(

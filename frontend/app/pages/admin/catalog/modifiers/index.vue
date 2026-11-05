@@ -21,6 +21,9 @@
         <div class="flex items-start justify-between mb-3">
           <div>
             <h3 class="font-semibold text-gray-900">{{ group.name }}</h3>
+            <p class="text-[11px] text-indigo-600 mt-0.5">
+              {{ group.brand?.name ?? 'Katalog bersama' }}
+            </p>
             <p class="text-xs text-gray-500 mt-0.5">
               Pilih {{ group.min_selection }}–{{ group.max_selection }} •
               <span :class="group.is_required ? 'text-red-500' : 'text-gray-400'">
@@ -61,6 +64,13 @@
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
         <h2 class="text-xl font-bold text-gray-800 mb-5">{{ editTarget ? 'Edit' : 'Tambah' }} Modifier Group</h2>
         <form @submit.prevent="saveGroup" class="space-y-4">
+          <div v-if="!brandScoped">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Brand</label>
+            <select v-model="form.brand_id" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none">
+              <option :value="null">Katalog bersama (semua brand)</option>
+              <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
+            </select>
+          </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Nama Group *</label>
             <input v-model="form.name" type="text" required class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="Contoh: Level Pedas" />
@@ -112,7 +122,15 @@ definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Modifier Groups - Admin' })
 
 const { $api } = useNuxtApp()
+const { user } = useAuth()
 const modifierGroups = ref<any[]>([])
+const brands = ref<any[]>([])
+
+// Brand Manager tidak memilih brand — backend mengisi brand-nya otomatis.
+const brandScoped = computed(() => {
+  const roles = user.value?.roles ?? []
+  return roles.includes('BRAND_MANAGER') && !roles.includes('SUPERADMIN_HQ')
+})
 const loading = ref(true)
 const showModal = ref(false)
 const saving = ref(false)
@@ -120,6 +138,7 @@ const formError = ref('')
 const editTarget = ref<any>(null)
 
 const defaultForm = () => ({
+  brand_id: null as number | null,
   name: '', min_selection: 0, max_selection: 1, is_required: false,
   options: [{ name: '', additional_price: 0 }],
 })
@@ -132,10 +151,20 @@ async function fetchGroups() {
   loading.value = false
 }
 
+async function fetchBrands() {
+  if (brandScoped.value) return
+  const data = await $api('/brands').catch(() => ({ data: [] }))
+  brands.value = data.data ?? []
+}
+
 function openCreate() { editTarget.value = null; form.value = defaultForm(); showModal.value = true }
 function openEdit(g: any) {
   editTarget.value = g
-  form.value = { name: g.name, min_selection: g.min_selection, max_selection: g.max_selection, is_required: g.is_required, options: g.options.map((o: any) => ({ name: o.name, additional_price: o.additional_price })) }
+  form.value = {
+    brand_id: g.brand_id ?? null,
+    name: g.name, min_selection: g.min_selection, max_selection: g.max_selection, is_required: g.is_required,
+    options: g.options.map((o: any) => ({ name: o.name, additional_price: o.additional_price })),
+  }
   showModal.value = true
 }
 function addOption() { form.value.options.push({ name: '', additional_price: 0 }) }
@@ -163,5 +192,8 @@ async function deleteGroup(g: any) {
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v)
 
-onMounted(fetchGroups)
+onMounted(() => {
+  fetchGroups()
+  fetchBrands()
+})
 </script>

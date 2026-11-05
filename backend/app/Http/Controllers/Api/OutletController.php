@@ -31,7 +31,9 @@ class OutletController extends Controller
         // Regional Manager melihat seluruh outlet di regionnya; role outlet-scoped
         // hanya melihat outlet yang di-assign (BR-HQ-12).
         if (! RoleScope::isOrgWide($user)) {
-            if (RoleScope::isRegionScoped($user)) {
+            if (RoleScope::isBrandScoped($user)) {
+                $query->whereIn('brand_id', RoleScope::manageableBrandIds($user));
+            } elseif (RoleScope::isRegionScoped($user)) {
                 $query->whereIn('region_id', RoleScope::manageableRegionIds($user));
             } else {
                 $query->whereIn('id', $user->outlets->pluck('id')->toArray());
@@ -172,7 +174,7 @@ class OutletController extends Controller
 
         // Jangan hanya mengandalkan daftar: akses langsung per ID juga dibatasi
         // untuk role region/outlet-scoped (BR-HQ-12).
-        if ((RoleScope::isRegionScoped($user) || RoleScope::isOutletScoped($user))
+        if ((RoleScope::isBrandScoped($user) || RoleScope::isRegionScoped($user) || RoleScope::isOutletScoped($user))
             && ! $user->canAccessOutlet($outlet->id)) {
             abort(403, 'Anda tidak berwenang melihat outlet ini.');
         }

@@ -9,6 +9,7 @@ use App\Http\Requests\Auth\VerifySupervisorRequest;
 use App\Models\Device;
 use App\Models\Outlet;
 use App\Models\User;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -111,11 +112,16 @@ class AuthController extends Controller
                     ] : null,
                     'roles' => $user->roles->pluck('name'),
                     'permissions' => $permissions,
+                    // Tipe operasional untuk gating menu. User tanpa outlet aktif
+                    // (Brand Manager) memakai tipe brand-nya, bukan HYBRID.
+                    'business_type' => $this->resolveBusinessType($user, $primaryOutlet),
                     // Brand yang menjadi tanggung jawab user (BRAND_MANAGER).
                     'brands' => $user->brands->map(fn ($b) => [
                         'id' => $b->id,
                         'name' => $b->name,
                         'code' => $b->code,
+                        // Tipe turunan dari outlet brand (dipakai form produk).
+                        'business_type' => $b->business_type,
                     ])->values(),
                     // Region yang menjadi tanggung jawab user (AREA_MANAGER, BR-HQ-12).
                     'regions' => $user->regions->map(fn ($r) => [
@@ -140,6 +146,31 @@ class AuthController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Tipe operasional yang dipakai frontend untuk menampilkan menu.
+     * Outlet aktif menang; Brand Manager memakai tipe brand-nya; selain itu HYBRID.
+     */
+    private function resolveBusinessType(User $user, ?Outlet $primaryOutlet): string
+    {
+        if ($primaryOutlet) {
+            return $primaryOutlet->business_type;
+        }
+
+        if (RoleScope::isBrandScoped($user)) {
+            $types = Outlet::where('organization_id', $user->organization_id)
+                ->whereIn('brand_id', $user->brands->pluck('id'))
+                ->get()
+                ->map(fn (Outlet $outlet) => $outlet->business_type)
+                ->unique();
+
+            if ($types->count() === 1) {
+                return $types->first();
+            }
+        }
+
+        return 'HYBRID';
     }
 
     /**
@@ -334,10 +365,13 @@ class AuthController extends Controller
                     'organization' => $user->organization,
                     'roles' => $user->roles->pluck('name'),
                     'permissions' => $permissions,
+                    'business_type' => $this->resolveBusinessType($user, $primaryOutlet),
                     'brands' => $user->brands->map(fn ($b) => [
                         'id' => $b->id,
                         'name' => $b->name,
                         'code' => $b->code,
+                        // Tipe turunan dari outlet brand (dipakai form produk).
+                        'business_type' => $b->business_type,
                     ])->values(),
                     // Region yang menjadi tanggung jawab user (AREA_MANAGER, BR-HQ-12).
                     'regions' => $user->regions->map(fn ($r) => [

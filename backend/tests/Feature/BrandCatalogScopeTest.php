@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\ConfigurationTemplate;
+use App\Models\ModifierGroup;
 use App\Models\Organization;
 use App\Models\Outlet;
+use App\Models\OutletOverride;
 use App\Models\OutletOverridePolicy;
 use App\Models\Product;
 use App\Models\Region;
@@ -226,6 +229,211 @@ class BrandCatalogScopeTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'bm.kosong@brand.test']);
     }
 
+    public function test_brand_manager_only_lists_own_brand_and_shared_modifiers(): void
+    {
+        $own = $this->makeModifier('Level Pedas', $this->brandA->id);
+        $this->makeModifier('Ukuran Gelas', $this->brandB->id);
+        $shared = $this->makeModifier('Topping Bersama', null);
+
+        $ids = collect(
+            $this->getJson('/api/v1/modifier-groups', $this->bearer($this->brandManagerToken))
+                ->assertSuccessful()
+                ->json('data')
+        )->pluck('id')->all();
+
+        $this->assertContains($own->id, $ids);
+        $this->assertContains($shared->id, $ids);
+        $this->assertCount(2, $ids);
+    }
+
+    public function test_brand_manager_cannot_update_or_delete_other_brand_modifier(): void
+    {
+        $other = $this->makeModifier('Topping Brand B', $this->brandB->id);
+
+        $this->putJson("/api/v1/modifier-groups/{$other->id}", [
+            'name' => 'Diubah',
+        ], $this->bearer($this->brandManagerToken))->assertStatus(403);
+
+        $this->deleteJson("/api/v1/modifier-groups/{$other->id}", [], $this->bearer($this->brandManagerToken))
+            ->assertStatus(403);
+    }
+
+    public function test_brand_manager_creates_modifier_for_own_brand(): void
+    {
+        $this->postJson('/api/v1/modifier-groups', [
+            'name' => 'Extra Shot',
+            'max_selection' => 1,
+            'options' => [['name' => 'Espresso', 'additional_price' => 5000]],
+        ], $this->bearer($this->brandManagerToken))->assertCreated();
+
+        $this->assertDatabaseHas('modifier_groups', [
+            'name' => 'Extra Shot',
+            'brand_id' => $this->brandA->id,
+        ]);
+    }
+
+    public function test_brand_manager_cannot_attach_other_brand_modifier_to_product(): void
+    {
+        $other = $this->makeModifier('Topping Brand B', $this->brandB->id);
+
+        $this->postJson('/api/v1/products', [
+            'name' => 'Produk Baru',
+            'sku' => 'SKU-BM-MOD',
+            'base_price' => 10000,
+            'modifier_group_ids' => [$other->id],
+        ], $this->bearer($this->brandManagerToken))->assertStatus(422);
+
+        $this->assertDatabaseMissing('products', ['sku' => 'SKU-BM-MOD']);
+    }
+
+    public function test_superadmin_can_create_shared_modifier(): void
+    {
+        $this->postJson('/api/v1/modifier-groups', [
+            'name' => 'Shared Topping',
+            'max_selection' => 1,
+            'options' => [['name' => 'Opsi', 'additional_price' => 0]],
+        ], $this->bearer($this->superadminToken))->assertCreated();
+
+        $this->assertDatabaseHas('modifier_groups', [
+            'name' => 'Shared Topping',
+            'brand_id' => null,
+        ]);
+    }
+
+    public function test_brand_manager_business_type_follows_brand_outlet(): void
+    {
+        // Brand Manager tidak punya outlet aktif; tipe operasional diambil dari
+        // outlet brand-nya agar menu retail tidak menampilkan fitur F&B.
+        $template = ConfigurationTemplate::create([
+            'organization_id' => $this->org->id,
+            'name' => 'Retail Standard',
+            'code' => 'RTL-TEST',
+            'config' => ['business_type' => 'RETAIL'],
+            'is_active' => true,
+        ]);
+
+        $this->outletA->update(['configuration_template_id' => $template->id]);
+
+        $type = $this->getJson('/api/v1/auth/me', $this->bearer($this->brandManagerToken))
+            ->assertSuccessful()
+            ->json('data.user.business_type');
+
+        $this->assertSame('RETAIL', $type);
+    }
+
+    public function test_brand_list_returns_derived_business_type(): void
+    {
+        $retail = ConfigurationTemplate::create([
+            'organization_id' => $this->org->id,
+            'name' => 'Retail',
+            'code' => 'RTL-LIST',
+            'config' => ['business_type' => 'RETAIL'],
+            'is_active' => true,
+        ]);
+        $fnb = ConfigurationTemplate::create([
+            'organization_id' => $this->org->id,
+            'name' => 'F&B',
+            'code' => 'FNB-LIST',
+            'config' => ['business_type' => 'FNB'],
+            'is_active' => true,
+        ]);
+
+        $this->outletA->update(['configuration_template_id' => $retail->id]);
+        $this->outletB->update(['configuration_template_id' => $fnb->id]);
+
+        $empty = Brand::create([
+            'organization_id' => $this->org->id,
+            'name' => 'Brand Tanpa Outlet',
+            'code' => 'BRC',
+            'is_active' => true,
+        ]);
+
+        $brands = collect(
+            $this->getJson('/api/v1/brands', $this->bearer($this->superadminToken))
+                ->assertSuccessful()
+                ->json('data')
+        )->keyBy('id');
+
+        $this->assertSame('RETAIL', $brands[$this->brandA->id]['business_type']);
+        $this->assertSame('FNB', $brands[$this->brandB->id]['business_type']);
+        $this->assertSame('HYBRID', $brands[$empty->id]['business_type']);
+    }
+
+    public function test_brand_manager_cannot_access_organization_structure(): void
+    {
+        // Profil organisasi, daftar brand, dan region adalah kewenangan HQ (PRD-02).
+        $this->getJson('/api/v1/organization', $this->bearer($this->brandManagerToken))->assertStatus(403);
+        $this->getJson('/api/v1/brands', $this->bearer($this->brandManagerToken))->assertStatus(403);
+        $this->getJson('/api/v1/regions', $this->bearer($this->brandManagerToken))->assertStatus(403);
+    }
+
+    public function test_login_payload_includes_brand_business_type(): void
+    {
+        $template = ConfigurationTemplate::create([
+            'organization_id' => $this->org->id,
+            'name' => 'Retail',
+            'code' => 'RTL-PAYLOAD',
+            'config' => ['business_type' => 'RETAIL'],
+            'is_active' => true,
+        ]);
+
+        $this->outletA->update(['configuration_template_id' => $template->id]);
+
+        $brands = $this->getJson('/api/v1/auth/me', $this->bearer($this->brandManagerToken))
+            ->assertSuccessful()
+            ->json('data.user.brands');
+
+        $this->assertSame('RETAIL', $brands[0]['business_type']);
+    }
+
+    public function test_brand_manager_only_sees_outlets_of_own_brand(): void
+    {
+        $ids = collect(
+            $this->getJson('/api/v1/outlets', $this->bearer($this->brandManagerToken))
+                ->assertSuccessful()
+                ->json('data')
+        )->pluck('id')->all();
+
+        $this->assertSame([$this->outletA->id], $ids);
+    }
+
+    public function test_brand_manager_cannot_open_other_brand_outlet(): void
+    {
+        $this->getJson("/api/v1/outlets/{$this->outletB->id}", $this->bearer($this->brandManagerToken))
+            ->assertStatus(403);
+        $this->getJson("/api/v1/outlets/{$this->outletA->id}", $this->bearer($this->brandManagerToken))
+            ->assertSuccessful();
+    }
+
+    public function test_brand_manager_only_sees_overrides_of_own_brand(): void
+    {
+        foreach ([$this->outletA, $this->outletB] as $outlet) {
+            OutletOverride::create([
+                'organization_id' => $this->org->id,
+                'outlet_id' => $outlet->id,
+                'config_key' => 'tax_rate',
+                'central_value' => '10',
+                'override_value' => '11',
+                'status' => 'ACTIVE',
+            ]);
+        }
+
+        $data = $this->getJson('/api/v1/overrides/active', $this->bearer($this->brandManagerToken))
+            ->assertSuccessful()
+            ->json('data');
+
+        $this->assertCount(1, $data);
+        $this->assertSame($this->outletA->id, $data[0]['outlet_id']);
+    }
+
+    public function test_brand_manager_cannot_access_hq_governance(): void
+    {
+        // Template & distribusi konfigurasi ditetapkan HQ (PRD-02 BR-HQ-04/05).
+        $this->getJson('/api/v1/config-templates', $this->bearer($this->brandManagerToken))->assertStatus(403);
+        $this->getJson('/api/v1/outlet-groups', $this->bearer($this->brandManagerToken))->assertStatus(403);
+        $this->getJson('/api/v1/distributions', $this->bearer($this->brandManagerToken))->assertStatus(403);
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private function makeProduct(string $name, ?int $brandId, ?int $categoryId = null): Product
@@ -238,6 +446,18 @@ class BrandCatalogScopeTest extends TestCase
             'sku' => 'SKU-' . md5($name . $brandId),
             'base_price' => 1000,
             'is_active' => true,
+        ]);
+    }
+
+    private function makeModifier(string $name, ?int $brandId): ModifierGroup
+    {
+        return ModifierGroup::create([
+            'organization_id' => $this->org->id,
+            'brand_id' => $brandId,
+            'name' => $name,
+            'min_selection' => 0,
+            'max_selection' => 1,
+            'is_required' => false,
         ]);
     }
 

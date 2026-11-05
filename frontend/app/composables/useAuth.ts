@@ -13,6 +13,8 @@ export interface User {
   } | null
   roles: string[]
   permissions: string[]
+  /** Tipe operasional efektif user; untuk Brand Manager diturunkan dari brand-nya. */
+  business_type?: 'FNB' | 'RETAIL' | 'HYBRID'
   active_outlet: {
     id: number
     name: string
@@ -32,6 +34,8 @@ export interface User {
     id: number
     name: string
     code: string
+    /** Tipe operasional brand, diturunkan dari outlet-nya. */
+    business_type?: 'FNB' | 'RETAIL' | 'HYBRID'
   }>
   /** Region yang menjadi tanggung jawab user (AREA_MANAGER / BR-HQ-12). */
   regions?: Array<{

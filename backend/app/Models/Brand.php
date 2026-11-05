@@ -35,4 +35,17 @@ class Brand extends Model
     {
         return $this->hasMany(Outlet::class);
     }
+
+    /**
+     * Tipe operasional brand, diturunkan dari outlet-nya (PRD-02 BR-HQ-04).
+     * Semua outlet satu tipe → tipe itu; campuran atau belum ada outlet → HYBRID.
+     */
+    public function getBusinessTypeAttribute(): string
+    {
+        $types = $this->outlets
+            ->map(fn (Outlet $outlet) => $outlet->business_type)
+            ->unique();
+
+        return $types->count() === 1 ? $types->first() : 'HYBRID';
+    }
 }

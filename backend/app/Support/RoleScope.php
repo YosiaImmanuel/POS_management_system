@@ -26,25 +26,12 @@ class RoleScope
      */
     private const ORG_WIDE = [
         'SUPERADMIN_HQ',
-        'BRAND_MANAGER',
         'FINANCE_HEAD',
         'AUDITOR',
     ];
 
     /** Role yang boleh diberikan Outlet Manager (PRD-03: scope outlet). */
     private const OUTLET_MANAGER_ASSIGNABLE = [
-        'CASHIER',
-        'KITCHEN_STAFF',
-        'WAITER',
-        'KDS_DISPLAY',
-    ];
-
-    /**
-     * Role yang boleh diberikan Regional Manager (AREA_MANAGER): manajer outlet
-     * di regionnya beserta staf operasional outlet tersebut.
-     */
-    private const REGION_MANAGER_ASSIGNABLE = [
-        'STORE_MANAGER',
         'CASHIER',
         'KITCHEN_STAFF',
         'WAITER',
@@ -61,10 +48,6 @@ class RoleScope
 
         if ($actor->hasRole('SUPERADMIN_HQ')) {
             return $query->where('name', '!=', 'PLATFORM_ADMIN')->pluck('id')->all();
-        }
-
-        if ($actor->hasRole('AREA_MANAGER')) {
-            return $query->whereIn('name', self::REGION_MANAGER_ASSIGNABLE)->pluck('id')->all();
         }
 
         if ($actor->hasRole('STORE_MANAGER')) {
@@ -144,6 +127,13 @@ class RoleScope
     {
         if ($actor->hasRole('SUPERADMIN_HQ')) {
             return Outlet::where('organization_id', $actor->organization_id)->pluck('id')->all();
+        }
+
+        // Brand Manager: seluruh outlet milik brand yang dikelolanya.
+        if (self::isBrandScoped($actor)) {
+            return Outlet::where('organization_id', $actor->organization_id)
+                ->whereIn('brand_id', self::manageableBrandIds($actor))
+                ->pluck('id')->all();
         }
 
         // Regional Manager: seluruh outlet di region yang menjadi tanggung jawabnya.

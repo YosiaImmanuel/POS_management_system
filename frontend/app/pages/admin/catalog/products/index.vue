@@ -181,8 +181,9 @@ const brandScoped = computed(() => {
 
 const myBrandIds = computed(() => (user.value?.brands ?? []).map((b) => b.id))
 
+// Brand Manager memakai brand dari payload login (tidak butuh akses /brands).
 const brandOptions = computed(() =>
-  brandScoped.value ? brands.value.filter((b) => myBrandIds.value.includes(b.id)) : brands.value,
+  brandScoped.value ? (user.value?.brands ?? []) : brands.value,
 )
 
 const canEditProduct = (product: any) =>

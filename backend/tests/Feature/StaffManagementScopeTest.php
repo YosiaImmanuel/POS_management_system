@@ -239,7 +239,9 @@ class StaffManagementScopeTest extends TestCase
 
     public function test_org_wide_roles_see_all_outlets_without_assignment(): void
     {
-        foreach ([$this->brandManagerToken, $this->financeHeadToken, $this->auditorToken] as $token) {
+        // Brand Manager bukan org-wide: ia hanya melihat outlet brand-nya
+        // (diuji di BrandCatalogScopeTest).
+        foreach ([$this->financeHeadToken, $this->auditorToken] as $token) {
             $ids = collect(
                 $this->getJson('/api/v1/outlets', $this->bearer($token))->assertSuccessful()->json('data')
             )->pluck('id')->all();
@@ -273,10 +275,7 @@ class StaffManagementScopeTest extends TestCase
             ]);
         }
 
-        $brandView = $this->getJson('/api/v1/overrides/active', $this->bearer($this->brandManagerToken))
-            ->assertSuccessful();
-        $this->assertCount(2, $brandView->json('data'));
-
+        // Brand Manager hanya melihat override brand-nya (BrandCatalogScopeTest).
         $storeView = $this->getJson('/api/v1/overrides/active', $this->bearer($this->storeManagerToken))
             ->assertSuccessful();
         $this->assertCount(1, $storeView->json('data'));

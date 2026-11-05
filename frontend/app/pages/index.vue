@@ -4,6 +4,17 @@ const { user, fetchMe, logout, can, apiBase, token, terminal } = useAuth()
 const supervisorPin = ref('')
 const supervisorResult = ref<{ success: boolean; message: string; name?: string } | null>(null)
 
+// Tipe operasional efektif (outlet aktif → tipe brand → HYBRID).
+const businessType = computed(() => user.value?.active_outlet?.business_type ?? user.value?.business_type ?? 'HYBRID')
+const isFnb = computed(() => businessType.value === 'HYBRID' || businessType.value === 'FNB')
+
+// Section hanya tampil bila minimal satu kartu di dalamnya boleh diakses.
+const showOpsSection = computed(() => can('product:view') || can('category:manage') || can('inventory:view'))
+const showOrgSection = computed(() =>
+  can('customer:view') || can('outlet:view') || can('user:view') || can('device:view')
+  || (can('fnb:manage_kds') && isFnb.value),
+)
+
 onMounted(async () => {
   await fetchMe()
   if (!user.value) {
@@ -81,7 +92,10 @@ const handleVerifySupervisor = async () => {
     </header>
 
     <!-- SECTION: Terminal Kasir POS (Highlighted Action Hero) -->
-    <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden">
+    <div
+      v-if="can('pos:access')"
+      class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden"
+    >
       <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div class="max-w-xl">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-medium border border-blue-400/30 mb-3">
@@ -117,7 +131,7 @@ const handleVerifySupervisor = async () => {
     </div>
 
     <!-- SECTION: Modul Fase 1 (Core Operasional) -->
-    <div class="mb-8">
+    <div v-if="showOpsSection" class="mb-8">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -130,7 +144,7 @@ const handleVerifySupervisor = async () => {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Card 1: Produk Menu -->
-        <NuxtLink to="/admin/catalog/products" class="group block bg-white border border-slate-200 hover:border-blue-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('product:view')" to="/admin/catalog/products" class="group block bg-white border border-slate-200 hover:border-blue-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             🍔
           </div>
@@ -143,7 +157,7 @@ const handleVerifySupervisor = async () => {
         </NuxtLink>
 
         <!-- Card 2: Kategori Menu -->
-        <NuxtLink to="/admin/catalog/categories" class="group block bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('category:manage')" to="/admin/catalog/categories" class="group block bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             📂
           </div>
@@ -156,7 +170,7 @@ const handleVerifySupervisor = async () => {
         </NuxtLink>
 
         <!-- Card 3: Modifiers & Topping -->
-        <NuxtLink to="/admin/catalog/modifiers" class="group block bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('category:manage') && isFnb" to="/admin/catalog/modifiers" class="group block bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             🌶️
           </div>
@@ -169,7 +183,7 @@ const handleVerifySupervisor = async () => {
         </NuxtLink>
 
         <!-- Card 4: Inventori & Bahan Baku -->
-        <NuxtLink to="/admin/inventory" class="group block bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('inventory:view')" to="/admin/inventory" class="group block bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             📊
           </div>
@@ -184,7 +198,7 @@ const handleVerifySupervisor = async () => {
     </div>
 
     <!-- SECTION: Modul Pelanggan (CRM) & Fondasi (Fase 0) -->
-    <div class="mb-8">
+    <div v-if="showOrgSection" class="mb-8">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -197,7 +211,7 @@ const handleVerifySupervisor = async () => {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Card 5: Customers -->
-        <NuxtLink to="/admin/customers" class="group block bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('customer:view')" to="/admin/customers" class="group block bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             👥
           </div>
@@ -210,7 +224,7 @@ const handleVerifySupervisor = async () => {
         </NuxtLink>
 
         <!-- Card 6: Outlets -->
-        <NuxtLink to="/admin/outlets" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('outlet:view')" to="/admin/outlets" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             🏢
           </div>
@@ -223,7 +237,7 @@ const handleVerifySupervisor = async () => {
         </NuxtLink>
 
         <!-- Card 7: Users & Roles -->
-        <NuxtLink to="/admin/users" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('user:view')" to="/admin/users" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             🛡️
           </div>
@@ -236,7 +250,7 @@ const handleVerifySupervisor = async () => {
         </NuxtLink>
 
         <!-- Card 8: Devices & Registers -->
-        <NuxtLink to="/admin/devices" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('device:view')" to="/admin/devices" class="group block bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             💻
           </div>
@@ -249,7 +263,7 @@ const handleVerifySupervisor = async () => {
         </NuxtLink>
 
         <!-- Card 9: KDS Stations (Fase 2 - F&B) -->
-        <NuxtLink to="/admin/fnb/kds-stations" class="group block bg-white border border-slate-200 hover:border-orange-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
+        <NuxtLink v-if="can('fnb:manage_kds') && isFnb" to="/admin/fnb/kds-stations" class="group block bg-white border border-slate-200 hover:border-orange-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
           <div class="w-11 h-11 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
             🍳
           </div>
@@ -264,7 +278,7 @@ const handleVerifySupervisor = async () => {
     </div>
 
     <!-- SECTION: Test Otorisasi PIN Supervisor (SC-AUTH-02) -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+    <div v-if="can('auth:supervisor_override')" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
       <div class="max-w-xl">
         <h3 class="text-base font-bold text-slate-900 mb-1">
           🔐 Uji Coba Otorisasi Supervisor / Manager PIN (SC-AUTH-02)

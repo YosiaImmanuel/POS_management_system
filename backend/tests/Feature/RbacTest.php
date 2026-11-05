@@ -136,8 +136,11 @@ class RbacTest extends TestCase
     public function test_governance_permissions_are_read_only_for_brand_and_outlet_roles(): void
     {
         $brandManager = Role::where('name', 'BRAND_MANAGER')->firstOrFail();
-        foreach (['template:view', 'distribution:view', 'override:view'] as $perm) {
-            $this->assertTrue($brandManager->hasPermission($perm), "BRAND_MANAGER harus punya {$perm}");
+        // Brand hanya memantau override outlet brand-nya; template & distribusi
+        // sepenuhnya kewenangan HQ (PRD-02 BR-HQ-04/05).
+        $this->assertTrue($brandManager->hasPermission('override:view'));
+        foreach (['template:view', 'distribution:view'] as $perm) {
+            $this->assertFalse($brandManager->hasPermission($perm), "BRAND_MANAGER tidak boleh punya {$perm}");
         }
         foreach (['template:manage', 'distribution:manage', 'override:manage'] as $perm) {
             $this->assertFalse($brandManager->hasPermission($perm), "BRAND_MANAGER tidak boleh punya {$perm}");
@@ -150,23 +153,17 @@ class RbacTest extends TestCase
         $this->assertFalse($storeManager->hasPermission('distribution:view'));
     }
 
-    public function test_brand_manager_can_read_governance_but_not_manage(): void
+    public function test_brand_manager_cannot_access_hq_governance_but_can_monitor_overrides(): void
     {
-        // PRD-02: template, distribusi, dan override ditetapkan HQ — brand hanya memantau.
+        // PRD-02: template & distribusi ditetapkan HQ. Brand hanya memantau
+        // override pada outlet brand-nya.
         $this->getJson('/api/v1/config-templates', $this->bearer($this->brandManagerToken))
-            ->assertSuccessful();
-        $this->postJson('/api/v1/config-templates', [
-            'name' => 'Template Baru', 'code' => 'TPL-NEW',
-        ], $this->bearer($this->brandManagerToken))->assertStatus(403);
-
+            ->assertStatus(403);
         $this->getJson('/api/v1/outlet-groups', $this->bearer($this->brandManagerToken))
-            ->assertSuccessful();
-        $this->postJson('/api/v1/outlet-groups', [
-            'name' => 'Grup Baru',
-        ], $this->bearer($this->brandManagerToken))->assertStatus(403);
-
+            ->assertStatus(403);
         $this->getJson('/api/v1/distributions', $this->bearer($this->brandManagerToken))
-            ->assertSuccessful();
+            ->assertStatus(403);
+
         $this->getJson('/api/v1/overrides/active', $this->bearer($this->brandManagerToken))
             ->assertSuccessful();
         $this->postJson('/api/v1/overrides/1/revert', [], $this->bearer($this->brandManagerToken))

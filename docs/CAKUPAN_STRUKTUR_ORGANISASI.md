@@ -126,12 +126,15 @@ Efek yang sudah berjalan:
 
 | Area | Efek |
 |---|---|
-| Sidebar | Menu F&B/Retail difilter; outlet `HYBRID` melihat keduanya (`frontend/app/layouts/default.vue`) |
+| Sidebar | Menu F&B/Retail difilter; outlet `HYBRID` melihat keduanya (`frontend/app/layouts/default.vue`). Brand Manager memakai `data.user.business_type` karena tidak punya outlet aktif |
+| Form produk | Select brand menampilkan `Nama (Tipe)`; Modifier Groups mengikuti tipe brand yang dipilih (bukan tipe user) |
+| Guard URL | `routeRules[].businessType` di `auth.global.ts` menolak URL modul F&B untuk retail (dan sebaliknya) |
+| Kartu dashboard | Disaring per permission + tipe operasional (`frontend/app/pages/index.vue`) |
 | POS | Outlet retail menyembunyikan pilihan tipe order dan memaksa `TAKE_AWAY` |
 | Provisioning outlet baru | Outlet retail **tidak** mewarisi katalog F&B (`OutletController::store`) |
 | Katalog POS | Produk dipilih berdasarkan brand outlet (bukan business_type) |
 
-Catatan: `business_type` bukan pembatas katalog. Pemisahan katalog dilakukan oleh **brand**, bukan tipe operasional.
+Catatan: `business_type` bukan pembatas katalog. Pemisahan katalog dilakukan oleh **brand**, bukan tipe operasional. `business_type` hanya mengatur fitur yang tampil (modifier, resep, menu F&B).
 
 ---
 
@@ -153,10 +156,10 @@ Catatan: `business_type` bukan pembatas katalog. Pemisahan katalog dilakukan ole
 |---|---|---|---|
 | `SUPERADMIN_HQ` | Org-wide | Semua | Semua (kecuali `platform:*`) |
 | `PLATFORM_ADMIN` | Lintas tenant | Daftar organisasi di panel platform | Onboarding/suspend tenant |
-| `BRAND_MANAGER` | Brand-scoped | Katalog brand-nya + katalog bersama (read-only), semua outlet organisasi, override semua outlet | Produk/kategori/harga/resep brand-nya |
+| `BRAND_MANAGER` | Brand-scoped | Katalog brand-nya + katalog bersama (read-only), outlet brand-nya, override outlet brand-nya | Produk/kategori/harga/resep/modifier brand-nya |
 | `FINANCE_HEAD` | Org-wide | Outlet, laporan penjualan & keuangan | Metode pembayaran |
 | `AUDITOR` | Org-wide | Seluruh data (read-only) | — |
-| `AREA_MANAGER` | Region-scoped | Semua outlet di region-nya (lintas brand), staf, gudang, dan override region-nya | Staf di region-nya (role terbatas: `STORE_MANAGER` + staf operasional) |
+| `AREA_MANAGER` | Region-scoped | Outlet di region-nya (lintas brand), read-only | — (hanya melihat; PRD-10) |
 | `STORE_MANAGER` | Outlet-scoped | Outlet miliknya, staf outletnya, gudang outletnya | Operasional outlet, staf outlet (role terbatas), gudang outlet |
 | `CASHIER` | Outlet-scoped | POS outletnya | Transaksi, shift, pelanggan |
 | `WAITER` | Outlet-scoped | POS & meja outletnya | Pesanan |
@@ -195,6 +198,8 @@ Implementasi: `User::canAccessOutlet()` (`backend/app/Models/User.php:104-138`).
 
 Contoh: RM ditugaskan ke region **Bandung**. Ia melihat Outlet Bandung (Brand A) dan Outlet Bandung (Brand B), tetapi tidak melihat Outlet Surabaya.
 
+**[DOKUMEN]** Dasar pembatasan ini: PRD-10:86 hanya memberi job *"melihat data berdasarkan region dan outlet yang menjadi tanggung jawab saya"*, dan acceptance PRD-10:728 menuntut data di luar scope tidak ditampilkan. PRD-02, PRD-03, dan PRD-04 hanya mencantumkan Regional Manager sebagai persona, bukan sebagai pelaku pengelolaan — seluruh job di modul tersebut milik HQ. Karena itu role ini tidak diberi permission mengelola staf, gudang, katalog, brand, region, maupun override.
+
 ---
 
 ## 6. Penegakan di kode
@@ -203,7 +208,7 @@ Contoh: RM ditugaskan ke region **Bandung**. Ia melihat Outlet Bandung (Brand A)
 |---|---|
 | Daftar role yang boleh diberikan aktor | `RoleScope::assignableRoleIds()` — `backend/app/Support/RoleScope.php:42` |
 | Role org-wide | `RoleScope::isOrgWide()` — `:87` |
-| Brand scope | `RoleScope::isBrandScoped()` `:67`, `manageableBrandIds()` `:73` |
+| Brand scope | `RoleScope::isBrandScoped()`, `manageableBrandIds()`, `manageableOutletIds()` (outlet brand) |
 | Outlet scope | `RoleScope::isOutletScoped()`, `manageableOutletIds()` |
 | Region scope | `RoleScope::isRegionScoped()`, `manageableRegionIds()`, `manageableOutletIds()` |
 | Akses outlet user | `User::canAccessOutlet()` (cabang `AREA_MANAGER`) |
@@ -215,7 +220,12 @@ Contoh: RM ditugaskan ke region **Bandung**. Ia melihat Outlet Bandung (Brand A)
 | Monitoring override | `OverrideController::activeOverrides` (`backend/app/Http/Controllers/Api/OverrideController.php:30-42`) |
 | Staf (list/detail/ubah) | `UserController::index/show/update/changeStatus` |
 | Katalog brand | `CatalogController::brandFilter/resolveBrandId/guardProductScope/guardCategoryScope/guardOutletProductBrand` |
+| Modifier brand | `CatalogController::guardModifierGroupScope/guardModifierGroupsForProduct`; `modifier_groups.brand_id` |
+| Tipe operasional user | `AuthController::resolveBusinessType` (`data.user.business_type`) |
+| Tipe brand turunan | `Brand::getBusinessTypeAttribute()`; dikirim `OrganizationController::getBrands` |
+| Guard URL per tipe | `frontend/app/middleware/auth.global.ts` (`routeRules`, `allowsBusinessType`) |
 | Katalog POS per brand | `ProductCatalogService::getPoscatalog` (`backend/app/Services/ProductCatalogService.php:26-36`) |
+| Distribusi katalog | `ConfigDistributionService::applyCatalog` — hanya produk brand outlet + bersama; outlet retail dilewati |
 | Provisioning outlet baru | `OutletController::store` |
 | Payload brand & region saat login | `AuthController::login` dan `me` (`data.user.brands`, `data.user.regions`) |
 | Sembunyikan aksi di UI | `can()` pada halaman produk, kategori, brand, outlet, staf, gudang |
@@ -286,7 +296,7 @@ Organisasi: PT Contoh
 | Item | Dampak |
 |---|---|
 | Modul laporan (PRD-10) | Belum ada, sehingga filter brand/region/outlet belum punya sasaran |
-| `brand_id` pada modifier, customer | Belum terpisah per brand |
+| `brand_id` pada customer | Belum terpisah per brand |
 | Laporan per brand/region | Menunggu modul laporan |
 
 Jangan menganggap item di atas sudah berjalan. Kalau fitur baru menyentuhnya, tambahkan scope-nya sekalian.

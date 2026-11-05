@@ -71,6 +71,33 @@ class CatalogController extends Controller
         }
     }
 
+    private function guardModifierGroupScope(User $user, ModifierGroup $group): void
+    {
+        if (RoleScope::isBrandScoped($user)
+            && ! in_array($group->brand_id, RoleScope::manageableBrandIds($user), true)) {
+            abort(403, 'Modifier ini bukan milik brand yang Anda kelola.');
+        }
+    }
+
+    /** Modifier brand lain tidak boleh dipakai produk brand sendiri (NULL = bersama). */
+    private function guardModifierGroupsForProduct(User $user, array $groupIds): void
+    {
+        if ($groupIds === [] || ! RoleScope::isBrandScoped($user)) {
+            return;
+        }
+
+        $invalid = ModifierGroup::whereIn('id', $groupIds)
+            ->whereNotNull('brand_id')
+            ->whereNotIn('brand_id', RoleScope::manageableBrandIds($user))
+            ->exists();
+
+        if ($invalid) {
+            throw ValidationException::withMessages([
+                'modifier_group_ids' => 'Modifier ini bukan milik brand Anda.',
+            ]);
+        }
+    }
+
     /** Kategori brand lain tidak boleh dipakai produk brand sendiri (kategori NULL = bersama). */
     private function guardCategoryForProduct(User $user, ?int $categoryId): void
     {
@@ -264,6 +291,7 @@ class CatalogController extends Controller
 
         $validated['brand_id'] = $this->resolveBrandId($user, $validated['brand_id'] ?? null);
         $this->guardCategoryForProduct($user, $validated['category_id'] ?? null);
+        $this->guardModifierGroupsForProduct($user, $validated['modifier_group_ids'] ?? []);
 
         $validated['organization_id'] = $user->organization_id;
         $product = $this->catalogService->upsertProduct($validated);
@@ -306,6 +334,10 @@ class CatalogController extends Controller
             $this->guardCategoryForProduct($user, $validated['category_id']);
         }
 
+        if (array_key_exists('modifier_group_ids', $validated)) {
+            $this->guardModifierGroupsForProduct($user, $validated['modifier_group_ids']);
+        }
+
         $updated = $this->catalogService->upsertProduct($validated, $product);
 
         return response()->json(['data' => $updated]);
@@ -327,8 +359,14 @@ class CatalogController extends Controller
 
     public function indexModifierGroups(): JsonResponse
     {
-        $groups = ModifierGroup::with('options')
-            ->where('organization_id', Auth::user()->organization_id)
+        $user = Auth::user();
+        $brandFilter = $this->brandFilter($user);
+
+        $groups = ModifierGroup::with(['options', 'brand'])
+            ->where('organization_id', $user->organization_id)
+            ->when($brandFilter !== null, fn ($q) => $q->where(
+                fn ($inner) => $inner->whereNull('brand_id')->orWhereIn('brand_id', $brandFilter)
+            ))
             ->get();
 
         return response()->json(['data' => $groups]);
@@ -336,7 +374,10 @@ class CatalogController extends Controller
 
     public function storeModifierGroup(Request $request): JsonResponse
     {
+        $user = Auth::user();
+
         $validated = $request->validate([
+            'brand_id'      => ['nullable', 'integer', $this->orgExists('brands')],
             'name'          => 'required|string|max:100',
             'min_selection' => 'integer|min:0',
             'max_selection' => 'required|integer|min:1',
@@ -349,7 +390,10 @@ class CatalogController extends Controller
 
         $group = ModifierGroup::create(array_merge(
             collect($validated)->except('options')->toArray(),
-            ['organization_id' => Auth::user()->organization_id]
+            [
+                'organization_id' => $user->organization_id,
+                'brand_id' => $this->resolveBrandId($user, $validated['brand_id'] ?? null),
+            ]
         ));
 
         if (!empty($validated['options'])) {
@@ -361,14 +405,22 @@ class CatalogController extends Controller
 
     public function updateModifierGroup(Request $request, int $id): JsonResponse
     {
-        $group = ModifierGroup::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $user = Auth::user();
+        $group = ModifierGroup::where('organization_id', $user->organization_id)->findOrFail($id);
+
+        $this->guardModifierGroupScope($user, $group);
 
         $validated = $request->validate([
+            'brand_id'      => ['nullable', 'integer', $this->orgExists('brands')],
             'name'          => 'sometimes|string|max:100',
             'min_selection' => 'integer|min:0',
             'max_selection' => 'integer|min:1',
             'is_required'   => 'boolean',
         ]);
+
+        if (array_key_exists('brand_id', $validated)) {
+            $validated['brand_id'] = $this->resolveBrandId($user, $validated['brand_id']);
+        }
 
         $group->update($validated);
 
@@ -377,7 +429,11 @@ class CatalogController extends Controller
 
     public function destroyModifierGroup(int $id): JsonResponse
     {
-        $group = ModifierGroup::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $user = Auth::user();
+        $group = ModifierGroup::where('organization_id', $user->organization_id)->findOrFail($id);
+
+        $this->guardModifierGroupScope($user, $group);
+
         $group->delete();
 
         return response()->json(['message' => 'Modifier group dihapus.']);

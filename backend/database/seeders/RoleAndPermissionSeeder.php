@@ -136,26 +136,27 @@ class RoleAndPermissionSeeder extends Seeder
             'BRAND_MANAGER' => [
                 'description' => 'Mengelola brand, katalog produk, dan laporan cabang dalam brand terkait',
                 'is_system_role' => false,
+                // Tanpa org:view — Brand Manager tidak mengelola profil organisasi,
+                // daftar brand, maupun daftar region (brand miliknya ada di payload login).
                 'permissions' => [
-                    'org:view', 'outlet:view', 'product:view', 'product:create', 'product:update',
+                    'outlet:view', 'product:view', 'product:create', 'product:update',
                     'category:manage', 'price:manage', 'customer:view', 'report:view_sales', 'report:export',
                     'fnb:manage_recipes',
-                    // Governance HQ bersifat read-only untuk brand (PRD-02: template,
-                    // distribusi, dan override ditetapkan HQ; brand hanya memantau).
-                    'template:view', 'distribution:view', 'override:view',
+                    // Governance HQ (template & distribusi) tidak diberikan ke brand.
+                    // Override tetap read-only untuk memantau outlet brand-nya.
+                    'override:view',
                 ],
             ],
             'AREA_MANAGER' => [
-                'description' => 'Regional Manager: mengelola outlet dan staf pada region yang ditugaskan',
+                // Satu-satunya job Regional Manager di dokumen adalah MELIHAT data
+                // sesuai region (PRD-10:86, acceptance PRD-10:728). Tidak ada job
+                // mengelola staf, gudang, brand, region, atau override — semuanya
+                // milik HQ (PRD-02) — jadi permission-nya sengaja read-only.
+                'description' => 'Regional Manager: melihat data outlet pada region yang ditugaskan',
                 'is_system_role' => false,
-                // Sengaja tanpa org:view — Regional Manager tidak mengelola profil
-                // organisasi, brand, maupun daftar region (cukup region miliknya di
-                // payload login). Menunya karena itu tidak muncul.
                 'permissions' => [
-                    'auth:login', 'outlet:view', 'warehouse:view',
-                    // Cakupan region ditegakkan RoleScope: staf hanya di outlet region-nya.
-                    'user:view', 'user:create', 'user:update', 'role:view',
-                    'override:view',
+                    'auth:login',
+                    'outlet:view',
                     'report:view_sales', 'report:export',
                 ],
             ],

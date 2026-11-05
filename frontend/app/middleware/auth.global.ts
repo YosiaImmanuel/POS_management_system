@@ -1,4 +1,10 @@
-type RouteRule = { prefix: string; permission: string | string[] | null; redirect: string }
+type RouteRule = {
+  prefix: string
+  permission: string | string[] | null
+  /** Modul khusus satu profil operasional (PRD-02 BR-HQ-04). */
+  businessType?: 'FNB' | 'RETAIL'
+  redirect: string
+}
 
 // Urutan penting: prefix yang lebih spesifik harus berada di atas prefix yang lebih umum.
 // Daftar ini juga dipakai landingPathFor() untuk mencari halaman cadangan.
@@ -18,22 +24,22 @@ const routeRules: RouteRule[] = [
   { prefix: '/admin/payment-methods', permission: 'payment-method:manage', redirect: '/' },
   { prefix: '/admin/devices', permission: 'device:view', redirect: '/' },
   { prefix: '/admin/catalog/categories', permission: 'category:manage', redirect: '/' },
-  { prefix: '/admin/catalog/modifiers', permission: 'category:manage', redirect: '/' },
+  { prefix: '/admin/catalog/modifiers', permission: 'category:manage', businessType: 'FNB', redirect: '/' },
   { prefix: '/admin/catalog', permission: 'product:view', redirect: '/' },
   { prefix: '/admin/inventory', permission: 'inventory:view', redirect: '/' },
   { prefix: '/admin/customers', permission: 'customer:view', redirect: '/' },
-  { prefix: '/admin/fnb/kds-stations', permission: 'fnb:manage_kds', redirect: '/' },
-  { prefix: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', redirect: '/' },
-  { prefix: '/admin/fnb/recipes', permission: 'fnb:manage_recipes', redirect: '/' },
+  { prefix: '/admin/fnb/kds-stations', permission: 'fnb:manage_kds', businessType: 'FNB', redirect: '/' },
+  { prefix: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', businessType: 'FNB', redirect: '/' },
+  { prefix: '/admin/fnb/recipes', permission: 'fnb:manage_recipes', businessType: 'FNB', redirect: '/' },
   { prefix: '/admin/purchasing', permission: 'purchasing:view', redirect: '/' },
-  { prefix: '/admin/retail', permission: 'retail:view', redirect: '/' },
+  { prefix: '/admin/retail', permission: 'retail:view', businessType: 'RETAIL', redirect: '/' },
   // Operasional
   // [OOS-001] Role KDS_DISPLAY read-only — lihat docs/OUT_OF_SCOPE.md.
   // Rule /kds/display harus di atas /kds agar tidak tertangkap prefix yang lebih umum.
   { prefix: '/kds/display', permission: ['fnb:operate_kds', 'fnb:view_kds_display'], redirect: '/' },
   { prefix: '/kds', permission: 'fnb:operate_kds', redirect: '/pos' },
-  { prefix: '/pos/tables', permission: 'fnb:view_tables', redirect: '/' },
-  { prefix: '/pos/returns', permission: 'retail:return', redirect: '/' },
+  { prefix: '/pos/tables', permission: 'fnb:view_tables', businessType: 'FNB', redirect: '/' },
+  { prefix: '/pos/returns', permission: 'retail:return', businessType: 'RETAIL', redirect: '/' },
   { prefix: '/pos', permission: 'pos:access', redirect: '/' },
 ]
 
@@ -106,7 +112,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   // Cookie sesi lama belum menyimpan has_pin → sinkronkan sekali dari /auth/me
   // supaya user tanpa PIN tidak terjebak di layar PIN.
-  if (token.value && user.value && user.value.has_pin === undefined) {
+  // business_type ikut disinkronkan agar sesi lama tidak salah gating menu.
+  if (token.value && user.value
+    && (user.value.has_pin === undefined || user.value.business_type === undefined)) {
     await useAuth().fetchMe()
   }
 
@@ -167,12 +175,20 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return required.some((p) => perms.includes(p))
   }
 
+  // Tipe operasional efektif: outlet aktif menang, lalu tipe brand user.
+  // HYBRID (atau belum diketahui) boleh membuka modul F&B maupun retail.
+  const businessType = (user.value?.active_outlet?.business_type
+    ?? user.value?.business_type
+    ?? 'HYBRID') as string
+  const allowsBusinessType = (required?: 'FNB' | 'RETAIL') =>
+    !required || businessType === 'HYBRID' || businessType === required
+
   // 4a. Cek aturan permission yang terdaftar (specific prefix di baca lebih dulu).
   let matchedAdminRule = false
   for (const rule of routeRules) {
     if (to.path === rule.prefix || to.path.startsWith(rule.prefix + '/')) {
       matchedAdminRule = rule.prefix.startsWith('/admin')
-      if (!can(rule.permission)) {
+      if (!can(rule.permission) || !allowsBusinessType(rule.businessType)) {
         return navigateTo(rule.redirect)
       }
       break

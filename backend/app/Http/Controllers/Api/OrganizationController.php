@@ -119,7 +119,10 @@ class OrganizationController extends Controller
     // Brands
     public function getBrands(Request $request): JsonResponse
     {
-        $brands = Brand::where('organization_id', $request->user()->organization_id)->get();
+        $brands = Brand::with(['outlets.configurationTemplate'])
+            ->where('organization_id', $request->user()->organization_id)
+            ->get()
+            ->each->append('business_type');
 
         return response()->json([
             'success' => true,

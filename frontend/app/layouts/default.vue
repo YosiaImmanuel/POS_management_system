@@ -61,7 +61,7 @@ const navGroups: NavGroup[] = [
     items: [
       { name: 'Produk & Menu', to: '/admin/catalog/products', icon: '🍔', permission: 'product:view' },
       { name: 'Kategori Menu', to: '/admin/catalog/categories', icon: '📂', permission: 'category:manage' },
-      { name: 'Modifier & Topping', to: '/admin/catalog/modifiers', icon: '🌶️', permission: 'category:manage' },
+      { name: 'Modifier & Topping', to: '/admin/catalog/modifiers', icon: '🌶️', permission: 'category:manage', businessType: 'FNB' },
     ],
   },
   {
@@ -93,9 +93,10 @@ const navGroups: NavGroup[] = [
 
 // Profil operasional outlet aktif, diwarisi dari configuration template.
 // Outlet tanpa template / tanpa key dianggap HYBRID (semua modul tampil).
-const outletBusinessType = computed<BusinessType>(
-  () => (user.value?.active_outlet?.business_type as BusinessType | undefined) ?? 'HYBRID',
-)
+const outletBusinessType = computed<BusinessType>(() => {
+  const active = user.value?.active_outlet?.business_type as BusinessType | undefined
+  return active ?? (user.value?.business_type as BusinessType | undefined) ?? 'HYBRID'
+})
 
 const matchesBusinessType = (businessType?: BusinessType) => {
   if (!businessType) return true
