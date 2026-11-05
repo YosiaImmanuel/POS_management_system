@@ -23,6 +23,16 @@
             <input v-model="form.barcode" type="text" class="input-field" placeholder="8801234567890" />
           </div>
           <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Brand *</label>
+            <select v-model="form.brand_id" class="input-field">
+              <option v-if="!brandScoped" value="">Katalog Bersama (semua brand)</option>
+              <option v-for="b in brandOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
+            </select>
+            <p v-if="brandScoped" class="text-xs text-gray-500 mt-1">
+              Produk hanya tampil di outlet brand ini.
+            </p>
+          </div>
+          <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
             <select v-model="form.category_id" class="input-field">
               <option value="">Tanpa Kategori</option>
@@ -206,12 +216,25 @@ definePageMeta({ middleware: 'auth' })
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
+const { user } = useAuth()
 
 const isEdit = computed(() => route.params.id !== undefined)
 useHead({ title: isEdit.value ? 'Edit Produk' : 'Tambah Produk' })
 
 const categories = ref<any[]>([])
 const modifierGroups = ref<any[]>([])
+const brands = ref<any[]>([])
+
+const brandScoped = computed(() => {
+  const roles = user.value?.roles ?? []
+  return roles.includes('BRAND_MANAGER') && !roles.includes('SUPERADMIN_HQ')
+})
+
+const myBrandIds = computed(() => (user.value?.brands ?? []).map((b) => b.id))
+
+const brandOptions = computed(() =>
+  brandScoped.value ? brands.value.filter((b) => myBrandIds.value.includes(b.id)) : brands.value,
+)
 const saving = ref(false)
 const error = ref('')
 
@@ -267,6 +290,7 @@ const form = ref({
   name: '',
   sku: '',
   barcode: '',
+  brand_id: '' as number | '',
   category_id: '',
   type: 'STANDARD',
   base_price: 0,
@@ -280,12 +304,19 @@ const form = ref({
 })
 
 onMounted(async () => {
-  const [catData, modData] = await Promise.all([
+  const [catData, modData, brandData] = await Promise.all([
     $api('/categories'),
     $api('/modifier-groups'),
+    $api('/brands').catch(() => ({ data: [] })),
   ])
   categories.value = catData.data
   modifierGroups.value = modData.data
+  brands.value = brandData.data || []
+
+  // Brand Manager dengan satu brand: langsung terisi, tidak perlu memilih.
+  if (brandScoped.value && brandOptions.value.length === 1) {
+    form.value.brand_id = brandOptions.value[0].id
+  }
 
   if (isEdit.value) {
     const data = await $api(`/products/${route.params.id}`)
@@ -294,6 +325,7 @@ onMounted(async () => {
       name: p.name,
       sku: p.sku,
       barcode: p.barcode ?? '',
+      brand_id: p.brand_id ?? '',
       category_id: p.category_id ?? '',
       type: p.type,
       base_price: p.base_price,
@@ -309,7 +341,9 @@ onMounted(async () => {
     await loadOutletPrices()
   } else {
     const outletRes = await $api('/outlets')
-    const list = outletRes.data?.data || outletRes.data || []
+    const list = (outletRes.data?.data || outletRes.data || []).filter(
+      (o: any) => !brandScoped.value || myBrandIds.value.includes(o.brand_id),
+    )
     outletAvailability.value = list.map((o: any) => ({
       outlet_id: o.id,
       outlet_name: o.name,
@@ -322,7 +356,11 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    const payload = { ...form.value, category_id: form.value.category_id || null }
+    const payload = {
+      ...form.value,
+      brand_id: form.value.brand_id || null,
+      category_id: form.value.category_id || null,
+    }
     if (isEdit.value) {
       await $api(`/products/${route.params.id}`, { method: 'PUT', body: payload })
     } else {

@@ -27,6 +27,18 @@ export interface User {
     name: string
     code: string
   }>
+  /** Brand yang menjadi tanggung jawab user (BRAND_MANAGER). */
+  brands?: Array<{
+    id: number
+    name: string
+    code: string
+  }>
+  /** Region yang menjadi tanggung jawab user (AREA_MANAGER / BR-HQ-12). */
+  regions?: Array<{
+    id: number
+    name: string
+    code: string
+  }>
 }
 
 export const useAuth = () => {

@@ -8,6 +8,7 @@ use App\Models\OutletOverride;
 use App\Models\OutletOverridePolicy;
 use App\Models\OutletProduct;
 use App\Models\OutletSetting;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -30,10 +31,11 @@ class OverrideController extends Controller
             ->where('organization_id', $user->organization_id)
             ->where('status', 'ACTIVE');
 
-        // HQ melihat seluruh organisasi; role outlet-scoped hanya outlet miliknya
-        // (PRD-02 BR-HQ-08: monitoring tetap per outlet dalam tanggung jawabnya).
-        if (! $user->hasRole('SUPERADMIN_HQ')) {
-            $query->whereIn('outlet_id', $user->outlets->pluck('id'));
+        // Role org-wide (HQ, brand, finance, auditor) melihat seluruh organisasi;
+        // Regional Manager melihat regionnya; role outlet-scoped hanya outlet miliknya
+        // (PRD-02 BR-HQ-08).
+        if (! RoleScope::isOrgWide($user)) {
+            $query->whereIn('outlet_id', RoleScope::manageableOutletIds($user));
         }
 
         $overrides = $query->orderByDesc('created_at')->get();

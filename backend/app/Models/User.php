@@ -61,10 +61,22 @@ class User extends Authenticatable
         return $this->hasMany(UserOutletScope::class);
     }
 
+    public function brands(): BelongsToMany
+    {
+        return $this->belongsToMany(Brand::class, 'user_brand_scopes', 'user_id', 'brand_id')
+            ->withTimestamps();
+    }
+
     public function outlets(): BelongsToMany
     {
         return $this->belongsToMany(Outlet::class, 'user_outlet_scopes', 'user_id', 'outlet_id')
             ->withPivot('is_primary')
+            ->withTimestamps();
+    }
+
+    public function regions(): BelongsToMany
+    {
+        return $this->belongsToMany(Region::class, 'user_region_scopes', 'user_id', 'region_id')
             ->withTimestamps();
     }
 
@@ -111,6 +123,21 @@ class User extends Authenticatable
 
         // Superadmin HQ / platform admin dapat mengakses semua outlet dalam organisasinya
         if ($this->hasRole('SUPERADMIN_HQ') || $this->isPlatformAdmin()) {
+            return true;
+        }
+
+        // Brand Manager berwenang pada outlet milik brand yang dikelolanya.
+        if ($this->hasRole('BRAND_MANAGER')
+            && $outlet->brand_id !== null
+            && $this->brands->contains('id', $outlet->brand_id)) {
+            return true;
+        }
+
+        // Regional Manager berwenang pada outlet di region yang dikelolanya,
+        // termasuk outlet dari brand lain (region adalah dimensi organisasi).
+        if ($this->hasRole('AREA_MANAGER')
+            && $outlet->region_id !== null
+            && $this->regions->contains('id', $outlet->region_id)) {
             return true;
         }
 

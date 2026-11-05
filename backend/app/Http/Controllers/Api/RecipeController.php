@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Recipe;
 use App\Services\RecipeService;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -112,16 +113,37 @@ class RecipeController extends Controller
 
     private function scopedRecipes()
     {
-        return Recipe::whereHas(
-            'product',
-            fn ($q) => $q->where('organization_id', Auth::user()->organization_id)
-        );
+        $user = Auth::user();
+
+        return Recipe::whereHas('product', function ($q) use ($user) {
+            $q->where('organization_id', $user->organization_id);
+
+            // Brand Manager hanya melihat resep produk brand-nya.
+            if (RoleScope::isBrandScoped($user)) {
+                $q->whereIn('brand_id', RoleScope::manageableBrandIds($user));
+            }
+        });
     }
 
-    private function assertProductInOrg(int $productId): void
+    /**
+     * @param  bool  $allowShared  Bahan baku boleh berasal dari katalog bersama (brand_id NULL).
+     */
+    private function assertProductInOrg(int $productId, bool $allowShared = false): void
     {
-        \App\Models\Product::where('organization_id', Auth::user()->organization_id)
+        $user = Auth::user();
+
+        $product = \App\Models\Product::where('organization_id', $user->organization_id)
             ->findOrFail($productId);
+
+        if (! RoleScope::isBrandScoped($user)) {
+            return;
+        }
+
+        $allowed = RoleScope::manageableBrandIds($user);
+        $inScope = in_array($product->brand_id, $allowed, true)
+            || ($allowShared && $product->brand_id === null);
+
+        abort_unless($inScope, 403, 'Produk ini bukan bagian dari brand yang Anda kelola.');
     }
 
     private function assertUniqueRecipe(int $productId, ?int $variantId, ?int $exceptId = null): void
@@ -143,7 +165,7 @@ class RecipeController extends Controller
         $recipe->ingredients()->delete();
 
         foreach ($ingredients as $ingredient) {
-            $this->assertProductInOrg($ingredient['ingredient_product_id']);
+            $this->assertProductInOrg($ingredient['ingredient_product_id'], allowShared: true);
 
             $recipe->ingredients()->create([
                 'ingredient_product_id' => $ingredient['ingredient_product_id'],

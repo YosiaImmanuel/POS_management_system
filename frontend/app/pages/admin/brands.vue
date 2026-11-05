@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { token, apiBase } = useAuth()
+const { token, apiBase, can } = useAuth()
 
 interface Brand {
   id: number
@@ -114,6 +114,7 @@ onMounted(() => {
           </p>
         </div>
         <button
+          v-if="can('org:manage')"
           class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
           @click="openAdd"
         >
@@ -136,7 +137,7 @@ onMounted(() => {
               <th class="px-6 py-3.5 font-semibold">Kode</th>
               <th class="px-6 py-3.5 font-semibold">Nama Brand</th>
               <th class="px-6 py-3.5 font-semibold text-center">Status</th>
-              <th class="px-6 py-3.5 font-semibold text-right">Aksi</th>
+              <th v-if="can('org:manage')" class="px-6 py-3.5 font-semibold text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -152,7 +153,7 @@ onMounted(() => {
                   {{ brand.is_active ? 'Aktif' : 'Nonaktif' }}
                 </span>
               </td>
-              <td class="px-6 py-4 text-right whitespace-nowrap">
+              <td v-if="can('org:manage')" class="px-6 py-4 text-right whitespace-nowrap">
                 <button
                   class="text-xs font-semibold px-3 py-1.5 rounded-md mr-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
                   @click="openEdit(brand)"

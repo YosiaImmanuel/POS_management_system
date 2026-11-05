@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Brand;
 use App\Models\Outlet;
+use App\Models\Region;
 use App\Models\Role;
 use App\Models\User;
 
@@ -18,8 +20,31 @@ use App\Models\User;
  */
 class RoleScope
 {
+    /**
+     * Role yang pekerjaannya mencakup seluruh organisasi, bukan satu outlet:
+     * katalog/laporan brand (PRD-04), keuangan (PRD-15), dan audit (PRD-10/15).
+     */
+    private const ORG_WIDE = [
+        'SUPERADMIN_HQ',
+        'BRAND_MANAGER',
+        'FINANCE_HEAD',
+        'AUDITOR',
+    ];
+
     /** Role yang boleh diberikan Outlet Manager (PRD-03: scope outlet). */
     private const OUTLET_MANAGER_ASSIGNABLE = [
+        'CASHIER',
+        'KITCHEN_STAFF',
+        'WAITER',
+        'KDS_DISPLAY',
+    ];
+
+    /**
+     * Role yang boleh diberikan Regional Manager (AREA_MANAGER): manajer outlet
+     * di regionnya beserta staf operasional outlet tersebut.
+     */
+    private const REGION_MANAGER_ASSIGNABLE = [
+        'STORE_MANAGER',
         'CASHIER',
         'KITCHEN_STAFF',
         'WAITER',
@@ -38,6 +63,10 @@ class RoleScope
             return $query->where('name', '!=', 'PLATFORM_ADMIN')->pluck('id')->all();
         }
 
+        if ($actor->hasRole('AREA_MANAGER')) {
+            return $query->whereIn('name', self::REGION_MANAGER_ASSIGNABLE)->pluck('id')->all();
+        }
+
         if ($actor->hasRole('STORE_MANAGER')) {
             return $query->whereIn('name', self::OUTLET_MANAGER_ASSIGNABLE)->pluck('id')->all();
         }
@@ -51,10 +80,63 @@ class RoleScope
         return Role::whereIn('id', self::assignableRoleIds($actor))->pluck('name')->all();
     }
 
+    /** Apakah aktor hanya berwenang pada brand yang di-assign (Brand Manager). */
+    public static function isBrandScoped(User $actor): bool
+    {
+        return $actor->hasRole('BRAND_MANAGER') && ! $actor->hasRole('SUPERADMIN_HQ');
+    }
+
+    /** Brand yang boleh dikelola aktor. */
+    public static function manageableBrandIds(User $actor): array
+    {
+        if ($actor->hasRole('SUPERADMIN_HQ')) {
+            return Brand::where('organization_id', $actor->organization_id)->pluck('id')->all();
+        }
+
+        if ($actor->hasRole('BRAND_MANAGER')) {
+            return $actor->brands->pluck('id')->all();
+        }
+
+        return [];
+    }
+
+    /** Apakah aktor melihat data seluruh organisasi tanpa batas outlet. */
+    public static function isOrgWide(User $actor): bool
+    {
+        return $actor->hasRole(self::ORG_WIDE);
+    }
+
     /** Apakah aktor hanya berwenang pada outlet yang di-assign (Outlet Manager). */
     public static function isOutletScoped(User $actor): bool
     {
-        return $actor->hasRole('STORE_MANAGER') && ! $actor->hasRole('SUPERADMIN_HQ');
+        return $actor->hasRole('STORE_MANAGER')
+            && ! $actor->hasRole('SUPERADMIN_HQ')
+            && ! self::isOrgWide($actor);
+    }
+
+    /**
+     * Apakah aktor hanya berwenang pada region yang di-assign (Regional Manager).
+     * Region berada di level organisasi, sehingga cakupannya melintasi brand.
+     */
+    public static function isRegionScoped(User $actor): bool
+    {
+        return $actor->hasRole('AREA_MANAGER')
+            && ! $actor->hasRole('SUPERADMIN_HQ')
+            && ! self::isOrgWide($actor);
+    }
+
+    /** Region yang boleh dipakai aktor. */
+    public static function manageableRegionIds(User $actor): array
+    {
+        if ($actor->hasRole('SUPERADMIN_HQ')) {
+            return Region::where('organization_id', $actor->organization_id)->pluck('id')->all();
+        }
+
+        if ($actor->hasRole('AREA_MANAGER')) {
+            return $actor->regions->pluck('id')->all();
+        }
+
+        return [];
     }
 
     /** Outlet yang boleh dipakai aktor saat mengelola staf/gudang. */
@@ -62,6 +144,13 @@ class RoleScope
     {
         if ($actor->hasRole('SUPERADMIN_HQ')) {
             return Outlet::where('organization_id', $actor->organization_id)->pluck('id')->all();
+        }
+
+        // Regional Manager: seluruh outlet di region yang menjadi tanggung jawabnya.
+        if (self::isRegionScoped($actor)) {
+            return Outlet::where('organization_id', $actor->organization_id)
+                ->whereIn('region_id', self::manageableRegionIds($actor))
+                ->pluck('id')->all();
         }
 
         return $actor->outlets->pluck('id')->all();

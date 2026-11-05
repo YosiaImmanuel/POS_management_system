@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Brand;
 use App\Models\Organization;
 use App\Models\Outlet;
+use App\Models\OutletOverride;
 use App\Models\Region;
 use App\Models\Role;
 use App\Models\User;
@@ -27,6 +28,8 @@ class StaffManagementScopeTest extends TestCase
 
     private Organization $org;
 
+    private Brand $brand;
+
     private Outlet $outletA;
 
     private Outlet $outletB;
@@ -34,6 +37,12 @@ class StaffManagementScopeTest extends TestCase
     private string $storeManagerToken;
 
     private string $superadminToken;
+
+    private string $brandManagerToken;
+
+    private string $financeHeadToken;
+
+    private string $auditorToken;
 
     protected function setUp(): void
     {
@@ -45,7 +54,8 @@ class StaffManagementScopeTest extends TestCase
 
         $this->org = Organization::create(['name' => 'PT Scope', 'code' => 'SCP', 'is_active' => true]);
 
-        $brand  = Brand::create(['organization_id' => $this->org->id, 'name' => 'Brand SCP', 'code' => 'BSCP', 'is_active' => true]);
+        $this->brand = Brand::create(['organization_id' => $this->org->id, 'name' => 'Brand SCP', 'code' => 'BSCP', 'is_active' => true]);
+        $brand = $this->brand;
         $region = Region::create(['organization_id' => $this->org->id, 'name' => 'JKT', 'code' => 'RSCP']);
 
         $this->outletA = Outlet::create([
@@ -59,6 +69,9 @@ class StaffManagementScopeTest extends TestCase
 
         $this->storeManagerToken = $this->makeAndLogin('STORE_MANAGER', 'sm@scope.test', [$this->outletA]);
         $this->superadminToken   = $this->makeAndLogin('SUPERADMIN_HQ', 'hq@scope.test', [$this->outletA]);
+        $this->brandManagerToken = $this->makeAndLogin('BRAND_MANAGER', 'bm.scope@scope.test', [$this->outletA]);
+        $this->financeHeadToken  = $this->makeAndLogin('FINANCE_HEAD', 'fin@scope.test', [$this->outletA]);
+        $this->auditorToken      = $this->makeAndLogin('AUDITOR', 'audit@scope.test', [$this->outletA]);
     }
 
     public function test_store_manager_can_create_staff_in_own_outlet(): void
@@ -213,6 +226,7 @@ class StaffManagementScopeTest extends TestCase
             'password' => 'password123',
             'role_ids' => [$this->roleId('BRAND_MANAGER')],
             'outlet_ids' => [$this->outletB->id],
+            'brand_ids' => [$this->brand->id],
         ], $this->bearer($this->superadminToken))->assertCreated();
 
         $this->postJson('/api/v1/warehouses', [
@@ -221,6 +235,51 @@ class StaffManagementScopeTest extends TestCase
             'name' => 'Gudang Pusat HQ',
             'type' => 'CENTRAL_WAREHOUSE',
         ], $this->bearer($this->superadminToken))->assertCreated();
+    }
+
+    public function test_org_wide_roles_see_all_outlets_without_assignment(): void
+    {
+        foreach ([$this->brandManagerToken, $this->financeHeadToken, $this->auditorToken] as $token) {
+            $ids = collect(
+                $this->getJson('/api/v1/outlets', $this->bearer($token))->assertSuccessful()->json('data')
+            )->pluck('id')->all();
+
+            $this->assertContains($this->outletA->id, $ids);
+            $this->assertContains($this->outletB->id, $ids);
+        }
+    }
+
+    public function test_outlet_manager_list_stays_scoped_to_assigned_outlets(): void
+    {
+        $ids = collect(
+            $this->getJson('/api/v1/outlets', $this->bearer($this->storeManagerToken))
+                ->assertSuccessful()
+                ->json('data')
+        )->pluck('id')->all();
+
+        $this->assertSame([$this->outletA->id], $ids);
+    }
+
+    public function test_org_wide_roles_see_overrides_of_all_outlets(): void
+    {
+        foreach ([$this->outletA, $this->outletB] as $outlet) {
+            OutletOverride::create([
+                'organization_id' => $this->org->id,
+                'outlet_id'       => $outlet->id,
+                'config_key'      => 'tax_rate',
+                'central_value'   => '10',
+                'override_value'  => '11',
+                'status'          => 'ACTIVE',
+            ]);
+        }
+
+        $brandView = $this->getJson('/api/v1/overrides/active', $this->bearer($this->brandManagerToken))
+            ->assertSuccessful();
+        $this->assertCount(2, $brandView->json('data'));
+
+        $storeView = $this->getJson('/api/v1/overrides/active', $this->bearer($this->storeManagerToken))
+            ->assertSuccessful();
+        $this->assertCount(1, $storeView->json('data'));
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

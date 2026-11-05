@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { token, apiBase } = useAuth()
+const { token, apiBase, can } = useAuth()
 
 const outlets = ref<any[]>([])
 const brands = ref<any[]>([])
@@ -51,8 +51,8 @@ const fetchOutlets = async () => {
 const fetchRefs = async () => {
   try {
     const [bRes, rRes, tRes] = await Promise.all([
-      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/brands`, { headers: { Authorization: `Bearer ${token.value}` } }),
-      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/regions`, { headers: { Authorization: `Bearer ${token.value}` } }),
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/brands`, { headers: { Authorization: `Bearer ${token.value}` } }).catch(() => ({ success: false, data: [] as any[] })),
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/regions`, { headers: { Authorization: `Bearer ${token.value}` } }).catch(() => ({ success: false, data: [] as any[] })),
       $fetch<{ success: boolean; data: any[] }>(`${apiBase}/config-templates`, { headers: { Authorization: `Bearer ${token.value}` } }).catch(() => ({ success: false, data: [] as any[] })),
     ])
     brands.value = bRes.data
@@ -205,6 +205,7 @@ onMounted(() => {
           </p>
         </div>
         <button
+          v-if="can('outlet:manage')"
           class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
           @click="openCreate"
         >
@@ -230,7 +231,7 @@ onMounted(() => {
               <th class="px-5 py-3.5 font-semibold">Region</th>
               <th class="px-5 py-3.5 font-semibold">Pajak & Service</th>
               <th class="px-5 py-3.5 font-semibold text-center">Status</th>
-              <th class="px-5 py-3.5 font-semibold text-right">Aksi</th>
+              <th v-if="can('outlet:manage')" class="px-5 py-3.5 font-semibold text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -254,7 +255,7 @@ onMounted(() => {
                   {{ outlet.status }}
                 </span>
               </td>
-              <td class="px-5 py-4 text-right whitespace-nowrap">
+              <td v-if="can('outlet:manage')" class="px-5 py-4 text-right whitespace-nowrap">
                 <button
                   class="text-xs font-semibold px-3 py-1.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
                   @click="openEdit(outlet)"

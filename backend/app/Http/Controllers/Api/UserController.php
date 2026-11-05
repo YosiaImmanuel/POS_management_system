@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -17,12 +19,18 @@ class UserController extends Controller
         $actor = $request->user();
         $orgId = $actor->organization_id;
 
-        $query = User::with(['roles', 'outlets'])
+        $query = User::with(['roles', 'outlets', 'brands', 'regions'])
             ->where('organization_id', $orgId);
 
         // Outlet Manager hanya melihat staf pada outlet miliknya (BR-HQ-12).
         if (RoleScope::isOutletScoped($actor)) {
             $outletIds = $actor->outlets->pluck('id');
+            $query->whereHas('outlets', fn ($q) => $q->whereIn('outlets.id', $outletIds));
+        }
+
+        // Regional Manager hanya melihat staf pada outlet di regionnya.
+        if (RoleScope::isRegionScoped($actor)) {
+            $outletIds = RoleScope::manageableOutletIds($actor);
             $query->whereHas('outlets', fn ($q) => $q->whereIn('outlets.id', $outletIds));
         }
 
@@ -51,9 +59,10 @@ class UserController extends Controller
         $actor = $request->user();
         $orgId = $actor->organization_id;
 
-        // Guard: role & outlet yang boleh diberikan mengikuti kewenangan aktor.
+        // Guard: role, outlet, dan brand yang boleh diberikan mengikuti kewenangan aktor.
         $assignableRoleIds = RoleScope::assignableRoleIds($actor);
         $manageableOutletIds = RoleScope::manageableOutletIds($actor);
+        $manageableBrandIds = RoleScope::manageableBrandIds($actor);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -67,7 +76,14 @@ class UserController extends Controller
             'outlet_ids' => ['nullable', 'array'],
             'outlet_ids.*' => ['integer', Rule::in($manageableOutletIds)],
             'primary_outlet_id' => ['nullable', 'integer', Rule::in($manageableOutletIds)],
+            'brand_ids' => ['nullable', 'array'],
+            'brand_ids.*' => ['integer', Rule::in($manageableBrandIds)],
+            'region_ids' => ['nullable', 'array'],
+            'region_ids.*' => ['integer', Rule::in(RoleScope::manageableRegionIds($actor))],
         ]);
+
+        $this->assertBrandManagerHasBrand($validated['role_ids'], $validated['brand_ids'] ?? []);
+        $this->assertAreaManagerHasRegion($validated['role_ids'], $validated['region_ids'] ?? []);
 
         $user = User::create([
             'organization_id' => $orgId,
@@ -90,10 +106,18 @@ class UserController extends Controller
             $user->outlets()->sync($syncData);
         }
 
+        if (! empty($validated['brand_ids'])) {
+            $user->brands()->sync($validated['brand_ids']);
+        }
+
+        if (! empty($validated['region_ids'])) {
+            $user->regions()->sync($validated['region_ids']);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Pengguna berhasil dibuat.',
-            'data' => $user->load(['roles', 'outlets']),
+            'data' => $user->load(['roles', 'outlets', 'brands', 'regions']),
         ], 201);
     }
 
@@ -101,13 +125,19 @@ class UserController extends Controller
     {
         $actor = $request->user();
 
-        $user = User::with(['roles', 'outlets'])
+        $user = User::with(['roles', 'outlets', 'brands', 'regions'])
             ->where('organization_id', $actor->organization_id)
             ->findOrFail($id);
 
         // Outlet Manager tidak boleh membuka staf di luar outletnya.
         if (RoleScope::isOutletScoped($actor)
             && $user->outlets->pluck('id')->intersect($actor->outlets->pluck('id'))->isEmpty()) {
+            abort(403, 'Anda tidak berwenang melihat pengguna ini.');
+        }
+
+        // Regional Manager tidak boleh membuka staf di luar regionnya.
+        if (RoleScope::isRegionScoped($actor)
+            && $user->outlets->pluck('id')->intersect(RoleScope::manageableOutletIds($actor))->isEmpty()) {
             abort(403, 'Anda tidak berwenang melihat pengguna ini.');
         }
 
@@ -127,6 +157,7 @@ class UserController extends Controller
 
         $assignableRoleIds = RoleScope::assignableRoleIds($actor);
         $manageableOutletIds = RoleScope::manageableOutletIds($actor);
+        $manageableBrandIds = RoleScope::manageableBrandIds($actor);
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
@@ -141,7 +172,20 @@ class UserController extends Controller
             'outlet_ids' => ['nullable', 'array'],
             'outlet_ids.*' => ['integer', Rule::in($manageableOutletIds)],
             'primary_outlet_id' => ['nullable', 'integer', Rule::in($manageableOutletIds)],
+            'brand_ids' => ['nullable', 'array'],
+            'brand_ids.*' => ['integer', Rule::in($manageableBrandIds)],
+            'region_ids' => ['nullable', 'array'],
+            'region_ids.*' => ['integer', Rule::in(RoleScope::manageableRegionIds($actor))],
         ]);
+
+        $this->assertBrandManagerHasBrand(
+            $validated['role_ids'] ?? $user->roles->pluck('id')->all(),
+            $validated['brand_ids'] ?? $user->brands->pluck('id')->all(),
+        );
+        $this->assertAreaManagerHasRegion(
+            $validated['role_ids'] ?? $user->roles->pluck('id')->all(),
+            $validated['region_ids'] ?? $user->regions->pluck('id')->all(),
+        );
 
         $updateData = [
             'name' => $validated['name'] ?? $user->name,
@@ -175,11 +219,49 @@ class UserController extends Controller
             $user->outlets()->sync($syncData);
         }
 
+        if (isset($validated['brand_ids'])) {
+            $user->brands()->sync($validated['brand_ids']);
+        }
+
+        if (isset($validated['region_ids'])) {
+            $user->regions()->sync($validated['region_ids']);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Pengguna berhasil diperbarui.',
-            'data' => $user->load(['roles', 'outlets']),
+            'data' => $user->load(['roles', 'outlets', 'brands', 'regions']),
         ]);
+    }
+
+    /**
+     * Brand Manager tanpa brand tidak bisa mengelola katalog apa pun —
+     * tolak sebelum akun dibuat agar tidak menghasilkan akun "kosong".
+     */
+    private function assertBrandManagerHasBrand(array $roleIds, array $brandIds): void
+    {
+        $brandManagerId = Role::where('name', 'BRAND_MANAGER')->value('id');
+
+        if ($brandManagerId && in_array($brandManagerId, $roleIds, true) && $brandIds === []) {
+            throw ValidationException::withMessages([
+                'brand_ids' => 'Brand Manager wajib di-assign minimal satu brand.',
+            ]);
+        }
+    }
+
+    /**
+     * Regional Manager tanpa region tidak punya cakupan apa pun — tolak agar
+     * tidak tercipta akun yang tidak bisa mengelola siapa pun.
+     */
+    private function assertAreaManagerHasRegion(array $roleIds, array $regionIds): void
+    {
+        $areaManagerId = Role::where('name', 'AREA_MANAGER')->value('id');
+
+        if ($areaManagerId && in_array($areaManagerId, $roleIds, true) && $regionIds === []) {
+            throw ValidationException::withMessages([
+                'region_ids' => 'Regional Manager wajib di-assign minimal satu region.',
+            ]);
+        }
     }
 
     public function changeStatus(Request $request, int $id): JsonResponse

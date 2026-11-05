@@ -23,14 +23,17 @@ class ProductCatalogService
     {
         $organizationId = $outlet->organization_id;
 
+        // Katalog per brand: brand_id NULL = katalog bersama organisasi.
         $categories = Category::where('organization_id', $organizationId)
             ->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('brand_id')->orWhere('brand_id', $outlet->brand_id))
             ->orderBy('sort_order')
             ->get();
 
         $products = Product::with(['variants', 'modifierGroups.options'])
             ->where('organization_id', $organizationId)
             ->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('brand_id')->orWhere('brand_id', $outlet->brand_id))
             ->get();
 
         // Build outlet product availability & pricing map
@@ -143,7 +146,7 @@ class ProductCatalogService
             // Ingat harga master lama untuk sinkronisasi harga per-outlet
             $oldBasePrice = $product ? (float) $product->base_price : null;
             $productData = collect($data)->only([
-                'organization_id', 'category_id', 'name', 'sku', 'barcode',
+                'organization_id', 'brand_id', 'category_id', 'name', 'sku', 'barcode',
                 'description', 'type', 'base_cost', 'base_price', 'unit',
                 'image_url', 'is_track_stock', 'tax_included', 'is_active',
             ])->toArray();

@@ -27,6 +27,7 @@
           <tr>
             <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nama</th>
             <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Kode</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Brand</th>
             <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Slug</th>
             <th class="text-center px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
             <th class="px-6 py-3"></th>
@@ -38,6 +39,10 @@
             <tr class="hover:bg-gray-50 transition-colors">
               <td class="px-6 py-4 font-medium text-gray-900">📁 {{ cat.name }}</td>
               <td class="px-6 py-4 text-sm text-gray-500 font-mono">{{ cat.code ?? '—' }}</td>
+              <td class="px-6 py-4">
+                <span v-if="cat.brand" class="text-xs px-2 py-1 rounded-full font-medium bg-indigo-50 text-indigo-700">{{ cat.brand.name }}</span>
+                <span v-else class="text-xs px-2 py-1 rounded-full font-medium bg-gray-100 text-gray-500">Bersama</span>
+              </td>
               <td class="px-6 py-4 text-sm text-gray-500">{{ cat.slug }}</td>
               <td class="px-6 py-4 text-center">
                 <span class="text-xs px-2 py-1 rounded-full font-medium"
@@ -45,7 +50,7 @@
                 >{{ cat.is_active ? 'Aktif' : 'Nonaktif' }}</span>
               </td>
               <td class="px-6 py-4">
-                <div class="flex gap-2 justify-end">
+                <div v-if="canEditCategory(cat)" class="flex gap-2 justify-end">
                   <button @click="openEdit(cat)" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Edit</button>
                   <button @click="deleteCategory(cat)" class="text-sm text-red-500 hover:text-red-700 font-medium">Hapus</button>
                 </div>
@@ -55,6 +60,10 @@
             <tr v-for="child in cat.children" :key="child.id" class="hover:bg-gray-50 transition-colors bg-gray-50/50">
               <td class="px-6 py-3 text-gray-700 pl-12">↳ {{ child.name }}</td>
               <td class="px-6 py-3 text-sm text-gray-400 font-mono">{{ child.code ?? '—' }}</td>
+              <td class="px-6 py-3">
+                <span v-if="child.brand" class="text-xs px-2 py-1 rounded-full font-medium bg-indigo-50 text-indigo-700">{{ child.brand.name }}</span>
+                <span v-else class="text-xs px-2 py-1 rounded-full font-medium bg-gray-100 text-gray-500">Bersama</span>
+              </td>
               <td class="px-6 py-3 text-sm text-gray-400">{{ child.slug }}</td>
               <td class="px-6 py-3 text-center">
                 <span class="text-xs px-2 py-1 rounded-full font-medium"
@@ -62,7 +71,7 @@
                 >{{ child.is_active ? 'Aktif' : 'Nonaktif' }}</span>
               </td>
               <td class="px-6 py-3">
-                <div class="flex gap-2 justify-end">
+                <div v-if="canEditCategory(child)" class="flex gap-2 justify-end">
                   <button @click="openEdit(child)" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Edit</button>
                   <button @click="deleteCategory(child)" class="text-sm text-red-500 hover:text-red-700 font-medium">Hapus</button>
                 </div>
@@ -70,7 +79,7 @@
             </tr>
           </template>
           <tr v-if="categories.length === 0">
-            <td colspan="5" class="px-6 py-12 text-center text-gray-400">
+            <td colspan="6" class="px-6 py-12 text-center text-gray-400">
               <div class="text-4xl mb-2">📂</div>
               <div>Belum ada kategori</div>
             </td>
@@ -84,6 +93,13 @@
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
         <h2 class="text-xl font-bold text-gray-800 mb-5">{{ editTarget ? 'Edit Kategori' : 'Tambah Kategori' }}</h2>
         <form @submit.prevent="saveCategory" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Brand *</label>
+            <select v-model="form.brand_id" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option v-if="!brandScoped" value="">Katalog Bersama (semua brand)</option>
+              <option v-for="b in brandOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
+            </select>
+          </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Nama *</label>
             <input v-model="form.name" type="text" required class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
@@ -121,38 +137,70 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 
 definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Kategori Produk - Admin' })
 
 const { $api } = useNuxtApp()
+const { user } = useAuth()
+
 const categories = ref<any[]>([])
+const brands = ref<any[]>([])
+
+const brandScoped = computed(() => {
+  const roles = user.value?.roles ?? []
+  return roles.includes('BRAND_MANAGER') && !roles.includes('SUPERADMIN_HQ')
+})
+
+const myBrandIds = computed(() => (user.value?.brands ?? []).map((b) => b.id))
+
+const brandOptions = computed(() =>
+  brandScoped.value ? brands.value.filter((b) => myBrandIds.value.includes(b.id)) : brands.value,
+)
+
+// Kategori bersama (brand NULL) hanya boleh diubah HQ.
+const canEditCategory = (category: any) =>
+  !brandScoped.value || myBrandIds.value.includes(category.brand_id)
 const loading = ref(true)
 const showModal = ref(false)
 const saving = ref(false)
 const formError = ref('')
 const editTarget = ref<any>(null)
 
-const defaultForm = () => ({ name: '', code: '', parent_id: '', sort_order: 0, is_active: true })
+const defaultForm = () => ({ brand_id: '' as number | '', name: '', code: '', parent_id: '', sort_order: 0, is_active: true })
 const form = ref(defaultForm())
 
 async function fetchCategories() {
   loading.value = true
-  const data = await $api('/categories')
-  categories.value = data.data
+  const [catData, brandData] = await Promise.all([
+    $api('/categories'),
+    $api('/brands').catch(() => ({ data: [] })),
+  ])
+  categories.value = catData.data
+  brands.value = brandData.data || []
   loading.value = false
 }
 
 function openCreate() {
   editTarget.value = null
   form.value = defaultForm()
+  if (brandScoped.value && brandOptions.value.length === 1) {
+    form.value.brand_id = brandOptions.value[0].id
+  }
   showModal.value = true
 }
 
 function openEdit(cat: any) {
   editTarget.value = cat
-  form.value = { name: cat.name, code: cat.code ?? '', parent_id: cat.parent_id ?? '', sort_order: cat.sort_order, is_active: cat.is_active }
+  form.value = {
+    brand_id: cat.brand_id ?? '',
+    name: cat.name,
+    code: cat.code ?? '',
+    parent_id: cat.parent_id ?? '',
+    sort_order: cat.sort_order,
+    is_active: cat.is_active,
+  }
   showModal.value = true
 }
 
@@ -160,7 +208,11 @@ async function saveCategory() {
   saving.value = true
   formError.value = ''
   try {
-    const payload = { ...form.value, parent_id: form.value.parent_id || null }
+    const payload = {
+      ...form.value,
+      brand_id: form.value.brand_id || null,
+      parent_id: form.value.parent_id || null,
+    }
     if (editTarget.value) {
       await $api(`/categories/${editTarget.value.id}`, { method: 'PUT', body: payload })
     } else {

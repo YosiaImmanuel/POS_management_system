@@ -145,6 +145,20 @@ class RoleAndPermissionSeeder extends Seeder
                     'template:view', 'distribution:view', 'override:view',
                 ],
             ],
+            'AREA_MANAGER' => [
+                'description' => 'Regional Manager: mengelola outlet dan staf pada region yang ditugaskan',
+                'is_system_role' => false,
+                // Sengaja tanpa org:view — Regional Manager tidak mengelola profil
+                // organisasi, brand, maupun daftar region (cukup region miliknya di
+                // payload login). Menunya karena itu tidak muncul.
+                'permissions' => [
+                    'auth:login', 'outlet:view', 'warehouse:view',
+                    // Cakupan region ditegakkan RoleScope: staf hanya di outlet region-nya.
+                    'user:view', 'user:create', 'user:update', 'role:view',
+                    'override:view',
+                    'report:view_sales', 'report:export',
+                ],
+            ],
             'STORE_MANAGER' => [
                 'description' => 'Manajer toko dengan wewenang operasional penuh dan otorisasi supervisor',
                 'is_system_role' => false,

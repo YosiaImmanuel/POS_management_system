@@ -12,6 +12,7 @@
         <p class="text-gray-500 text-sm mt-1">Kelola daftar menu dan katalog produk restoran</p>
       </div>
       <NuxtLink
+        v-if="can('product:create')"
         to="/admin/catalog/products/create"
         class="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
       >
@@ -37,6 +38,15 @@
         <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
       </select>
       <select
+        v-if="brandOptions.length > 0"
+        v-model="filterBrand"
+        @change="fetchProducts"
+        class="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none"
+      >
+        <option value="">Semua Brand</option>
+        <option v-for="b in brandOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
+      </select>
+      <select
         v-model="filterStatus"
         @change="fetchProducts"
         class="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none"
@@ -59,6 +69,7 @@
             <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Produk</th>
             <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">SKU</th>
             <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Kategori</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Brand</th>
             <th class="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Harga</th>
             <th class="text-center px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tipe</th>
             <th class="text-center px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
@@ -81,6 +92,13 @@
             </td>
             <td class="px-6 py-4 text-sm text-gray-600 font-mono">{{ product.sku }}</td>
             <td class="px-6 py-4 text-sm text-gray-600">{{ product.category?.name ?? '—' }}</td>
+            <td class="px-6 py-4">
+              <span
+                v-if="product.brand"
+                class="text-xs px-2 py-1 rounded-full font-medium bg-indigo-50 text-indigo-700"
+              >{{ product.brand.name }}</span>
+              <span v-else class="text-xs px-2 py-1 rounded-full font-medium bg-gray-100 text-gray-500">Bersama</span>
+            </td>
             <td class="px-6 py-4 text-right font-semibold text-gray-800">{{ formatCurrency(product.base_price) }}</td>
             <td class="px-6 py-4 text-center">
               <span class="text-xs px-2 py-1 rounded-full font-medium"
@@ -103,10 +121,12 @@
             <td class="px-6 py-4">
               <div class="flex gap-2 justify-end">
                 <NuxtLink
+                  v-if="canEditProduct(product)"
                   :to="`/admin/catalog/products/${product.id}/edit`"
                   class="text-sm text-blue-600 hover:text-blue-800 font-medium"
                 >Edit</NuxtLink>
                 <button
+                  v-if="canDeleteProduct(product)"
                   @click="confirmDelete(product)"
                   class="text-sm text-red-500 hover:text-red-700 font-medium"
                 >Hapus</button>
@@ -114,7 +134,7 @@
             </td>
           </tr>
           <tr v-if="products.length === 0">
-            <td colspan="7" class="px-6 py-12 text-center text-gray-400">
+            <td colspan="8" class="px-6 py-12 text-center text-gray-400">
               <div class="text-4xl mb-2">📦</div>
               <div>Belum ada produk</div>
             </td>
@@ -149,6 +169,27 @@ definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Katalog Produk - Admin' })
 
 const { $api } = useNuxtApp()
+const { user, can } = useAuth()
+
+const brands = ref<any[]>([])
+const filterBrand = ref('')
+
+const brandScoped = computed(() => {
+  const roles = user.value?.roles ?? []
+  return roles.includes('BRAND_MANAGER') && !roles.includes('SUPERADMIN_HQ')
+})
+
+const myBrandIds = computed(() => (user.value?.brands ?? []).map((b) => b.id))
+
+const brandOptions = computed(() =>
+  brandScoped.value ? brands.value.filter((b) => myBrandIds.value.includes(b.id)) : brands.value,
+)
+
+const canEditProduct = (product: any) =>
+  can('product:update') && (!brandScoped.value || myBrandIds.value.includes(product.brand_id))
+
+const canDeleteProduct = (product: any) =>
+  can('product:delete') && (!brandScoped.value || myBrandIds.value.includes(product.brand_id))
 
 const products = ref<any[]>([])
 const categories = ref<any[]>([])
@@ -170,6 +211,7 @@ async function fetchProducts(page = 1) {
     const params = new URLSearchParams()
     if (search.value) params.set('search', search.value)
     if (filterCategory.value) params.set('category_id', filterCategory.value)
+    if (filterBrand.value) params.set('brand_id', filterBrand.value)
     if (filterStatus.value) params.set('is_active', filterStatus.value)
     params.set('page', String(page))
 
@@ -190,6 +232,15 @@ async function loadCategories() {
   categories.value = data.data
 }
 
+async function loadBrands() {
+  try {
+    const data = await $api('/brands')
+    brands.value = data.data
+  } catch {
+    brands.value = []
+  }
+}
+
 function changePage(page: number) {
   fetchProducts(page)
 }
@@ -206,5 +257,6 @@ const formatCurrency = (v: number) =>
 onMounted(() => {
   fetchProducts()
   loadCategories()
+  loadBrands()
 })
 </script>

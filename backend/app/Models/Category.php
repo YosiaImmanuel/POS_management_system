@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Category extends Model
 {
     protected $fillable = [
-        'organization_id', 'parent_id', 'name', 'code',
+        'organization_id', 'brand_id', 'parent_id', 'name', 'code',
         'slug', 'image_url', 'sort_order', 'is_active',
     ];
 
@@ -19,6 +19,11 @@ class Category extends Model
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
     }
 
     public function parent(): BelongsTo

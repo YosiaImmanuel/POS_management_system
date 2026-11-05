@@ -23,7 +23,7 @@ class AuthController extends Controller
         $identifier = $request->input('identifier');
         $password = $request->input('password');
 
-        $user = User::with(['roles.permissions', 'outlets.configurationTemplate', 'organization'])
+        $user = User::with(['roles.permissions', 'outlets.configurationTemplate', 'organization', 'brands', 'regions'])
             ->where('email', $identifier)
             ->orWhere('username', $identifier)
             ->first();
@@ -111,6 +111,18 @@ class AuthController extends Controller
                     ] : null,
                     'roles' => $user->roles->pluck('name'),
                     'permissions' => $permissions,
+                    // Brand yang menjadi tanggung jawab user (BRAND_MANAGER).
+                    'brands' => $user->brands->map(fn ($b) => [
+                        'id' => $b->id,
+                        'name' => $b->name,
+                        'code' => $b->code,
+                    ])->values(),
+                    // Region yang menjadi tanggung jawab user (AREA_MANAGER, BR-HQ-12).
+                    'regions' => $user->regions->map(fn ($r) => [
+                        'id' => $r->id,
+                        'name' => $r->name,
+                        'code' => $r->code,
+                    ])->values(),
                     'active_outlet' => $primaryOutlet ? [
                         'id' => $primaryOutlet->id,
                         'name' => $primaryOutlet->name,
@@ -300,7 +312,7 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user()->load(['roles.permissions', 'outlets.configurationTemplate', 'organization']);
+        $user = $request->user()->load(['roles.permissions', 'outlets.configurationTemplate', 'organization', 'brands', 'regions']);
 
         $permissions = $user->hasRole('SUPERADMIN_HQ')
             ? ['*']
@@ -322,6 +334,17 @@ class AuthController extends Controller
                     'organization' => $user->organization,
                     'roles' => $user->roles->pluck('name'),
                     'permissions' => $permissions,
+                    'brands' => $user->brands->map(fn ($b) => [
+                        'id' => $b->id,
+                        'name' => $b->name,
+                        'code' => $b->code,
+                    ])->values(),
+                    // Region yang menjadi tanggung jawab user (AREA_MANAGER, BR-HQ-12).
+                    'regions' => $user->regions->map(fn ($r) => [
+                        'id' => $r->id,
+                        'name' => $r->name,
+                        'code' => $r->code,
+                    ])->values(),
                     'active_outlet' => $primaryOutlet?->append('business_type'),
                     'available_outlets' => $user->outlets,
                 ],

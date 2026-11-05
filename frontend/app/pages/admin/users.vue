@@ -4,6 +4,8 @@ const { token, apiBase, can } = useAuth()
 const users = ref<any[]>([])
 const roles = ref<any[]>([])
 const outlets = ref<any[]>([])
+const brands = ref<any[]>([])
+const regions = ref<any[]>([])
 const loading = ref(true)
 const saving = ref(false)
 
@@ -22,6 +24,8 @@ const emptyForm = () => ({
   pin: '',
   role_ids: [] as number[],
   outlet_ids: [] as number[],
+  brand_ids: [] as number[],
+  region_ids: [] as number[],
 })
 
 const form = ref(emptyForm())
@@ -33,6 +37,16 @@ const selectedRoleId = computed({
     form.value.role_ids = value === '' || value === null || value === undefined ? [] : [Number(value)]
   },
 })
+
+const selectedRoleName = computed(
+  () => roles.value.find((r: any) => r.id === form.value.role_ids[0])?.name ?? '',
+)
+
+// Brand scope hanya relevan untuk BRAND_MANAGER (PRD-04).
+const showBrandScope = computed(() => selectedRoleName.value === 'BRAND_MANAGER')
+
+// Region scope hanya relevan untuk AREA_MANAGER / Regional Manager (BR-HQ-12).
+const showRegionScope = computed(() => selectedRoleName.value === 'AREA_MANAGER')
 
 // Satu user satu outlet scope: dropdown tunggal, tetap dikirim sebagai outlet_ids (array).
 const selectedOutletId = computed({
@@ -52,14 +66,18 @@ const editingHadPin = ref(false)
 const fetchData = async () => {
   loading.value = true
   try {
-    const [usersRes, rolesRes, outletsRes] = await Promise.all([
+    const [usersRes, rolesRes, outletsRes, brandsRes, regionsRes] = await Promise.all([
       $fetch<{ success: boolean; data: any }>(`${apiBase}/users`, { headers: authHeader() }),
       $fetch<{ success: boolean; data: any[] }>(`${apiBase}/roles`, { headers: authHeader() }),
       $fetch<{ success: boolean; data: any[] }>(`${apiBase}/outlets`, { headers: authHeader() }),
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/brands`, { headers: authHeader() }).catch(() => ({ success: false, data: [] as any[] })),
+      $fetch<{ success: boolean; data: any[] }>(`${apiBase}/regions`, { headers: authHeader() }).catch(() => ({ success: false, data: [] as any[] })),
     ])
     users.value = usersRes.data.data || usersRes.data
     roles.value = rolesRes.data
     outlets.value = outletsRes.data
+    brands.value = brandsRes.data || []
+    regions.value = regionsRes.data || []
   } catch (err) {
     console.error(err)
   } finally {
@@ -88,6 +106,8 @@ const openEdit = (userItem: any) => {
     pin: '',      // kosong = jangan ubah PIN
     role_ids: (userItem.roles || []).map((r: any) => r.id),
     outlet_ids: (userItem.outlets || []).map((o: any) => o.id),
+    brand_ids: (userItem.brands || []).map((b: any) => b.id),
+    region_ids: (userItem.regions || []).map((r: any) => r.id),
   }
   usePin.value = Boolean(userItem.pin_hash)
   editingHadPin.value = Boolean(userItem.pin_hash)
@@ -112,6 +132,14 @@ const handleSubmit = async () => {
     alert('PIN harus 6 digit.')
     return
   }
+  if (showBrandScope.value && form.value.brand_ids.length === 0) {
+    alert('Brand Manager wajib di-assign minimal 1 brand.')
+    return
+  }
+  if (showRegionScope.value && form.value.region_ids.length === 0) {
+    alert('Regional Manager wajib di-assign minimal 1 region.')
+    return
+  }
   // [OOS-001] Role KDS Display wajib punya outlet scope agar layar menampilkan outlet yang benar.
   const kdsDisplayRoleId = roles.value.find((r: any) => r.name === 'KDS_DISPLAY')?.id
   if (kdsDisplayRoleId && form.value.role_ids.includes(kdsDisplayRoleId) && form.value.outlet_ids.length === 0) {
@@ -131,6 +159,8 @@ const handleSubmit = async () => {
       phone: form.value.phone || null,
       role_ids: form.value.role_ids,
       outlet_ids: form.value.outlet_ids,
+      brand_ids: showBrandScope.value ? form.value.brand_ids : [],
+      region_ids: showRegionScope.value ? form.value.region_ids : [],
     }
 
     if (isEdit.value) {
@@ -237,7 +267,14 @@ onMounted(() => {
               <span v-else-if="userItem.outlets?.length">
                 {{ userItem.outlets.map((o: any) => o.name).join(', ') }}
               </span>
+              <span v-else-if="userItem.regions?.length">Semua outlet di region</span>
               <span v-else style="color: #dc2626;">Belum di-assign</span>
+              <div v-if="userItem.regions?.length" style="font-size: 11px; color: #0f766e; margin-top: 2px;">
+                Region: {{ userItem.regions.map((r: any) => r.name).join(', ') }}
+              </div>
+              <div v-if="userItem.brands?.length" style="font-size: 11px; color: #6366f1; margin-top: 2px;">
+                Brand: {{ userItem.brands.map((b: any) => b.name).join(', ') }}
+              </div>
             </td>
             <td style="padding: 12px 16px; font-family: monospace;">
               {{ userItem.pin_hash ? '••••••' : 'Belum Ada' }}
@@ -364,6 +401,40 @@ onMounted(() => {
               <option value="">— Pilih outlet —</option>
               <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.name }}</option>
             </select>
+          </div>
+
+          <div v-if="showBrandScope" style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
+              Brand yang Dikelola *
+            </label>
+            <select
+              v-model="form.brand_ids"
+              multiple
+              size="4"
+              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
+            >
+              <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
+            </select>
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">
+              Brand Manager hanya dapat mengelola katalog brand yang dipilih.
+            </div>
+          </div>
+
+          <div v-if="showRegionScope" style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
+              Region yang Dikelola *
+            </label>
+            <select
+              v-model="form.region_ids"
+              multiple
+              size="4"
+              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
+            >
+              <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
+            </select>
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">
+              Regional Manager hanya dapat mengelola outlet dan staf di region yang dipilih.
+            </div>
           </div>
 
           <div style="display: flex; justify-content: flex-end; gap: 8px;">

@@ -256,9 +256,18 @@ class OrganizationController extends Controller
     // Warehouses
     public function getWarehouses(Request $request): JsonResponse
     {
-        $warehouses = Warehouse::with(['outlet'])
-            ->where('organization_id', $request->user()->organization_id)
-            ->get();
+        $user = $request->user();
+
+        $query = Warehouse::with(['outlet'])
+            ->where('organization_id', $user->organization_id);
+
+        // Regional Manager hanya melihat gudang outlet di regionnya; role org-wide
+        // (HQ, brand, finance, auditor) tetap melihat seluruh gudang organisasi.
+        if (RoleScope::isRegionScoped($user)) {
+            $query->whereIn('outlet_id', RoleScope::manageableOutletIds($user));
+        }
+
+        $warehouses = $query->get();
 
         return response()->json([
             'success' => true,

@@ -8,35 +8,128 @@ use App\Models\ModifierGroup;
 use App\Models\Outlet;
 use App\Models\OutletProduct;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\ProductCatalogService;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CatalogController extends Controller
 {
     public function __construct(private ProductCatalogService $catalogService) {}
 
+    // ─── Brand scope (BR-HQ-13) ───────────────────────────────────────────────
+
+    /** Daftar brand yang boleh dibaca; null berarti tanpa batas brand. */
+    private function brandFilter(User $user): ?array
+    {
+        return RoleScope::isBrandScoped($user) ? RoleScope::manageableBrandIds($user) : null;
+    }
+
+    /**
+     * Brand Manager hanya boleh menulis katalog brand-nya; HQ bebas, termasuk
+     * brand_id NULL untuk katalog bersama organisasi.
+     */
+    private function resolveBrandId(User $user, ?int $brandId): ?int
+    {
+        if (! RoleScope::isBrandScoped($user)) {
+            return $brandId;
+        }
+
+        $allowed = RoleScope::manageableBrandIds($user);
+
+        if ($brandId === null && count($allowed) === 1) {
+            $brandId = $allowed[0];
+        }
+
+        if ($brandId === null || ! in_array($brandId, $allowed, true)) {
+            throw ValidationException::withMessages([
+                'brand_id' => 'Pilih brand yang menjadi tanggung jawab Anda.',
+            ]);
+        }
+
+        return $brandId;
+    }
+
+    private function guardCategoryScope(User $user, Category $category): void
+    {
+        if (RoleScope::isBrandScoped($user)
+            && ! in_array($category->brand_id, RoleScope::manageableBrandIds($user), true)) {
+            abort(403, 'Kategori ini bukan milik brand yang Anda kelola.');
+        }
+    }
+
+    private function guardProductScope(User $user, Product $product): void
+    {
+        if (RoleScope::isBrandScoped($user)
+            && ! in_array($product->brand_id, RoleScope::manageableBrandIds($user), true)) {
+            abort(403, 'Produk ini bukan milik brand yang Anda kelola.');
+        }
+    }
+
+    /** Kategori brand lain tidak boleh dipakai produk brand sendiri (kategori NULL = bersama). */
+    private function guardCategoryForProduct(User $user, ?int $categoryId): void
+    {
+        if ($categoryId === null || ! RoleScope::isBrandScoped($user)) {
+            return;
+        }
+
+        $category = Category::find($categoryId);
+
+        if ($category && $category->brand_id !== null
+            && ! in_array($category->brand_id, RoleScope::manageableBrandIds($user), true)) {
+            throw ValidationException::withMessages([
+                'category_id' => 'Kategori ini bukan milik brand Anda.',
+            ]);
+        }
+    }
+
+    /** Harga/ketersediaan per outlet hanya untuk produk & outlet brand yang sama. */
+    private function guardOutletProductBrand(User $user, Outlet $outlet, Product $product): void
+    {
+        if (! RoleScope::isBrandScoped($user)) {
+            return;
+        }
+
+        if (! in_array($product->brand_id, RoleScope::manageableBrandIds($user), true)
+            || $outlet->brand_id !== $product->brand_id) {
+            abort(403, 'Produk atau outlet ini bukan bagian dari brand yang Anda kelola.');
+        }
+    }
+
     // ─── Categories ───────────────────────────────────────────────────────────
 
     public function indexCategories(Request $request): JsonResponse
     {
-        $orgId = Auth::user()->organization_id;
+        $user = Auth::user();
+        $brandFilter = $this->brandFilter($user);
 
-        $categories = Category::with('children')
-            ->where('organization_id', $orgId)
+        $query = Category::with(['children' => function ($q) use ($brandFilter) {
+                if ($brandFilter !== null) {
+                    $q->where(fn ($inner) => $inner->whereNull('brand_id')->orWhereIn('brand_id', $brandFilter));
+                }
+            }])
+            ->where('organization_id', $user->organization_id)
             ->whereNull('parent_id') // root only
-            ->orderBy('sort_order')
-            ->get();
+            ->orderBy('sort_order');
 
-        return response()->json(['data' => $categories]);
+        if ($brandFilter !== null) {
+            $query->where(fn ($q) => $q->whereNull('brand_id')->orWhereIn('brand_id', $brandFilter));
+        }
+
+        return response()->json(['data' => $query->get()]);
     }
 
     public function storeCategory(Request $request): JsonResponse
     {
+        $user = Auth::user();
+
         $validated = $request->validate([
+            'brand_id'   => ['nullable', 'integer', $this->orgExists('brands')],
             'name'       => 'required|string|max:100',
             'code'       => 'nullable|string|max:50',
             'parent_id'  => 'nullable|exists:categories,id',
@@ -45,7 +138,9 @@ class CatalogController extends Controller
             'is_active'  => 'boolean',
         ]);
 
-        $orgId = Auth::user()->organization_id;
+        $validated['brand_id'] = $this->resolveBrandId($user, $validated['brand_id'] ?? null);
+
+        $orgId = $user->organization_id;
         $slug  = $this->catalogService->generateCategorySlug($validated['name'], $orgId);
 
         $category = Category::create(array_merge($validated, [
@@ -58,9 +153,13 @@ class CatalogController extends Controller
 
     public function updateCategory(Request $request, int $id): JsonResponse
     {
-        $category = Category::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $user = Auth::user();
+        $category = Category::where('organization_id', $user->organization_id)->findOrFail($id);
+
+        $this->guardCategoryScope($user, $category);
 
         $validated = $request->validate([
+            'brand_id'   => ['nullable', 'integer', $this->orgExists('brands')],
             'name'       => 'sometimes|string|max:100',
             'code'       => 'nullable|string|max:50',
             'parent_id'  => 'nullable|exists:categories,id',
@@ -69,9 +168,13 @@ class CatalogController extends Controller
             'is_active'  => 'boolean',
         ]);
 
+        if (array_key_exists('brand_id', $validated)) {
+            $validated['brand_id'] = $this->resolveBrandId($user, $validated['brand_id']);
+        }
+
         if (isset($validated['name']) && $validated['name'] !== $category->name) {
             $validated['slug'] = $this->catalogService->generateCategorySlug(
-                $validated['name'], Auth::user()->organization_id, $id
+                $validated['name'], $user->organization_id, $id
             );
         }
 
@@ -82,7 +185,11 @@ class CatalogController extends Controller
 
     public function destroyCategory(int $id): JsonResponse
     {
-        $category = Category::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $user = Auth::user();
+        $category = Category::where('organization_id', $user->organization_id)->findOrFail($id);
+
+        $this->guardCategoryScope($user, $category);
+
         $category->delete();
 
         return response()->json(['message' => 'Kategori dihapus.']);
@@ -92,10 +199,15 @@ class CatalogController extends Controller
 
     public function indexProducts(Request $request): JsonResponse
     {
-        $orgId = Auth::user()->organization_id;
+        $user = Auth::user();
+        $brandFilter = $this->brandFilter($user);
 
-        $products = Product::with(['category', 'variants'])
-            ->where('organization_id', $orgId)
+        $query = Product::with(['brand', 'category', 'variants'])
+            ->where('organization_id', $user->organization_id)
+            ->when($brandFilter !== null, fn ($q) => $q->where(
+                fn ($inner) => $inner->whereNull('brand_id')->orWhereIn('brand_id', $brandFilter)
+            ))
+            ->when($request->brand_id, fn($q) => $q->where('brand_id', $request->brand_id))
             ->when($request->category_id, fn($q) => $q->where('category_id', $request->category_id))
             ->when($request->search, fn($q) => $q->where(function ($q) use ($request) {
                 $s = mb_strtolower($request->search);
@@ -104,24 +216,31 @@ class CatalogController extends Controller
                   ->orWhereRaw('LOWER(barcode) LIKE ?', ["%{$s}%"]);
             }))
             ->when($request->is_active !== null, fn($q) => $q->where('is_active', $request->boolean('is_active')))
-            ->orderBy('name')
-            ->paginate(min((int) $request->query('per_page', 50), 200));
+            ->orderBy('name');
 
-        return response()->json($products);
+        return response()->json(
+            $query->paginate(min((int) $request->query('per_page', 50), 200))
+        );
     }
 
     public function showProduct(int $id): JsonResponse
     {
-        $product = Product::with(['category', 'variants', 'modifierGroups.options'])
-            ->where('organization_id', Auth::user()->organization_id)
+        $user = Auth::user();
+        $product = Product::with(['brand', 'category', 'variants', 'modifierGroups.options'])
+            ->where('organization_id', $user->organization_id)
             ->findOrFail($id);
+
+        $this->guardProductScope($user, $product);
 
         return response()->json(['data' => $product]);
     }
 
     public function storeProduct(Request $request): JsonResponse
     {
+        $user = Auth::user();
+
         $validated = $request->validate([
+            'brand_id'            => ['nullable', 'integer', $this->orgExists('brands')],
             'category_id'         => 'nullable|exists:categories,id',
             'name'                => 'required|string|max:150',
             'sku'                 => 'required|string|unique:products,sku',
@@ -143,7 +262,10 @@ class CatalogController extends Controller
             'variants.*.price_adjustment' => 'numeric',
         ]);
 
-        $validated['organization_id'] = Auth::user()->organization_id;
+        $validated['brand_id'] = $this->resolveBrandId($user, $validated['brand_id'] ?? null);
+        $this->guardCategoryForProduct($user, $validated['category_id'] ?? null);
+
+        $validated['organization_id'] = $user->organization_id;
         $product = $this->catalogService->upsertProduct($validated);
 
         return response()->json(['data' => $product], 201);
@@ -151,9 +273,13 @@ class CatalogController extends Controller
 
     public function updateProduct(Request $request, int $id): JsonResponse
     {
-        $product = Product::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $user = Auth::user();
+        $product = Product::where('organization_id', $user->organization_id)->findOrFail($id);
+
+        $this->guardProductScope($user, $product);
 
         $validated = $request->validate([
+            'brand_id'            => ['nullable', 'integer', $this->orgExists('brands')],
             'category_id'         => 'nullable|exists:categories,id',
             'name'                => 'sometimes|string|max:150',
             'sku'                 => "sometimes|string|unique:products,sku,{$id}",
@@ -172,6 +298,14 @@ class CatalogController extends Controller
             'variants'            => 'array',
         ]);
 
+        if (array_key_exists('brand_id', $validated)) {
+            $validated['brand_id'] = $this->resolveBrandId($user, $validated['brand_id']);
+        }
+
+        if (array_key_exists('category_id', $validated)) {
+            $this->guardCategoryForProduct($user, $validated['category_id']);
+        }
+
         $updated = $this->catalogService->upsertProduct($validated, $product);
 
         return response()->json(['data' => $updated]);
@@ -179,7 +313,11 @@ class CatalogController extends Controller
 
     public function destroyProduct(int $id): JsonResponse
     {
-        $product = Product::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $user = Auth::user();
+        $product = Product::where('organization_id', $user->organization_id)->findOrFail($id);
+
+        $this->guardProductScope($user, $product);
+
         $product->delete();
 
         return response()->json(['message' => 'Produk dihapus.']);
@@ -274,9 +412,20 @@ class CatalogController extends Controller
      */
     public function outletProductPrices(int $productId): JsonResponse
     {
-        $organizationId = Auth::user()->organization_id;
+        $user = Auth::user();
+        $organizationId = $user->organization_id;
         $product = Product::where('organization_id', $organizationId)->findOrFail($productId);
-        $outlets = Outlet::where('organization_id', $organizationId)->orderBy('name')->get();
+
+        $this->guardProductScope($user, $product);
+
+        $outletQuery = Outlet::where('organization_id', $organizationId);
+
+        // Brand Manager hanya melihat outlet brand produk tersebut.
+        if (RoleScope::isBrandScoped($user)) {
+            $outletQuery->where('brand_id', $product->brand_id);
+        }
+
+        $outlets = $outletQuery->orderBy('name')->get();
         $map = OutletProduct::where('product_id', $productId)->get()->keyBy('outlet_id');
 
         return response()->json(['data' => $outlets->map(fn (Outlet $outlet) => [
@@ -300,12 +449,14 @@ class CatalogController extends Controller
             'is_available' => 'nullable|boolean',
         ]);
 
-        $organizationId = Auth::user()->organization_id;
+        $user = Auth::user();
+        $organizationId = $user->organization_id;
         $outlet  = Outlet::where('organization_id', $organizationId)->findOrFail($outletId);
         $product = Product::where('organization_id', $organizationId)->findOrFail($productId);
 
+        $this->guardOutletProductBrand($user, $outlet, $product);
+
         // ── PRD-02 BR-HQ-07/08: Override Policy Guard untuk custom_price ──────
-        $user = Auth::user();
         if (! $user->hasRole('SUPERADMIN_HQ') && array_key_exists('custom_price', $validated)) {
             $check = \App\Http\Controllers\Api\OverrideController::checkAllowed($organizationId, 'custom_price');
             if (! $check['allowed']) {
@@ -359,8 +510,8 @@ class CatalogController extends Controller
         // Validasi tenant: outlet & produk harus milik organisasi pemohon
         // dan outlet harus dalam hak aksesnya (404/403, bukan toggle sembarangan).
         $user = Auth::user();
-        Outlet::findOrFail($outletId);
-        Product::findOrFail($productId);
+        $outlet = Outlet::where('organization_id', $user->organization_id)->findOrFail($outletId);
+        $product = Product::where('organization_id', $user->organization_id)->findOrFail($productId);
 
         if (! $user->canAccessOutlet($outletId)) {
             return response()->json([
@@ -369,6 +520,8 @@ class CatalogController extends Controller
                 'error_code' => 'OUTLET_ACCESS_DENIED',
             ], 403);
         }
+
+        $this->guardOutletProductBrand($user, $outlet, $product);
 
         $outletProduct = OutletProduct::firstOrCreate(
             ['outlet_id' => $outletId, 'product_id' => $productId],
@@ -388,8 +541,15 @@ class CatalogController extends Controller
 
     public function exportProducts(Request $request)
     {
-        $orgId = Auth::user()->organization_id;
-        $products = Product::with('category')->where('organization_id', $orgId)->get();
+        $user = Auth::user();
+        $brandFilter = $this->brandFilter($user);
+
+        $products = Product::with('category')
+            ->where('organization_id', $user->organization_id)
+            ->when($brandFilter !== null, fn ($q) => $q->where(
+                fn ($inner) => $inner->whereNull('brand_id')->orWhereIn('brand_id', $brandFilter)
+            ))
+            ->get();
 
         $headers = [
             'Content-Type'        => 'text/csv',
@@ -426,7 +586,22 @@ class CatalogController extends Controller
             'file' => 'required|file|mimes:csv,txt|max:5120',
         ]);
 
-        $orgId = Auth::user()->organization_id;
+        $user = Auth::user();
+        $orgId = $user->organization_id;
+
+        // Brand Manager mengimpor ke brand-nya; tanpa brand yang jelas, tolak
+        // agar produk tidak jatuh menjadi katalog bersama.
+        $importBrandId = null;
+        if (RoleScope::isBrandScoped($user)) {
+            $allowed = RoleScope::manageableBrandIds($user);
+            if (count($allowed) !== 1) {
+                return response()->json([
+                    'message' => 'Tetapkan tepat satu brand untuk akun ini sebelum mengimpor produk.',
+                ], 422);
+            }
+            $importBrandId = $allowed[0];
+        }
+
         $file = $request->file('file');
         $handle = fopen($file->getRealPath(), 'r');
 
@@ -456,8 +631,11 @@ class CatalogController extends Controller
                 $categoryId = null;
                 if (!empty($categoryName)) {
                     $cat = Category::firstOrCreate(
-                        ['organization_id' => $orgId, 'name' => $categoryName],
-                        ['slug' => Str::slug($categoryName), 'is_active' => true]
+                        ['organization_id' => $orgId, 'brand_id' => $importBrandId, 'name' => $categoryName],
+                        [
+                            'slug' => $this->catalogService->generateCategorySlug($categoryName, $orgId),
+                            'is_active' => true,
+                        ]
                     );
                     $categoryId = $cat->id;
                 }
@@ -465,6 +643,7 @@ class CatalogController extends Controller
                 Product::updateOrCreate(
                     ['organization_id' => $orgId, 'sku' => $sku],
                     [
+                        'brand_id' => $importBrandId,
                         'name' => $name,
                         'category_id' => $categoryId,
                         'type' => in_array($type, ['STANDARD', 'VARIANT_PARENT', 'COMBO', 'INGREDIENT']) ? $type : 'STANDARD',
