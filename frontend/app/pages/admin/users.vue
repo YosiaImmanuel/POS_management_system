@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { token, apiBase } = useAuth()
+const { token, apiBase, can } = useAuth()
 
 const users = ref<any[]>([])
 const roles = ref<any[]>([])
@@ -190,6 +190,7 @@ onMounted(() => {
         <h1 style="font-size: 20px; font-weight: bold; margin: 6px 0 0;">Pengguna, Role & Akses (FRD-01 & FRD-03)</h1>
       </div>
       <button
+        v-if="can('user:create')"
         type="button"
         @click="openCreate"
         style="background: #2563eb; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;"
@@ -254,7 +255,7 @@ onMounted(() => {
               </span>
             </td>
             <td style="padding: 12px 16px;">
-              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <div v-if="can('user:update')" style="display: flex; gap: 6px; flex-wrap: wrap;">
                 <button
                   type="button"
                   @click="openEdit(userItem)"

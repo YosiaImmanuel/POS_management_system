@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -13,10 +14,17 @@ class UserController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $orgId = $request->user()->organization_id;
+        $actor = $request->user();
+        $orgId = $actor->organization_id;
 
         $query = User::with(['roles', 'outlets'])
             ->where('organization_id', $orgId);
+
+        // Outlet Manager hanya melihat staf pada outlet miliknya (BR-HQ-12).
+        if (RoleScope::isOutletScoped($actor)) {
+            $outletIds = $actor->outlets->pluck('id');
+            $query->whereHas('outlets', fn ($q) => $q->whereIn('outlets.id', $outletIds));
+        }
 
         if ($request->has('role')) {
             $query->whereHas('roles', fn ($q) => $q->where('name', $request->input('role')));
@@ -40,7 +48,12 @@ class UserController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $orgId = $request->user()->organization_id;
+        $actor = $request->user();
+        $orgId = $actor->organization_id;
+
+        // Guard: role & outlet yang boleh diberikan mengikuti kewenangan aktor.
+        $assignableRoleIds = RoleScope::assignableRoleIds($actor);
+        $manageableOutletIds = RoleScope::manageableOutletIds($actor);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -50,10 +63,10 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:6'],
             'pin' => ['nullable', 'string', 'size:6'],
             'role_ids' => ['required', 'array', 'min:1'],
-            'role_ids.*' => [$this->roleExists()],
+            'role_ids.*' => ['integer', Rule::in($assignableRoleIds)],
             'outlet_ids' => ['nullable', 'array'],
-            'outlet_ids.*' => [$this->orgExists('outlets')],
-            'primary_outlet_id' => ['nullable', $this->orgExists('outlets')],
+            'outlet_ids.*' => ['integer', Rule::in($manageableOutletIds)],
+            'primary_outlet_id' => ['nullable', 'integer', Rule::in($manageableOutletIds)],
         ]);
 
         $user = User::create([
@@ -86,9 +99,17 @@ class UserController extends Controller
 
     public function show(Request $request, int $id): JsonResponse
     {
+        $actor = $request->user();
+
         $user = User::with(['roles', 'outlets'])
-            ->where('organization_id', $request->user()->organization_id)
+            ->where('organization_id', $actor->organization_id)
             ->findOrFail($id);
+
+        // Outlet Manager tidak boleh membuka staf di luar outletnya.
+        if (RoleScope::isOutletScoped($actor)
+            && $user->outlets->pluck('id')->intersect($actor->outlets->pluck('id'))->isEmpty()) {
+            abort(403, 'Anda tidak berwenang melihat pengguna ini.');
+        }
 
         return response()->json([
             'success' => true,
@@ -98,7 +119,14 @@ class UserController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $user = User::where('organization_id', $request->user()->organization_id)->findOrFail($id);
+        $actor = $request->user();
+        $user = User::where('organization_id', $actor->organization_id)->findOrFail($id);
+
+        // Guard: tidak boleh mengubah user dengan role/outlet di luar kewenangan.
+        abort_unless(RoleScope::canManageUser($actor, $user), 403, 'Anda tidak berwenang mengubah pengguna ini.');
+
+        $assignableRoleIds = RoleScope::assignableRoleIds($actor);
+        $manageableOutletIds = RoleScope::manageableOutletIds($actor);
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
@@ -109,10 +137,10 @@ class UserController extends Controller
             'pin' => ['nullable', 'string', 'size:6'],
             'status' => ['nullable', 'in:ACTIVE,INACTIVE,SUSPENDED'],
             'role_ids' => ['sometimes', 'required', 'array', 'min:1'],
-            'role_ids.*' => [$this->roleExists()],
+            'role_ids.*' => ['integer', Rule::in($assignableRoleIds)],
             'outlet_ids' => ['nullable', 'array'],
-            'outlet_ids.*' => [$this->orgExists('outlets')],
-            'primary_outlet_id' => ['nullable', $this->orgExists('outlets')],
+            'outlet_ids.*' => ['integer', Rule::in($manageableOutletIds)],
+            'primary_outlet_id' => ['nullable', 'integer', Rule::in($manageableOutletIds)],
         ]);
 
         $updateData = [
@@ -156,7 +184,11 @@ class UserController extends Controller
 
     public function changeStatus(Request $request, int $id): JsonResponse
     {
-        $user = User::where('organization_id', $request->user()->organization_id)->findOrFail($id);
+        $actor = $request->user();
+        $user = User::where('organization_id', $actor->organization_id)->findOrFail($id);
+
+        // Guard yang sama seperti update — mencegah menonaktifkan user berwenang lebih tinggi.
+        abort_unless(RoleScope::canManageUser($actor, $user), 403, 'Anda tidak berwenang mengubah status pengguna ini.');
 
         $validated = $request->validate([
             'status' => ['required', 'in:ACTIVE,INACTIVE,SUSPENDED'],

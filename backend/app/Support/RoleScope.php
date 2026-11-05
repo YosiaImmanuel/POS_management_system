@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Outlet;
+use App\Models\Role;
+use App\Models\User;
+
+/**
+ * Batas kewenangan pengelolaan staf dan gudang (BR-HQ-12, least privilege).
+ *
+ * Aturan:
+ * - SUPERADMIN_HQ boleh mengelola seluruh staf organisasi, kecuali PLATFORM_ADMIN
+ *   yang berada di luar tenant.
+ * - STORE_MANAGER (Outlet Manager) hanya boleh mengelola staf operasional outlet
+ *   miliknya: CASHIER, KITCHEN_STAFF, WAITER, KDS_DISPLAY.
+ * - Role lain yang tidak terdaftar tidak boleh memberikan role apa pun.
+ */
+class RoleScope
+{
+    /** Role yang boleh diberikan Outlet Manager (PRD-03: scope outlet). */
+    private const OUTLET_MANAGER_ASSIGNABLE = [
+        'CASHIER',
+        'KITCHEN_STAFF',
+        'WAITER',
+        'KDS_DISPLAY',
+    ];
+
+    /** ID role yang boleh diberikan aktor (global + role organisasinya). */
+    public static function assignableRoleIds(User $actor): array
+    {
+        $query = Role::where(function ($q) use ($actor) {
+            $q->whereNull('organization_id')
+                ->orWhere('organization_id', $actor->organization_id);
+        });
+
+        if ($actor->hasRole('SUPERADMIN_HQ')) {
+            return $query->where('name', '!=', 'PLATFORM_ADMIN')->pluck('id')->all();
+        }
+
+        if ($actor->hasRole('STORE_MANAGER')) {
+            return $query->whereIn('name', self::OUTLET_MANAGER_ASSIGNABLE)->pluck('id')->all();
+        }
+
+        return [];
+    }
+
+    /** Nama role yang boleh diberikan aktor. */
+    public static function assignableRoleNames(User $actor): array
+    {
+        return Role::whereIn('id', self::assignableRoleIds($actor))->pluck('name')->all();
+    }
+
+    /** Apakah aktor hanya berwenang pada outlet yang di-assign (Outlet Manager). */
+    public static function isOutletScoped(User $actor): bool
+    {
+        return $actor->hasRole('STORE_MANAGER') && ! $actor->hasRole('SUPERADMIN_HQ');
+    }
+
+    /** Outlet yang boleh dipakai aktor saat mengelola staf/gudang. */
+    public static function manageableOutletIds(User $actor): array
+    {
+        if ($actor->hasRole('SUPERADMIN_HQ')) {
+            return Outlet::where('organization_id', $actor->organization_id)->pluck('id')->all();
+        }
+
+        return $actor->outlets->pluck('id')->all();
+    }
+
+    /**
+     * Aktor hanya boleh mengubah user yang seluruh role dan outlet-nya berada
+     * dalam kewenangannya — mencegah eskalasi hak akses.
+     */
+    public static function canManageUser(User $actor, User $target): bool
+    {
+        if ($actor->hasRole('SUPERADMIN_HQ')) {
+            return true;
+        }
+
+        $targetRoles = $target->roles->pluck('name')->all();
+
+        if ($targetRoles === [] || array_diff($targetRoles, self::assignableRoleNames($actor)) !== []) {
+            return false;
+        }
+
+        $manageableOutlets = self::manageableOutletIds($actor);
+
+        return array_diff($target->outlets->pluck('id')->all(), $manageableOutlets) === [];
+    }
+
+    /**
+     * Gudang hanya boleh dikelola HQ (termasuk gudang pusat) atau pengelola
+     * outlet yang memiliki gudang tersebut.
+     */
+    public static function canManageWarehouse(User $actor, ?int $outletId): bool
+    {
+        if ($actor->hasRole('SUPERADMIN_HQ')) {
+            return true;
+        }
+
+        return $outletId !== null
+            && in_array($outletId, self::manageableOutletIds($actor), true);
+    }
+}

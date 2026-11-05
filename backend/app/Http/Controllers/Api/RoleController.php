@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,14 +13,20 @@ class RoleController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $orgId = $request->user()->organization_id;
+        $user = $request->user();
+        $orgId = $user->organization_id;
 
-        $roles = Role::with('permissions')
+        $query = Role::with('permissions')
             ->where(function ($q) use ($orgId) {
                 $q->whereNull('organization_id')
                     ->orWhere('organization_id', $orgId);
-            })
-            ->get();
+            });
+
+        // Hanya tampilkan role yang boleh diberikan aktor — mencegah eskalasi
+        // hak akses dan menghindari pilihan yang pasti ditolak saat menyimpan.
+        $query->whereIn('id', RoleScope::assignableRoleIds($user));
+
+        $roles = $query->get();
 
         return response()->json([
             'success' => true,

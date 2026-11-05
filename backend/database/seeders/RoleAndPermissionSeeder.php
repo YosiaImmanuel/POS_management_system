@@ -149,8 +149,11 @@ class RoleAndPermissionSeeder extends Seeder
                 'description' => 'Manajer toko dengan wewenang operasional penuh dan otorisasi supervisor',
                 'is_system_role' => false,
                 'permissions' => [
-                    'auth:login', 'auth:supervisor_override', 'outlet:view', 'warehouse:view',
-                    'user:view', 'product:view', 'customer:view', 'customer:create', 'customer:update', 'customer:delete',
+                    'auth:login', 'auth:supervisor_override', 'outlet:view', 'warehouse:view', 'warehouse:manage',
+                    // Outlet Manager mengelola staf outletnya sendiri (PRD-03) —
+                    // batas role & outlet ditegakkan RoleScope di backend.
+                    'user:view', 'user:create', 'user:update', 'role:view',
+                    'product:view', 'customer:view', 'customer:create', 'customer:update', 'customer:delete',
                     'pos:access', 'pos:create_order', 'pos:hold_order', 'pos:split_bill', 'pos:apply_discount',
                     'pos:void_item', 'pos:void_order', 'pos:refund', 'payment:process', 'payment:void',
                     'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',

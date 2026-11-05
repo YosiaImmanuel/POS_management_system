@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { token, apiBase } = useAuth()
+const { token, apiBase, user, can } = useAuth()
 
 interface Warehouse {
   id: number
@@ -22,6 +22,12 @@ const TYPE_LABELS: Record<string, string> = {
   CENTRAL_WAREHOUSE: 'Gudang Pusat (Central Warehouse)',
   CENTRAL_KITCHEN: 'Central Kitchen',
 }
+
+// Gudang pusat / central kitchen hanya untuk HQ (BR-HQ-12).
+const isHq = computed(() => user.value?.roles?.includes('SUPERADMIN_HQ') ?? false)
+const typeOptions = computed(() =>
+  Object.entries(TYPE_LABELS).filter(([key]) => isHq.value || key === 'STORE_STORAGE'),
+)
 
 const warehouses = ref<Warehouse[]>([])
 const outlets = ref<Outlet[]>([])
@@ -143,6 +149,7 @@ onMounted(() => {
           </p>
         </div>
         <button
+          v-if="can('warehouse:manage')"
           class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
           @click="openAdd"
         >
@@ -167,7 +174,7 @@ onMounted(() => {
               <th class="px-6 py-3.5 font-semibold">Tipe</th>
               <th class="px-6 py-3.5 font-semibold">Terikat Outlet</th>
               <th class="px-6 py-3.5 font-semibold text-center">Status</th>
-              <th class="px-6 py-3.5 font-semibold text-right">Aksi</th>
+              <th v-if="can('warehouse:manage')" class="px-6 py-3.5 font-semibold text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -185,7 +192,7 @@ onMounted(() => {
                   {{ wh.is_active ? 'Aktif' : 'Nonaktif' }}
                 </span>
               </td>
-              <td class="px-6 py-4 text-right whitespace-nowrap">
+              <td v-if="can('warehouse:manage')" class="px-6 py-4 text-right whitespace-nowrap">
                 <button
                   class="text-xs font-semibold px-3 py-1.5 rounded-md mr-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
                   @click="openEdit(wh)"
@@ -230,7 +237,7 @@ onMounted(() => {
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tipe *</label>
               <select v-model="form.type" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option v-for="(label, key) in TYPE_LABELS" :key="key" :value="key">{{ label }}</option>
+                <option v-for="[key, label] in typeOptions" :key="key" :value="key">{{ label }}</option>
               </select>
             </div>
           </div>
@@ -241,7 +248,7 @@ onMounted(() => {
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Terikat Outlet (khusus Store Storage)</label>
             <select v-model="form.outlet_id" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="">— Pusat (tanpa outlet) —</option>
+              <option v-if="isHq" value="">— Pusat (tanpa outlet) —</option>
               <option v-for="outlet in outlets" :key="outlet.id" :value="String(outlet.id)">
                 {{ outlet.name }} ({{ outlet.code }})
               </option>

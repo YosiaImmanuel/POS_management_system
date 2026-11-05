@@ -1,0 +1,262 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Brand;
+use App\Models\Organization;
+use App\Models\Outlet;
+use App\Models\Region;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\Warehouse;
+use Database\Seeders\KdsDisplayRoleSeeder;
+use Database\Seeders\PlatformAdminSeeder;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Guard pengelolaan staf & gudang oleh Outlet Manager (STORE_MANAGER).
+ *
+ * Batas kewenangan: hanya role operasional outlet (CASHIER, KITCHEN_STAFF,
+ * WAITER, KDS_DISPLAY) dan hanya outlet/gudang miliknya — BR-HQ-12.
+ */
+class StaffManagementScopeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Organization $org;
+
+    private Outlet $outletA;
+
+    private Outlet $outletB;
+
+    private string $storeManagerToken;
+
+    private string $superadminToken;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RoleAndPermissionSeeder::class);
+        $this->seed(KdsDisplayRoleSeeder::class);
+        $this->seed(PlatformAdminSeeder::class);
+
+        $this->org = Organization::create(['name' => 'PT Scope', 'code' => 'SCP', 'is_active' => true]);
+
+        $brand  = Brand::create(['organization_id' => $this->org->id, 'name' => 'Brand SCP', 'code' => 'BSCP', 'is_active' => true]);
+        $region = Region::create(['organization_id' => $this->org->id, 'name' => 'JKT', 'code' => 'RSCP']);
+
+        $this->outletA = Outlet::create([
+            'organization_id' => $this->org->id, 'brand_id' => $brand->id, 'region_id' => $region->id,
+            'code' => 'SCP-01', 'name' => 'Outlet A', 'status' => 'ACTIVE',
+        ]);
+        $this->outletB = Outlet::create([
+            'organization_id' => $this->org->id, 'brand_id' => $brand->id, 'region_id' => $region->id,
+            'code' => 'SCP-02', 'name' => 'Outlet B', 'status' => 'ACTIVE',
+        ]);
+
+        $this->storeManagerToken = $this->makeAndLogin('STORE_MANAGER', 'sm@scope.test', [$this->outletA]);
+        $this->superadminToken   = $this->makeAndLogin('SUPERADMIN_HQ', 'hq@scope.test', [$this->outletA]);
+    }
+
+    public function test_store_manager_can_create_staff_in_own_outlet(): void
+    {
+        $this->postJson('/api/v1/users', [
+            'name' => 'Kasir Baru',
+            'email' => 'kasir.baru@scope.test',
+            'password' => 'password123',
+            'role_ids' => [$this->roleId('CASHIER')],
+            'outlet_ids' => [$this->outletA->id],
+            'primary_outlet_id' => $this->outletA->id,
+        ], $this->bearer($this->storeManagerToken))->assertCreated();
+    }
+
+    public function test_store_manager_cannot_assign_privileged_role(): void
+    {
+        $this->postJson('/api/v1/users', [
+            'name' => 'Penyusup',
+            'email' => 'penyusup@scope.test',
+            'password' => 'password123',
+            'role_ids' => [$this->roleId('SUPERADMIN_HQ')],
+            'outlet_ids' => [$this->outletA->id],
+        ], $this->bearer($this->storeManagerToken))->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['email' => 'penyusup@scope.test']);
+    }
+
+    public function test_store_manager_cannot_assign_outlet_outside_scope(): void
+    {
+        $this->postJson('/api/v1/users', [
+            'name' => 'Kasir Outlet B',
+            'email' => 'kasir.b@scope.test',
+            'password' => 'password123',
+            'role_ids' => [$this->roleId('CASHIER')],
+            'outlet_ids' => [$this->outletB->id],
+        ], $this->bearer($this->storeManagerToken))->assertStatus(422);
+    }
+
+    public function test_store_manager_can_update_own_outlet_cashier(): void
+    {
+        $cashier = $this->makeUser('CASHIER', 'kasir@scope.test', [$this->outletA]);
+
+        $this->putJson("/api/v1/users/{$cashier->id}", [
+            'name' => 'Kasir Diubah',
+        ], $this->bearer($this->storeManagerToken))->assertSuccessful();
+    }
+
+    public function test_store_manager_cannot_update_user_with_higher_role(): void
+    {
+        $brandManager = $this->makeUser('BRAND_MANAGER', 'bm@scope.test', [$this->outletA]);
+
+        $this->putJson("/api/v1/users/{$brandManager->id}", [
+            'name' => 'Diubah',
+        ], $this->bearer($this->storeManagerToken))->assertStatus(403);
+
+        $this->patchJson("/api/v1/users/{$brandManager->id}/status", [
+            'status' => 'SUSPENDED',
+        ], $this->bearer($this->storeManagerToken))->assertStatus(403);
+    }
+
+    public function test_role_list_for_store_manager_only_shows_assignable_roles(): void
+    {
+        $names = collect(
+            $this->getJson('/api/v1/roles', $this->bearer($this->storeManagerToken))
+                ->assertSuccessful()
+                ->json('data')
+        )->pluck('name')->sort()->values()->all();
+
+        $this->assertSame(['CASHIER', 'KDS_DISPLAY', 'KITCHEN_STAFF', 'WAITER'], $names);
+    }
+
+    public function test_role_list_excludes_platform_admin(): void
+    {
+        $names = collect(
+            $this->getJson('/api/v1/roles', $this->bearer($this->superadminToken))
+                ->assertSuccessful()
+                ->json('data')
+        )->pluck('name')->all();
+
+        $this->assertNotContains('PLATFORM_ADMIN', $names);
+        $this->assertContains('BRAND_MANAGER', $names);
+    }
+
+    public function test_store_manager_can_create_store_warehouse_for_own_outlet(): void
+    {
+        $this->postJson('/api/v1/warehouses', [
+            'outlet_id' => $this->outletA->id,
+            'code' => 'WH-A',
+            'name' => 'Gudang Outlet A',
+            'type' => 'STORE_STORAGE',
+        ], $this->bearer($this->storeManagerToken))->assertCreated();
+    }
+
+    public function test_store_manager_cannot_create_central_warehouse(): void
+    {
+        $this->postJson('/api/v1/warehouses', [
+            'outlet_id' => null,
+            'code' => 'WH-PUSAT',
+            'name' => 'Gudang Pusat',
+            'type' => 'CENTRAL_WAREHOUSE',
+        ], $this->bearer($this->storeManagerToken))->assertStatus(422);
+
+        $this->postJson('/api/v1/warehouses', [
+            'outlet_id' => $this->outletA->id,
+            'code' => 'WH-CK',
+            'name' => 'Central Kitchen',
+            'type' => 'CENTRAL_KITCHEN',
+        ], $this->bearer($this->storeManagerToken))->assertStatus(422);
+    }
+
+    public function test_store_manager_cannot_manage_other_outlet_warehouse(): void
+    {
+        $warehouse = Warehouse::create([
+            'organization_id' => $this->org->id,
+            'outlet_id' => $this->outletB->id,
+            'code' => 'WH-B',
+            'name' => 'Gudang Outlet B',
+            'type' => 'STORE_STORAGE',
+        ]);
+
+        $this->putJson("/api/v1/warehouses/{$warehouse->id}", [
+            'name' => 'Diubah',
+        ], $this->bearer($this->storeManagerToken))->assertStatus(403);
+
+        $this->deleteJson("/api/v1/warehouses/{$warehouse->id}", [], $this->bearer($this->storeManagerToken))
+            ->assertStatus(403);
+    }
+
+    public function test_store_manager_only_lists_and_opens_staff_of_own_outlet(): void
+    {
+        $ownCashier   = $this->makeUser('CASHIER', 'kasir.a@scope.test', [$this->outletA]);
+        $otherCashier = $this->makeUser('CASHIER', 'kasir.b@scope.test', [$this->outletB]);
+
+        $list = $this->getJson('/api/v1/users', $this->bearer($this->storeManagerToken))
+            ->assertSuccessful();
+        $emails = collect($list->json('data.data'))->pluck('email')->all();
+
+        $this->assertContains('kasir.a@scope.test', $emails);
+        $this->assertNotContains('kasir.b@scope.test', $emails);
+
+        $this->getJson("/api/v1/users/{$otherCashier->id}", $this->bearer($this->storeManagerToken))
+            ->assertStatus(403);
+        $this->getJson("/api/v1/users/{$ownCashier->id}", $this->bearer($this->storeManagerToken))
+            ->assertSuccessful();
+    }
+
+    public function test_superadmin_keeps_full_staff_and_warehouse_access(): void
+    {
+        $this->postJson('/api/v1/users', [
+            'name' => 'Manajer Brand',
+            'email' => 'bm.baru@scope.test',
+            'password' => 'password123',
+            'role_ids' => [$this->roleId('BRAND_MANAGER')],
+            'outlet_ids' => [$this->outletB->id],
+        ], $this->bearer($this->superadminToken))->assertCreated();
+
+        $this->postJson('/api/v1/warehouses', [
+            'outlet_id' => null,
+            'code' => 'WH-HQ',
+            'name' => 'Gudang Pusat HQ',
+            'type' => 'CENTRAL_WAREHOUSE',
+        ], $this->bearer($this->superadminToken))->assertCreated();
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    private function roleId(string $name): int
+    {
+        return Role::where('name', $name)->firstOrFail()->id;
+    }
+
+    private function makeUser(string $roleName, string $email, array $outlets): User
+    {
+        $user = User::create([
+            'organization_id' => $this->org->id,
+            'name' => "User {$email}",
+            'email' => $email,
+            'password' => 'password123',
+            'status' => 'ACTIVE',
+        ]);
+        $user->roles()->sync([$this->roleId($roleName)]);
+        $user->outlets()->attach(collect($outlets)->pluck('id')->all(), ['is_primary' => true]);
+
+        return $user;
+    }
+
+    private function makeAndLogin(string $roleName, string $email, array $outlets): string
+    {
+        $this->makeUser($roleName, $email, $outlets);
+
+        return $this->postJson('/api/v1/auth/login', [
+            'identifier' => $email,
+            'password' => 'password123',
+        ])->json('data.token');
+    }
+
+    private function bearer(string $token): array
+    {
+        return ['Authorization' => "Bearer {$token}"];
+    }
+}

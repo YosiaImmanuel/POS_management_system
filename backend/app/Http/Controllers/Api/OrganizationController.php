@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Organization;
 use App\Models\Region;
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\TenantOnboardingService;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class OrganizationController extends Controller
 {
@@ -263,14 +266,41 @@ class OrganizationController extends Controller
         ]);
     }
 
+    /**
+     * Gudang pusat / central kitchen hanya untuk HQ; outlet manager hanya boleh
+     * mengelola gudang toko yang terikat outletnya sendiri (BR-HQ-12).
+     */
+    private function guardWarehousePlacement(User $actor, ?int $outletId, string $type): void
+    {
+        if ($actor->hasRole('SUPERADMIN_HQ')) {
+            return;
+        }
+
+        if ($outletId === null) {
+            throw ValidationException::withMessages([
+                'outlet_id' => 'Gudang pusat hanya dapat dikelola HQ.',
+            ]);
+        }
+
+        if ($type !== 'STORE_STORAGE') {
+            throw ValidationException::withMessages([
+                'type' => 'Outlet hanya dapat mengelola gudang toko (Store Storage).',
+            ]);
+        }
+    }
+
     public function storeWarehouse(Request $request): JsonResponse
     {
+        $actor = $request->user();
+
         $validated = $request->validate([
-            'outlet_id' => ['nullable', $this->orgExists('outlets')],
+            'outlet_id' => ['nullable', 'integer', Rule::in(RoleScope::manageableOutletIds($actor))],
             'code' => ['required', 'string', 'max:50'],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:STORE_STORAGE,CENTRAL_WAREHOUSE,CENTRAL_KITCHEN'],
         ]);
+
+        $this->guardWarehousePlacement($actor, $validated['outlet_id'] ?? null, $validated['type']);
 
         $warehouse = Warehouse::create([
             ...$validated,
@@ -286,15 +316,28 @@ class OrganizationController extends Controller
 
     public function updateWarehouse(Request $request, int $id): JsonResponse
     {
-        $warehouse = Warehouse::where('organization_id', $request->user()->organization_id)->findOrFail($id);
+        $actor = $request->user();
+        $warehouse = Warehouse::where('organization_id', $actor->organization_id)->findOrFail($id);
+
+        abort_unless(
+            RoleScope::canManageWarehouse($actor, $warehouse->outlet_id),
+            403,
+            'Anda tidak berwenang mengelola gudang ini.'
+        );
 
         $validated = $request->validate([
-            'outlet_id' => ['nullable', $this->orgExists('outlets')],
+            'outlet_id' => ['nullable', 'integer', Rule::in(RoleScope::manageableOutletIds($actor))],
             'code' => ['sometimes', 'required', 'string', 'max:50'],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'type' => ['sometimes', 'required', 'in:STORE_STORAGE,CENTRAL_WAREHOUSE,CENTRAL_KITCHEN'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
+
+        $this->guardWarehousePlacement(
+            $actor,
+            array_key_exists('outlet_id', $validated) ? $validated['outlet_id'] : $warehouse->outlet_id,
+            $validated['type'] ?? $warehouse->type,
+        );
 
         $warehouse->update($validated);
 
@@ -307,7 +350,14 @@ class OrganizationController extends Controller
 
     public function destroyWarehouse(Request $request, int $id): JsonResponse
     {
-        $warehouse = Warehouse::where('organization_id', $request->user()->organization_id)->findOrFail($id);
+        $actor = $request->user();
+        $warehouse = Warehouse::where('organization_id', $actor->organization_id)->findOrFail($id);
+
+        abort_unless(
+            RoleScope::canManageWarehouse($actor, $warehouse->outlet_id),
+            403,
+            'Anda tidak berwenang menghapus gudang ini.'
+        );
 
         if ($warehouse->is_active && $warehouse->outlet_id) {
             return response()->json([
