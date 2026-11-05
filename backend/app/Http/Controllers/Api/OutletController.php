@@ -101,9 +101,13 @@ class OutletController extends Controller
         // 1) Daftarkan seluruh produk aktif ke outlet (ikut harga master)
         // 2) Buat Register kasir pertama + Device demo terdaftar (status ACTIVE)
         $provisioning = DB::transaction(function () use ($outlet) {
-            $products = Product::where('organization_id', $outlet->organization_id)
-                ->where('is_active', true)
-                ->get(['id']);
+            // Outlet retail tidak mewarisi seluruh katalog F&B. Produk ditautkan
+            // manual lewat ketersediaan per outlet (PRD-04), sesuai konsep toko.
+            $products = $outlet->business_type === 'RETAIL'
+                ? collect()
+                : Product::where('organization_id', $outlet->organization_id)
+                    ->where('is_active', true)
+                    ->get(['id']);
 
             foreach ($products as $product) {
                 OutletProduct::firstOrCreate(

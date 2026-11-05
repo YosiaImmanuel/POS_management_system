@@ -24,11 +24,19 @@ class OverrideController extends Controller
      */
     public function activeOverrides(Request $request): JsonResponse
     {
-        $overrides = OutletOverride::with(['outlet', 'overriddenByUser'])
-            ->where('organization_id', $request->user()->organization_id)
-            ->where('status', 'ACTIVE')
-            ->orderByDesc('created_at')
-            ->get();
+        $user = $request->user();
+
+        $query = OutletOverride::with(['outlet', 'overriddenByUser'])
+            ->where('organization_id', $user->organization_id)
+            ->where('status', 'ACTIVE');
+
+        // HQ melihat seluruh organisasi; role outlet-scoped hanya outlet miliknya
+        // (PRD-02 BR-HQ-08: monitoring tetap per outlet dalam tanggung jawabnya).
+        if (! $user->hasRole('SUPERADMIN_HQ')) {
+            $query->whereIn('outlet_id', $user->outlets->pluck('id'));
+        }
+
+        $overrides = $query->orderByDesc('created_at')->get();
 
         return response()->json([
             'success' => true,

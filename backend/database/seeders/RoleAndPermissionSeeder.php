@@ -119,7 +119,9 @@ class RoleAndPermissionSeeder extends Seeder
             'SUPERADMIN_HQ' => [
                 'description' => 'Akses penuh ke seluruh sistem tanpa batasan outlet',
                 'is_system_role' => true,
-                'permissions' => Permission::all()->pluck('name')->toArray(),
+                // Permission platform (platform:*) sengaja tidak diwariskan ke HQ:
+                // PLATFORM_ADMIN berada di atas semua tenant (PlatformAdminSeeder).
+                'permissions' => Permission::where('group_name', '!=', 'platform')->pluck('name')->toArray(),
             ],
             'FINANCE_HEAD' => [
                 'description' => 'Head of Finance: mengelola metode pembayaran & melihat laporan finansial (PRD-07)',
@@ -138,6 +140,9 @@ class RoleAndPermissionSeeder extends Seeder
                     'org:view', 'outlet:view', 'product:view', 'product:create', 'product:update',
                     'category:manage', 'price:manage', 'customer:view', 'report:view_sales', 'report:export',
                     'fnb:manage_recipes',
+                    // Governance HQ bersifat read-only untuk brand (PRD-02: template,
+                    // distribusi, dan override ditetapkan HQ; brand hanya memantau).
+                    'template:view', 'distribution:view', 'override:view',
                 ],
             ],
             'STORE_MANAGER' => [
@@ -151,6 +156,8 @@ class RoleAndPermissionSeeder extends Seeder
                     'shift:open', 'shift:close', 'shift:cash_in_out', 'shift:view_summary',
                     'inventory:view', 'inventory:adjust', 'inventory:transfer', 'inventory:opname',
                     'report:view_sales', 'report:export', 'device:view', 'device:manage', 'price:manage',
+                    // Outlet Manager hanya memantau override outletnya sendiri (PRD-02 BR-HQ-08).
+                    'override:view',
                     'fnb:view_tables', 'fnb:manage_tables', 'fnb:manage_recipes', 'fnb:manage_kds', 'fnb:operate_kds',
                     'purchasing:view', 'purchasing:manage', 'purchasing:approve', 'purchasing:receive',
                     'retail:view', 'retail:return', 'retail:manage',

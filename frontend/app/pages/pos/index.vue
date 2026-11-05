@@ -151,8 +151,8 @@
           </div>
           </div>
 
-          <!-- Tipe pesanan: kartu, bukan dropdown -->
-          <div class="mt-3 grid grid-cols-3 gap-1.5">
+          <!-- Tipe pesanan: kartu, bukan dropdown (disembunyikan untuk retail) -->
+          <div v-if="!isRetail" class="mt-3 grid grid-cols-3 gap-1.5">
             <button
               v-for="type in orderTypes"
               :key="type.value"
@@ -523,8 +523,18 @@
           class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
         >
           <span>🧾</span>
-          <span>Pesanan Aktif (Split Bill & Void)</span>
+          <span>{{ isRetail ? 'Pesanan Aktif (Void)' : 'Pesanan Aktif (Split Bill & Void)' }}</span>
         </button>
+
+        <!-- Retail: retur / tukar barang (PRD-21) -->
+        <NuxtLink
+          v-if="can('retail:return')"
+          to="/pos/returns"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
+        >
+          <span>↩️</span>
+          <span>Retur / Tukar Barang</span>
+        </NuxtLink>
 
         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mt-4 mb-1">Aksi & Navigasi</div>
 
@@ -649,6 +659,18 @@ const submitting = ref(false)
 // Tanpa meja, order tidak bisa dilacak di Denah Meja dan tidak bisa ditambah pesanan.
 const needsTable = computed(() => cart.orderType === 'DINE_IN' && !cart.diningTableId)
 
+// Outlet retail: penjualan langsung tanpa dine-in/meja (PRD-21).
+const isRetail = computed(() => user.value?.active_outlet?.business_type === 'RETAIL')
+
+// Retail tidak punya pilihan tipe order; default TAKE_AWAY agar tombol bayar aktif.
+watch(
+  () => [isRetail.value, cart.orderType] as const,
+  () => {
+    if (isRetail.value && cart.orderType !== 'TAKE_AWAY') cart.orderType = 'TAKE_AWAY'
+  },
+  { immediate: true },
+)
+
 // Pilihan tipe pesanan dalam bentuk kartu (bukan dropdown).
 const orderTypes = [
   { value: 'DINE_IN' as const, label: 'Dine In', icon: '🍽️' },
@@ -762,9 +784,9 @@ onMounted(async () => {
       }
     }
   } else {
-    // Dibuka tanpa meja → tipe pesanan sengaja dikosongkan; kasir wajib memilih
-    // lewat kartu tipe pesanan sebelum menyimpan.
-    cart.orderType = null
+    // Retail: tidak ada pilihan tipe order, langsung penjualan.
+    // F&B: tipe pesanan sengaja dikosongkan; kasir wajib memilih dulu.
+    cart.orderType = isRetail.value ? 'TAKE_AWAY' : null
   }
 
   try {
@@ -828,6 +850,9 @@ function openModifierModal(product: any) {
 
 async function submitOrder() {
   if (cart.items.length === 0 || !shiftStore.currentShift) return
+
+  // Retail tidak memilih tipe order; backend tetap menerima TAKE_AWAY.
+  if (isRetail.value) cart.orderType = 'TAKE_AWAY'
 
   if (!cart.orderType) {
     alert('Pilih tipe pesanan dulu: Dine In, Take Away, atau Delivery.')

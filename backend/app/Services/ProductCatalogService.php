@@ -114,7 +114,12 @@ class ProductCatalogService
                     ];
                 })->filter()->values(),
             ];
-        })->toArray();
+        })
+            // Sembunyikan kategori tanpa produk tersedia (mis. outlet retail yang
+            // belum punya katalog sendiri) agar kasir tidak melihat chip kosong.
+            ->filter(fn (array $category) => $category['products']->isNotEmpty())
+            ->values()
+            ->toArray();
     }
 
     /**

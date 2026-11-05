@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\Outlet;
 use App\Models\OutletGroup;
 use App\Models\OutletProduct;
+use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
 use App\Models\User;
@@ -345,6 +346,44 @@ class OrganizationStructureTest extends TestCase
         ], $this->bearer($this->superadminToken))->assertStatus(200);
 
         $this->assertSame('HYBRID', Outlet::find($outletId)->business_type);
+    }
+
+    public function test_retail_outlet_does_not_inherit_fnb_catalog(): void
+    {
+        Product::create([
+            'organization_id' => $this->org->id,
+            'name' => 'Chicken Katsu',
+            'sku' => 'KATSU-01',
+            'base_price' => 25000,
+            'unit' => 'PCS',
+            'is_active' => true,
+        ]);
+
+        $brand  = Brand::create(['organization_id' => $this->org->id, 'name' => 'Brand Katalog', 'code' => 'BKAT', 'is_active' => true]);
+        $region = Region::create(['organization_id' => $this->org->id, 'name' => 'Region Katalog', 'code' => 'RKAT']);
+
+        $fnbTpl = $this->postJson('/api/v1/config-templates', [
+            'name' => 'Tpl FNB', 'code' => 'FNB-CAT', 'config' => ['business_type' => 'FNB'],
+        ], $this->bearer($this->superadminToken))->json('data');
+
+        $retailTpl = $this->postJson('/api/v1/config-templates', [
+            'name' => 'Tpl Retail', 'code' => 'RTL-CAT', 'config' => ['business_type' => 'RETAIL'],
+        ], $this->bearer($this->superadminToken))->json('data');
+
+        $fnbOutlet = $this->postJson('/api/v1/outlets', [
+            'brand_id' => $brand->id, 'region_id' => $region->id,
+            'configuration_template_id' => $fnbTpl['id'],
+            'code' => 'CAT-01', 'name' => 'Outlet F&B Katalog',
+        ], $this->bearer($this->superadminToken))->assertStatus(201)->json('data.id');
+
+        $retailOutlet = $this->postJson('/api/v1/outlets', [
+            'brand_id' => $brand->id, 'region_id' => $region->id,
+            'configuration_template_id' => $retailTpl['id'],
+            'code' => 'CAT-02', 'name' => 'Outlet Retail Katalog',
+        ], $this->bearer($this->superadminToken))->assertStatus(201)->json('data.id');
+
+        $this->assertGreaterThan(0, OutletProduct::where('outlet_id', $fnbOutlet)->count());
+        $this->assertSame(0, OutletProduct::where('outlet_id', $retailOutlet)->count());
     }
 
     public function test_auth_payload_exposes_outlet_business_type(): void

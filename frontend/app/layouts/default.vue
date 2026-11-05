@@ -10,7 +10,8 @@ interface NavItem {
   name: string
   to: string
   icon: string
-  permission: string
+  /** Satu permission, atau daftar yang cukup dipenuhi salah satunya. */
+  permission: string | string[]
   highlight?: boolean
   /** Modul khusus satu profil operasional (PRD-02 BR-HQ-04). */
   businessType?: Exclude<BusinessType, 'HYBRID'>
@@ -37,7 +38,13 @@ const navGroups: NavGroup[] = [
       { name: 'Denah Meja', to: '/pos/tables', icon: '🪑', permission: 'fnb:view_tables', businessType: 'FNB' },
       { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', icon: '🍽️', permission: 'fnb:manage_kds', businessType: 'FNB' },
       { name: 'KDS Dapur', to: '/kds', icon: '🍳', permission: 'fnb:operate_kds', businessType: 'FNB' },
-      { name: 'KDS Display (TV)', to: '/kds/display', icon: '📺', permission: 'fnb:operate_kds', businessType: 'FNB' },
+      {
+        name: 'KDS Display (TV)',
+        to: '/kds/display',
+        icon: '📺',
+        permission: ['fnb:operate_kds', 'fnb:view_kds_display'],
+        businessType: 'FNB',
+      },
       { name: 'Layout Meja', to: '/admin/fnb/table-layout', icon: '🗺️', permission: 'fnb:manage_tables', businessType: 'FNB' },
       { name: 'Resep & BOM', to: '/admin/fnb/recipes', icon: '📋', permission: 'fnb:manage_recipes', businessType: 'FNB' },
     ],
@@ -95,13 +102,18 @@ const matchesBusinessType = (businessType?: BusinessType) => {
   return outletBusinessType.value === 'HYBRID' || outletBusinessType.value === businessType
 }
 
+const hasAnyPermission = (permission: string | string[]) => {
+  const list = Array.isArray(permission) ? permission : [permission]
+  return list.some((p) => can(p))
+}
+
 // Sembunyikan menu yang tidak sesuai profil outlet atau tidak boleh diakses user.
 const visibleNavGroups = computed(() =>
   navGroups
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => matchesBusinessType(item.businessType) && (!item.permission || can(item.permission)),
+        (item) => matchesBusinessType(item.businessType) && hasAnyPermission(item.permission),
       ),
     }))
     .filter((group) => group.items.length > 0),
