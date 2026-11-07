@@ -183,7 +183,8 @@ const submitEdit = async () => {
 
 onMounted(() => {
   fetchOutlets()
-  fetchRefs()
+  // Referensi brand/region/template hanya dipakai form tambah/ubah outlet.
+  if (can('outlet:manage')) fetchRefs()
 })
 </script>
 
@@ -191,7 +192,9 @@ onMounted(() => {
   <div class="min-h-screen bg-slate-100">
     <header class="bg-slate-900 text-white">
       <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-        <NuxtLink to="/admin/organizations" class="text-sm text-slate-300 hover:text-white transition">&larr; Struktur Organisasi</NuxtLink>
+        <NuxtLink :to="can('org:view') ? '/admin/organizations' : '/'" class="text-sm text-slate-300 hover:text-white transition">
+          &larr; {{ can('org:view') ? 'Struktur Organisasi' : 'Dashboard' }}
+        </NuxtLink>
         <div class="text-sm font-bold">Outlet & Cabang</div>
       </div>
     </header>
@@ -199,9 +202,16 @@ onMounted(() => {
     <main class="max-w-5xl mx-auto px-6 py-8">
       <div class="flex items-center justify-between mb-2">
         <div>
-          <h1 class="text-xl font-bold text-slate-900">Manajemen Cabang / Outlet (PRD-02)</h1>
+          <h1 class="text-xl font-bold text-slate-900">
+            {{ can('outlet:manage') ? 'Manajemen Cabang / Outlet (PRD-02)' : 'Daftar Outlet' }}
+          </h1>
           <p class="text-sm text-slate-500 mt-1">
-            Outlet baru berstatus <strong>DRAFT</strong> sampai diaktifkan. Setiap outlet wajib terkait brand & region.
+            <template v-if="can('outlet:manage')">
+              Outlet baru berstatus <strong>DRAFT</strong> sampai diaktifkan. Setiap outlet wajib terkait brand & region.
+            </template>
+            <template v-else>
+              Hanya menampilkan outlet dalam cakupan akses Anda (read-only).
+            </template>
           </p>
         </div>
         <button
@@ -220,7 +230,9 @@ onMounted(() => {
       <div class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat data outlet...</div>
         <div v-else-if="outlets.length === 0" class="px-6 py-12 text-center text-sm text-slate-400">
-          Belum ada outlet terdaftar. Klik "Tambah Outlet Baru" untuk membuat.
+          {{ can('outlet:manage')
+            ? 'Belum ada outlet terdaftar. Klik "Tambah Outlet Baru" untuk membuat.'
+            : 'Tidak ada outlet dalam cakupan Anda.' }}
         </div>
         <table v-else class="w-full text-sm text-left">
           <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">

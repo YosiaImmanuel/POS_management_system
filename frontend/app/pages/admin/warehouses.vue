@@ -135,7 +135,9 @@ onMounted(() => {
   <div class="min-h-screen bg-slate-100">
     <header class="bg-slate-900 text-white">
       <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-        <NuxtLink to="/admin/organizations" class="text-sm text-slate-300 hover:text-white transition">&larr; Struktur Organisasi</NuxtLink>
+        <NuxtLink :to="can('org:view') ? '/admin/organizations' : '/'" class="text-sm text-slate-300 hover:text-white transition">
+          &larr; {{ can('org:view') ? 'Struktur Organisasi' : 'Dashboard' }}
+        </NuxtLink>
         <div class="text-sm font-bold">Gudang</div>
       </div>
     </header>

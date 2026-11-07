@@ -11,7 +11,11 @@
         <h1 class="text-2xl font-bold text-gray-900">Database Pelanggan (CRM)</h1>
         <p class="text-gray-500 text-sm mt-1">Kelola data pelanggan terdaftar, loyalty, dan kontak</p>
       </div>
-      <button @click="openCreate" class="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors">
+      <button
+        v-if="can('customer:create')"
+        @click="openCreate"
+        class="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
+      >
         + Tambah Pelanggan
       </button>
     </div>
@@ -60,9 +64,9 @@
               >{{ customer.is_active ? 'Aktif' : 'Nonaktif' }}</span>
             </td>
             <td class="px-6 py-4">
-              <div class="flex gap-2 justify-end">
-                <button @click="openEdit(customer)" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Edit</button>
-                <button @click="deleteCustomer(customer)" class="text-sm text-red-500 hover:text-red-700 font-medium">Hapus</button>
+              <div v-if="can('customer:update') || can('customer:delete')" class="flex gap-2 justify-end">
+                <button v-if="can('customer:update')" @click="openEdit(customer)" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+                <button v-if="can('customer:delete')" @click="deleteCustomer(customer)" class="text-sm text-red-500 hover:text-red-700 font-medium">Hapus</button>
               </div>
             </td>
           </tr>
@@ -143,6 +147,7 @@ definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Pelanggan - Admin' })
 
 const { $api } = useNuxtApp()
+const { can } = useAuth()
 const customers = ref<any[]>([])
 const loading = ref(true)
 const showModal = ref(false)

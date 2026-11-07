@@ -81,7 +81,9 @@ const navGroups: NavGroup[] = [
       { name: 'Template Konfigurasi', to: '/admin/config-templates', icon: '🧩', permission: 'template:view' },
       { name: 'Kelompok Outlet', to: '/admin/outlet-groups', icon: '👥', permission: 'distribution:view' },
       { name: 'Distribusi Konfigurasi', to: '/admin/distribution', icon: '📡', permission: 'distribution:view' },
-      { name: 'Kebijakan Override', to: '/admin/override-policies', icon: '🔐', permission: 'override:view' },
+      // Kebijakan override adalah kewenangan HQ (PRD-02 BR-HQ-07) — brand/outlet
+      // hanya memantau override aktifnya sendiri lewat Monitoring Override.
+      { name: 'Kebijakan Override', to: '/admin/override-policies', icon: '🔐', permission: 'override:manage' },
       { name: 'Monitoring Override', to: '/admin/override-monitoring', icon: '👁️', permission: 'override:view' },
       { name: 'Gudang', to: '/admin/warehouses', icon: '🏬', permission: 'warehouse:view' },
       { name: 'Metode Pembayaran', to: '/admin/payment-methods', icon: '💳', permission: 'payment-method:manage' },

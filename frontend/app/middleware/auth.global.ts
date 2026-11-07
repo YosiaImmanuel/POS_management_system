@@ -18,7 +18,7 @@ const routeRules: RouteRule[] = [
   { prefix: '/admin/config-templates', permission: 'template:view', redirect: '/' },
   { prefix: '/admin/outlet-groups', permission: 'distribution:view', redirect: '/' },
   { prefix: '/admin/distribution', permission: 'distribution:view', redirect: '/' },
-  { prefix: '/admin/override-policies', permission: 'override:view', redirect: '/' },
+  { prefix: '/admin/override-policies', permission: 'override:manage', redirect: '/' },
   { prefix: '/admin/override-monitoring', permission: 'override:view', redirect: '/' },
   { prefix: '/admin/outlets', permission: 'outlet:view', redirect: '/' },
   { prefix: '/admin/payment-methods', permission: 'payment-method:manage', redirect: '/' },

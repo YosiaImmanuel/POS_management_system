@@ -180,6 +180,23 @@ Catatan: `business_type` bukan pembatas katalog. Pemisahan katalog dilakukan ole
 **[KEPUTUSAN]** Brand Manager otomatis berhak pada **semua outlet milik brand yang dikelolanya**, tanpa perlu di-assign per outlet.
 Implementasi: `User::canAccessOutlet()` (`backend/app/Models/User.php:104-138`).
 
+**[STATUS]** Menu yang tampil untuk `BRAND_MANAGER` (diverifikasi dari `frontend/app/layouts/default.vue` dan `routeRules`):
+
+| Menu | Syarat permission | Batas |
+|---|---|---|
+| Dashboard | `report:view_sales` | — |
+| Produk & Menu | `product:view` | Buat/ubah hanya produk brand-nya; `product:delete` tidak diberikan |
+| Kategori Menu | `category:manage` | Hanya kategori brand-nya; kategori katalog bersama (`brand_id = NULL`) read-only |
+| Modifier & Topping | `category:manage` | Hanya tampil bila tipe brand FNB/HYBRID |
+| Resep & BOM | `fnb:manage_recipes` | Hanya resep produk brand-nya; bahan baku boleh dari katalog bersama |
+| Pelanggan (CRM) | `customer:view` | Hanya lihat — tanpa tambah/ubah/hapus |
+| Outlet & Cabang | `outlet:view` | Hanya outlet brand-nya, read-only (tanpa `outlet:manage`) |
+| Monitoring Override | `override:view` | Hanya override outlet brand-nya; revert butuh `override:manage` (HQ) |
+
+Menu yang **tidak** diberikan: Profil Organisasi, Brand, Region, Template Konfigurasi, Kelompok Outlet, Distribusi Konfigurasi, Kebijakan Override (kewenangan HQ), Gudang, Metode Pembayaran, Staf & Hak Akses, Perangkat Register, Inventori, POS/KDS.
+
+Catatan: data pelanggan masih level organisasi (tabel `customers` belum punya `brand_id`), sehingga Brand Manager melihat seluruh pelanggan tenant.
+
 ### 5.5 Regional Manager dan region
 
 **[KEPUTUSAN]** Regional Manager **tidak** di-assign per outlet. Ia di-assign ke satu atau lebih region, dan otomatis berwenang pada semua outlet di region itu.
@@ -191,10 +208,10 @@ Implementasi: `User::canAccessOutlet()` (`backend/app/Models/User.php:104-138`).
 | Role yang boleh diberikan | `STORE_MANAGER`, `CASHIER`, `KITCHEN_STAFF`, `WAITER`, `KDS_DISPLAY` |
 | Outlet yang terlihat | Semua outlet dengan `region_id` di region-nya |
 | Batas ubah staf | Staf harus berada di outlet region-nya |
-| Menu yang tampil | Outlet & Cabang, Kebijakan Override, Monitoring Override, Gudang, Staf & Hak Akses |
-| Menu yang tidak diberikan | Profil Organisasi, Brand, Region, Template, Distribusi, Katalog, Inventori, Pelanggan, Pembayaran, Perangkat |
-| Gudang yang terlihat | Hanya gudang yang melekat pada outlet region-nya |
-| Override yang terlihat | Hanya override outlet region-nya |
+| Menu yang tampil | Dashboard, Outlet & Cabang (read-only) |
+| Menu yang tidak diberikan | Profil Organisasi, Brand, Region, Template, Distribusi, Katalog, Inventori, Pelanggan, Gudang, Pembayaran, Perangkat, Staf & Hak Akses, Override |
+| Gudang yang terlihat | — (tidak diberi `warehouse:view`) |
+| Override yang terlihat | — (tidak diberi `override:view`) |
 
 Contoh: RM ditugaskan ke region **Bandung**. Ia melihat Outlet Bandung (Brand A) dan Outlet Bandung (Brand B), tetapi tidak melihat Outlet Surabaya.
 
