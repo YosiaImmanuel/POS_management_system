@@ -528,7 +528,7 @@
 
         <!-- Retail: retur / tukar barang (PRD-21) -->
         <NuxtLink
-          v-if="can('retail:return')"
+          v-if="canUseRetailReturn"
           to="/pos/returns"
           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
         >
@@ -661,6 +661,13 @@ const needsTable = computed(() => cart.orderType === 'DINE_IN' && !cart.diningTa
 
 // Outlet retail: penjualan langsung tanpa dine-in/meja (PRD-21).
 const isRetail = computed(() => user.value?.active_outlet?.business_type === 'RETAIL')
+
+// Retur/tukar barang hanya untuk outlet retail & hybrid (PRD-21 SC-RTL-01).
+// Outlet F&B murni tidak punya alur retur barang, jadi menunya disembunyikan.
+const canUseRetailReturn = computed(() => {
+  const type = user.value?.active_outlet?.business_type ?? user.value?.business_type ?? 'HYBRID'
+  return can('retail:return') && type !== 'FNB'
+})
 
 // Retail tidak punya pilihan tipe order; default TAKE_AWAY agar tombol bayar aktif.
 watch(
