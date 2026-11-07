@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Brand;
+use App\Models\OrderItem;
 use App\Models\Organization;
 use App\Models\Outlet;
 use App\Models\OutletSetting;
 use App\Models\PaymentMethod;
+use App\Models\Permission;
 use App\Models\Register;
 use App\Models\Region;
 use App\Models\Role;
@@ -213,6 +215,71 @@ class PosFlowTest extends TestCase
             'supervisor_user_id' => $adminB->id,
             'supervisor_pin'     => '9999',
         ])->assertStatus(403);
+    }
+
+    public function test_void_item_requires_supervisor_for_cashier(): void
+    {
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+        $itemId = OrderItem::where('order_id', $orderId)->value('id');
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/items/{$itemId}/void", [
+            'reason' => 'Salah input item',
+        ])->assertStatus(403)
+            ->assertJsonPath('message', 'Otorisasi supervisor diperlukan.');
+    }
+
+    public function test_void_item_rejects_supervisor_without_void_item_permission(): void
+    {
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+        $itemId = OrderItem::where('order_id', $orderId)->value('id');
+
+        // Supervisor punya pos:void_order, tetapi TIDAK punya pos:void_item.
+        $role = Role::create([
+            'organization_id' => null,
+            'name'            => 'VOID_ORDER_ONLY',
+            'guard_name'      => 'web',
+            'description'     => 'Hanya boleh void order penuh',
+        ]);
+        $role->permissions()->sync(
+            Permission::whereIn('name', ['pos:void_order'])->pluck('id')
+        );
+
+        $supervisor = User::create([
+            'organization_id' => $this->orgA->id,
+            'name'            => 'Supervisor Void Order',
+            'email'           => 'supervisor-void-order@alpha.test',
+            'password'        => 'password123',
+            'status'          => 'ACTIVE',
+        ]);
+        $supervisor->roles()->sync([$role->id]);
+        $supervisor->outlets()->attach($this->outletX->id, ['is_primary' => true]);
+        $supervisor->setPin('9999');
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/items/{$itemId}/void", [
+            'reason'             => 'Void item oleh supervisor tanpa izin item',
+            'supervisor_user_id' => $supervisor->id,
+            'supervisor_pin'     => '9999',
+        ])->assertStatus(403);
+
+        $this->assertDatabaseHas('order_items', ['id' => $itemId, 'status' => 'ACTIVE']);
+    }
+
+    public function test_void_item_succeeds_with_supervisor_having_void_item_permission(): void
+    {
+        $this->adminA->setPin('9999');
+        $shiftId = $this->openShiftAsCashier();
+        $orderId = $this->createOrderAsCashier($shiftId);
+        $itemId = OrderItem::where('order_id', $orderId)->value('id');
+
+        $this->cashierPost("/api/v1/pos/orders/{$orderId}/items/{$itemId}/void", [
+            'reason'             => 'Item salah input',
+            'supervisor_user_id' => $this->adminA->id,
+            'supervisor_pin'     => '9999',
+        ])->assertSuccessful();
+
+        $this->assertDatabaseHas('order_items', ['id' => $itemId, 'status' => 'VOIDED']);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

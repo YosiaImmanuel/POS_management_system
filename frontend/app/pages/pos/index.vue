@@ -644,7 +644,7 @@ const splitTargetOrder = ref<any>(null)
 const pendingVoid = ref<{ order: any; reason: string } | null>(null)
 const pendingItemVoid = ref<{ order: any; itemIds: number[]; reason: string } | null>(null)
 const pendingRefund = ref<{ payment: any; order: any; amount: number; reason: string } | null>(null)
-const overrideAction = ref<'VOID_ORDER' | 'REFUND'>('VOID_ORDER')
+const overrideAction = ref<'VOID_ORDER' | 'VOID_ITEM' | 'REFUND'>('VOID_ORDER')
 const activeOrdersRef = ref<InstanceType<typeof ActiveOrdersModal> | null>(null)
 
 // Second round: tambah item ke bill meja yang sudah OPEN (bukan order baru).
@@ -1062,12 +1062,13 @@ function onActiveOrderVoid({ order, reason }: { order: any; reason: string }) {
 function onActiveOrderItemVoid({ order, itemIds, reason }: { order: any; itemIds: number[]; reason: string }) {
   pendingItemVoid.value = { order, itemIds, reason }
 
-  if (can('pos:void_order')) {
+  // Void item memakai izin sendiri (pos:void_item), terpisah dari void order.
+  if (can('pos:void_item')) {
     doVoidItem()
     return
   }
 
-  overrideAction.value = 'VOID_ORDER'
+  overrideAction.value = 'VOID_ITEM'
   showSupervisorOverride.value = true
 }
 
@@ -1126,7 +1127,7 @@ async function doVoidItem(supervisor?: { supervisor_user_id: number; supervisor_
     if (status === 403 && !supervisor) {
       // Backend menuntut otorisasi supervisor → buka modal PIN.
       // pendingItemVoid dipertahankan agar void lanjut setelah PIN valid.
-      overrideAction.value = 'VOID_ORDER'
+      overrideAction.value = 'VOID_ITEM'
       showSupervisorOverride.value = true
       return
     }

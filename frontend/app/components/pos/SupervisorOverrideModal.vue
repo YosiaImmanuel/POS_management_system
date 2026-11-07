@@ -62,7 +62,7 @@ import { ref, computed, watch, nextTick } from 'vue'
 
 const props = defineProps<{
   show: boolean
-  actionType: 'VOID_ORDER' | 'REFUND' | 'MANUAL_DISCOUNT' | 'CASH_OUT'
+  actionType: 'VOID_ORDER' | 'VOID_ITEM' | 'REFUND' | 'MANUAL_DISCOUNT' | 'CASH_OUT'
 }>()
 const emit = defineEmits(['close', 'authorized'])
 
@@ -76,6 +76,7 @@ const pinInput = ref<HTMLInputElement | null>(null)
 
 const actionLabels: Record<string, string> = {
   VOID_ORDER:      'Batalkan pesanan memerlukan izin supervisor.',
+  VOID_ITEM:       'Batalkan item pesanan memerlukan izin supervisor.',
   REFUND:          'Proses refund memerlukan izin supervisor.',
   MANUAL_DISCOUNT: 'Diskon manual memerlukan izin supervisor.',
   CASH_OUT:        'Kas keluar memerlukan izin supervisor.',

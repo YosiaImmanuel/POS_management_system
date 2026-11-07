@@ -703,13 +703,12 @@ class PosController extends Controller
             ->where('status', 'ACTIVE')
             ->findOrFail($itemId);
 
-        // Otorisasi sama dengan void order penuh (FRD-16 core):
-        // kasir dengan izin pos:void_order boleh langsung;
-        // selain itu wajib verifikasi PIN supervisor yang berwenang.
+        // Void item punya izin sendiri (pos:void_item) agar bisa dipisah dari
+        // void order penuh; tanpa izin itu wajib PIN supervisor ber-izin pos:void_item.
         $user = Auth::user();
         $approverId = $user->id;
-        if (!$user->hasPermission('pos:void_order')) {
-            $supervisor = $this->resolveSupervisor($validated, $order->outlet_id, 'pos:void_order');
+        if (!$user->hasPermission('pos:void_item')) {
+            $supervisor = $this->resolveSupervisor($validated, $order->outlet_id, 'pos:void_item');
             if (! $supervisor) {
                 return response()->json(['message' => 'Otorisasi supervisor diperlukan.'], 403);
             }
@@ -1082,6 +1081,7 @@ class PosController extends Controller
 
         $permissionMap = [
             'VOID_ORDER'      => 'pos:void_order',
+            'VOID_ITEM'       => 'pos:void_item',
             'REFUND'          => 'pos:refund',
             'MANUAL_DISCOUNT' => 'pos:apply_discount',
             'CASH_OUT'        => 'shift:cash_in_out',
