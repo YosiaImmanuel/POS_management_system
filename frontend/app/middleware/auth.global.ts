@@ -162,6 +162,24 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo('/platform/organizations')
   }
 
+  // 3d. Menu yang murni operasional outlet disembunyikan dari HQ, jadi URL-nya
+  //     ikut ditutup agar tidak jadi jalan pintas:
+  //     - terminal dapur (/kds, /kds/display)
+  //     - denah & layout meja (FRD-13 SC-FNB-01/02/03 — pekerjaan Outlet Manager)
+  //     - retur / tukar barang (FRD-21 SC-RTL-01/02 — pekerjaan Kasir & Back Office)
+  if (roles.includes('SUPERADMIN_HQ') && (
+    to.path === '/kds'
+    || to.path.startsWith('/kds/')
+    || to.path === '/pos/tables'
+    || to.path.startsWith('/pos/tables/')
+    || to.path === '/admin/fnb/table-layout'
+    || to.path.startsWith('/admin/fnb/table-layout/')
+    || to.path === '/pos/returns'
+    || to.path.startsWith('/pos/returns/')
+  )) {
+    return navigateTo('/')
+  }
+
   // 4. Proteksi route berbasis permission (selaras dengan RoleAndPermissionSeeder di backend).
   //    SUPERADMIN_HQ bebas akses. Role lain dicek lewat daftar permission dari API.
   if (roles.includes('SUPERADMIN_HQ')) {

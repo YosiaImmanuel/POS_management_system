@@ -665,6 +665,8 @@ const isRetail = computed(() => user.value?.active_outlet?.business_type === 'RE
 // Retur/tukar barang hanya untuk outlet retail & hybrid (PRD-21 SC-RTL-01).
 // Outlet F&B murni tidak punya alur retur barang, jadi menunya disembunyikan.
 const canUseRetailReturn = computed(() => {
+  const roles = user.value?.roles ?? []
+  if (roles.includes('SUPERADMIN_HQ')) return false
   const type = user.value?.active_outlet?.business_type ?? user.value?.business_type ?? 'HYBRID'
   return can('retail:return') && type !== 'FNB'
 })

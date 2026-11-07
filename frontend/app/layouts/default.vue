@@ -61,17 +61,19 @@ const navGroups: NavGroup[] = [
     title: 'Operasional',
     icon: 'operations',
     items: [
-      { name: 'Denah Meja', to: '/pos/tables', permission: 'fnb:view_tables', businessType: 'FNB' },
-      { name: 'Layout Meja', to: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', businessType: 'FNB' },
-      { name: 'KDS Dapur', to: '/kds', permission: 'fnb:operate_kds', businessType: 'FNB' },
+      // Denah & layout meja adalah pekerjaan Outlet Manager (FRD-13 SC-FNB-01/02/03).
+      { name: 'Denah Meja', to: '/pos/tables', permission: 'fnb:view_tables', businessType: 'FNB', hiddenForRoles: ['SUPERADMIN_HQ'] },
+      { name: 'Layout Meja', to: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', businessType: 'FNB', hiddenForRoles: ['SUPERADMIN_HQ'] },
+      { name: 'KDS Dapur', to: '/kds', permission: 'fnb:operate_kds', businessType: 'FNB', hiddenForRoles: ['SUPERADMIN_HQ'] },
       {
         name: 'KDS Display (TV)',
         to: '/kds/display',
         permission: ['fnb:operate_kds', 'fnb:view_kds_display'],
         businessType: 'FNB',
+        hiddenForRoles: ['SUPERADMIN_HQ'],
       },
-      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', permission: 'fnb:manage_kds', businessType: 'FNB' },
-      { name: 'Retur / Tukar Barang', to: '/pos/returns', permission: 'retail:return', businessType: 'RETAIL' },
+      // Retur diproses kasir/back office outlet (FRD-21 SC-RTL-01/02), bukan HQ.
+      { name: 'Retur / Tukar Barang', to: '/pos/returns', permission: 'retail:return', businessType: 'RETAIL', hiddenForRoles: ['SUPERADMIN_HQ'] },
     ],
   },
   {
@@ -122,6 +124,8 @@ const navGroups: NavGroup[] = [
     items: [
       { name: 'Template Konfigurasi', to: '/admin/config-templates', permission: 'template:view' },
       { name: 'Distribusi Konfigurasi', to: '/admin/distribution', permission: 'distribution:view' },
+      // Konfigurasi stasiun dapur = pengaturan routing, bukan operasional harian.
+      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', permission: 'fnb:manage_kds', businessType: 'FNB' },
       { name: 'Kebijakan Override', to: '/admin/override-policies', permission: 'override:manage' },
       { name: 'Monitoring Override', to: '/admin/override-monitoring', permission: 'override:view' },
       { name: 'Metode Pembayaran', to: '/admin/payment-methods', permission: 'payment-method:manage' },
