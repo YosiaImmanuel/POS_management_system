@@ -9,10 +9,11 @@ type BusinessType = 'FNB' | 'RETAIL' | 'HYBRID'
 interface NavItem {
   name: string
   to: string
-  icon: string
   /** Satu permission, atau daftar yang cukup dipenuhi salah satunya. */
   permission: string | string[]
   highlight?: boolean
+  /** Role yang tidak perlu melihat menu ini walau punya permission-nya. */
+  hiddenForRoles?: string[]
   /** Modul khusus satu profil operasional (PRD-02 BR-HQ-04). */
   businessType?: Exclude<BusinessType, 'HYBRID'>
 }
@@ -28,67 +29,67 @@ const navGroups: NavGroup[] = [
   {
     title: 'Operasional',
     items: [
-      { name: 'Dashboard', to: '/', icon: '🏠', permission: 'report:view_sales' },
-      { name: 'Terminal Kasir POS', to: '/pos', icon: '🛒', permission: 'pos:access', highlight: true },
+      { name: 'Dashboard', to: '/', permission: 'report:view_sales' },
+      // HQ tidak memakai terminal kasir; POS tetap jadi menu utama role operasional.
+      { name: 'Terminal Kasir POS', to: '/pos', permission: 'pos:access', highlight: true, hiddenForRoles: ['SUPERADMIN_HQ'] },
     ],
   },
   {
     title: 'F&B & Dapur (Fase 2)',
     items: [
-      { name: 'Denah Meja', to: '/pos/tables', icon: '🪑', permission: 'fnb:view_tables', businessType: 'FNB' },
-      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', icon: '🍽️', permission: 'fnb:manage_kds', businessType: 'FNB' },
-      { name: 'KDS Dapur', to: '/kds', icon: '🍳', permission: 'fnb:operate_kds', businessType: 'FNB' },
+      { name: 'Denah Meja', to: '/pos/tables', permission: 'fnb:view_tables', businessType: 'FNB' },
+      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', permission: 'fnb:manage_kds', businessType: 'FNB' },
+      { name: 'KDS Dapur', to: '/kds', permission: 'fnb:operate_kds', businessType: 'FNB' },
       {
         name: 'KDS Display (TV)',
         to: '/kds/display',
-        icon: '📺',
         permission: ['fnb:operate_kds', 'fnb:view_kds_display'],
         businessType: 'FNB',
       },
-      { name: 'Layout Meja', to: '/admin/fnb/table-layout', icon: '🗺️', permission: 'fnb:manage_tables', businessType: 'FNB' },
-      { name: 'Resep & BOM', to: '/admin/fnb/recipes', icon: '📋', permission: 'fnb:manage_recipes', businessType: 'FNB' },
+      { name: 'Layout Meja', to: '/admin/fnb/table-layout', permission: 'fnb:manage_tables', businessType: 'FNB' },
+      { name: 'Resep & BOM', to: '/admin/fnb/recipes', permission: 'fnb:manage_recipes', businessType: 'FNB' },
     ],
   },
   {
     title: 'Operasional Retail (Fase 2)',
     items: [
-      { name: 'Retur / Tukar Barang', to: '/pos/returns', icon: '↩️', permission: 'retail:return', businessType: 'RETAIL' },
-      { name: 'Batch & Kedaluwarsa', to: '/admin/retail/expiry-tracker', icon: '⏳', permission: 'retail:view', businessType: 'RETAIL' },
+      { name: 'Retur / Tukar Barang', to: '/pos/returns', permission: 'retail:return', businessType: 'RETAIL' },
+      { name: 'Batch & Kedaluwarsa', to: '/admin/retail/expiry-tracker', permission: 'retail:view', businessType: 'RETAIL' },
     ],
   },
   {
     title: 'Katalog & Menu (Fase 1)',
     items: [
-      { name: 'Produk & Menu', to: '/admin/catalog/products', icon: '🍔', permission: 'product:view' },
-      { name: 'Kategori Menu', to: '/admin/catalog/categories', icon: '📂', permission: 'category:manage' },
-      { name: 'Modifier & Topping', to: '/admin/catalog/modifiers', icon: '🌶️', permission: 'category:manage', businessType: 'FNB' },
+      { name: 'Produk & Menu', to: '/admin/catalog/products', permission: 'product:view' },
+      { name: 'Kategori Menu', to: '/admin/catalog/categories', permission: 'category:manage' },
+      { name: 'Modifier & Topping', to: '/admin/catalog/modifiers', permission: 'category:manage', businessType: 'FNB' },
     ],
   },
   {
     title: 'Inventori & CRM (Fase 1)',
     items: [
-      { name: 'Stok & Inventori', to: '/admin/inventory', icon: '📊', permission: 'inventory:view' },
-      { name: 'Pelanggan (CRM)', to: '/admin/customers', icon: '👥', permission: 'customer:view' },
+      { name: 'Stok & Inventori', to: '/admin/inventory', permission: 'inventory:view' },
+      { name: 'Pelanggan (CRM)', to: '/admin/customers', permission: 'customer:view' },
     ],
   },
   {
     title: 'Administrasi (Fase 0)',
     items: [
-      { name: 'Profil Organisasi', to: '/admin/organizations', icon: '🏛️', permission: 'org:view' },
-      { name: 'Brand', to: '/admin/brands', icon: '🏷️', permission: 'org:view' },
-      { name: 'Region', to: '/admin/regions', icon: '🗺️', permission: 'org:view' },
-      { name: 'Outlet & Cabang', to: '/admin/outlets', icon: '🏢', permission: 'outlet:view' },
-      { name: 'Template Konfigurasi', to: '/admin/config-templates', icon: '🧩', permission: 'template:view' },
-      { name: 'Kelompok Outlet', to: '/admin/outlet-groups', icon: '👥', permission: 'distribution:view' },
-      { name: 'Distribusi Konfigurasi', to: '/admin/distribution', icon: '📡', permission: 'distribution:view' },
+      { name: 'Profil Organisasi', to: '/admin/organizations', permission: 'org:view' },
+      { name: 'Brand', to: '/admin/brands', permission: 'org:view' },
+      { name: 'Region', to: '/admin/regions', permission: 'org:view' },
+      { name: 'Outlet & Cabang', to: '/admin/outlets', permission: 'outlet:view' },
+      { name: 'Template Konfigurasi', to: '/admin/config-templates', permission: 'template:view' },
+      { name: 'Kelompok Outlet', to: '/admin/outlet-groups', permission: 'distribution:view' },
+      { name: 'Distribusi Konfigurasi', to: '/admin/distribution', permission: 'distribution:view' },
       // Kebijakan override adalah kewenangan HQ (PRD-02 BR-HQ-07) — brand/outlet
       // hanya memantau override aktifnya sendiri lewat Monitoring Override.
-      { name: 'Kebijakan Override', to: '/admin/override-policies', icon: '🔐', permission: 'override:manage' },
-      { name: 'Monitoring Override', to: '/admin/override-monitoring', icon: '👁️', permission: 'override:view' },
-      { name: 'Gudang', to: '/admin/warehouses', icon: '🏬', permission: 'warehouse:view' },
-      { name: 'Metode Pembayaran', to: '/admin/payment-methods', icon: '💳', permission: 'payment-method:manage' },
-      { name: 'Staf & Hak Akses', to: '/admin/users', icon: '🛡️', permission: 'user:view' },
-      { name: 'Perangkat Register', to: '/admin/devices', icon: '💻', permission: 'device:view' },
+      { name: 'Kebijakan Override', to: '/admin/override-policies', permission: 'override:manage' },
+      { name: 'Monitoring Override', to: '/admin/override-monitoring', permission: 'override:view' },
+      { name: 'Gudang', to: '/admin/warehouses', permission: 'warehouse:view' },
+      { name: 'Metode Pembayaran', to: '/admin/payment-methods', permission: 'payment-method:manage' },
+      { name: 'Staf & Hak Akses', to: '/admin/users', permission: 'user:view' },
+      { name: 'Perangkat Register', to: '/admin/devices', permission: 'device:view' },
     ],
   },
 ]
@@ -105,6 +106,8 @@ const matchesBusinessType = (businessType?: BusinessType) => {
   return outletBusinessType.value === 'HYBRID' || outletBusinessType.value === businessType
 }
 
+const currentRoles = computed<string[]>(() => user.value?.roles ?? [])
+
 const hasAnyPermission = (permission: string | string[]) => {
   const list = Array.isArray(permission) ? permission : [permission]
   return list.some((p) => can(p))
@@ -116,7 +119,10 @@ const visibleNavGroups = computed(() =>
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => matchesBusinessType(item.businessType) && hasAnyPermission(item.permission),
+        (item) =>
+          matchesBusinessType(item.businessType)
+          && hasAnyPermission(item.permission)
+          && !item.hiddenForRoles?.some((role) => currentRoles.value.includes(role)),
       ),
     }))
     .filter((group) => group.items.length > 0),
@@ -150,7 +156,7 @@ const isActive = (path: string) => {
           </div>
           <div>
             <div class="font-extrabold text-sm text-white tracking-tight leading-tight">{{ user?.organization?.name || 'POS Restaurant' }}</div>
-            <div class="text-[11px] text-blue-400 font-medium">{{ user?.active_outlet?.name || 'Belum ada outlet aktif' }}</div>
+            <div v-if="user?.active_outlet?.name" class="text-[11px] text-blue-400 font-medium">{{ user.active_outlet.name }}</div>
           </div>
         </div>
 
@@ -196,7 +202,6 @@ const isActive = (path: string) => {
                   : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/80',
               ]"
             >
-              <span class="text-base leading-none">{{ item.icon }}</span>
               <span>{{ item.name }}</span>
             </NuxtLink>
           </div>
@@ -210,7 +215,6 @@ const isActive = (path: string) => {
           @click="logout"
           class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-rose-400 hover:text-white bg-rose-500/10 hover:bg-rose-600 rounded-xl border border-rose-500/20 transition-all cursor-pointer shadow-sm active:scale-95"
         >
-          <span>🚪</span>
           <span>Keluar (Logout)</span>
         </button>
       </div>
