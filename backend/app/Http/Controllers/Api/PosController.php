@@ -60,11 +60,16 @@ class PosController extends Controller
 
     public function currentShift(Request $request): JsonResponse
     {
-        if (! $request->filled('register_id') || ! is_numeric($request->register_id)) {
+        $outletId = Auth::user()->current_outlet_id;
+
+        if ($outletId === null || ! $request->filled('register_id') || ! is_numeric($request->register_id)) {
             return response()->json(['data' => null]);
         }
 
+        // Shift hanya boleh dibaca dari register pada outlet aktif — register
+        // outlet lain tidak boleh membocorkan shift kasir lain.
         $shift = Shift::where('register_id', (int) $request->register_id)
+            ->where('outlet_id', $outletId)
             ->where('status', 'OPEN')
             ->with('user')
             ->first();
@@ -104,7 +109,7 @@ class PosController extends Controller
     public function cashTransaction(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'shift_id'               => 'required|exists:shifts,id',
+            'shift_id'               => ['required', $this->outletExists('shifts')],
             'type'                   => 'required|in:CASH_IN,CASH_OUT',
             'amount'                 => 'required|numeric|min:0.01',
             'reason'                 => 'required|string|max:255',
@@ -125,7 +130,7 @@ class PosController extends Controller
     public function closeShift(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'shift_id'           => 'required|exists:shifts,id',
+            'shift_id'           => ['required', $this->outletExists('shifts')],
             'actual_ending_cash' => 'required|numeric|min:0',
             'difference_reason'  => 'nullable|string',
         ]);
@@ -151,7 +156,9 @@ class PosController extends Controller
 
     public function shiftSummary(int $id): JsonResponse
     {
-        $shift = Shift::with(['cashTransactions', 'user', 'register', 'outlet'])->findOrFail($id);
+        $shift = Shift::with(['cashTransactions', 'user', 'register', 'outlet'])->find($id);
+
+        abort_if(! $shift, 404, 'Shift tidak ditemukan pada outlet ini.');
 
         $orders = Order::where('shift_id', $id)->where('status', 'COMPLETED')->get();
 

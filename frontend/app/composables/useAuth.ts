@@ -1,3 +1,5 @@
+import { usePosShiftStore } from '~/stores/usePosShiftStore'
+
 export interface User {
   id: number
   name: string
@@ -214,6 +216,13 @@ export const useAuth = () => {
     user.value = null
     pinVerified.value = false
     terminal.value = null
+
+    // Status shift POS tersimpan di localStorage — jangan diwariskan ke kasir
+    // berikutnya yang login di browser yang sama.
+    const shiftStore = usePosShiftStore()
+    shiftStore.clearShift()
+    shiftStore.setRegisterId(null)
+
     navigateTo('/login')
   }
 

@@ -12,6 +12,7 @@ use App\Models\StockTransfer;
 use App\Models\StockTransferItem;
 use App\Models\Warehouse;
 use App\Services\InventoryService;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,9 +28,12 @@ class InventoryController extends Controller
     public function stocks(Request $request): JsonResponse
     {
         $search = trim((string) $request->query('search', ''));
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
 
         $stocks = Stock::with(['warehouse:id,name', 'product:id,name,sku', 'variant:id,variant_name'])
-            ->whereHas('warehouse', fn ($q) => $q->where('organization_id', Auth::user()->organization_id))
+            ->whereHas('warehouse', fn ($q) => $q
+                ->where('organization_id', Auth::user()->organization_id)
+                ->when($outletIds !== null, fn ($w) => $w->whereIn('outlet_id', $outletIds)))
             ->when($request->warehouse_id, fn ($q) => $q->where('warehouse_id', $request->warehouse_id))
             ->when($request->low_stock, fn ($q) => $q->whereRaw('quantity <= min_stock_alert'))
             ->when($request->product_id, fn ($q) => $q->where('product_id', $request->product_id))
@@ -51,6 +55,7 @@ class InventoryController extends Controller
     public function movements(Request $request): JsonResponse
     {
         $search = trim((string) $request->query('search', ''));
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
 
         $movements = StockMovement::with([
                 'warehouse:id,name',
@@ -58,7 +63,9 @@ class InventoryController extends Controller
                 'variant:id,variant_name',
                 'creator:id,name',
             ])
-            ->whereHas('warehouse', fn ($q) => $q->where('organization_id', Auth::user()->organization_id))
+            ->whereHas('warehouse', fn ($q) => $q
+                ->where('organization_id', Auth::user()->organization_id)
+                ->when($outletIds !== null, fn ($w) => $w->whereIn('outlet_id', $outletIds)))
             ->when($request->warehouse_id, fn ($q) => $q->where('warehouse_id', $request->warehouse_id))
             ->when($request->product_id, fn ($q) => $q->where('product_id', $request->product_id))
             ->when($request->type, fn ($q) => $q->where('type', $request->type))
@@ -88,6 +95,9 @@ class InventoryController extends Controller
             'notes'           => 'required|string|max:255',
         ]);
 
+        $this->assertWarehouseInScope((int) $validated['warehouse_id']);
+        $this->assertProductInScope((int) $validated['product_id']);
+
         $movement = $this->inventoryService->mutateStock(
             warehouseId:    $validated['warehouse_id'],
             productId:      $validated['product_id'],
@@ -108,6 +118,8 @@ class InventoryController extends Controller
 
     public function indexTransfers(Request $request): JsonResponse
     {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+
         $transfers = StockTransfer::with([
                 'fromWarehouse:id,name',
                 'toWarehouse:id,name',
@@ -116,6 +128,11 @@ class InventoryController extends Controller
             ])
             ->withCount('items')
             ->where('organization_id', Auth::user()->organization_id)
+            // Transfer terlihat bila salah satu sisinya gudang dalam cakupan:
+            // outlet manager tetap bisa menerima kiriman dari gudang pusat.
+            ->when($outletIds !== null, fn ($q) => $q->where(fn ($t) => $t
+                ->whereHas('fromWarehouse', fn ($w) => $w->whereIn('outlet_id', $outletIds))
+                ->orWhereHas('toWarehouse', fn ($w) => $w->whereIn('outlet_id', $outletIds))))
             ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->latest()
             ->paginate((int) $request->query('per_page', 30));
@@ -134,6 +151,13 @@ class InventoryController extends Controller
             'items.*.variant_id'  => 'nullable|exists:product_variants,id',
             'items.*.quantity_requested' => 'required|numeric|min:0.001',
         ]);
+
+        $this->assertWarehouseInScope((int) $validated['from_warehouse_id']);
+        $this->assertWarehouseInScope((int) $validated['to_warehouse_id']);
+
+        foreach ($validated['items'] as $item) {
+            $this->assertProductInScope((int) $item['product_id']);
+        }
 
         $transfer = DB::transaction(function () use ($validated) {
             $transfer = StockTransfer::create([
@@ -177,12 +201,15 @@ class InventoryController extends Controller
             ->where('organization_id', Auth::user()->organization_id)
             ->findOrFail($id);
 
+        $this->assertTransferVisible($transfer);
+
         return response()->json(['data' => $transfer]);
     }
 
     public function approveTransfer(int $id): JsonResponse
     {
         $transfer = $this->findTransfer($id);
+        $this->assertTransferVisible($transfer);
 
         if ($transfer->status !== 'REQUESTED') {
             throw ValidationException::withMessages([
@@ -210,6 +237,7 @@ class InventoryController extends Controller
         ]);
 
         $transfer = $this->findTransfer($id);
+        $this->assertTransferVisible($transfer);
 
         if ($transfer->status !== 'REQUESTED') {
             throw ValidationException::withMessages([
@@ -231,7 +259,10 @@ class InventoryController extends Controller
     public function sendTransfer(int $id): JsonResponse
     {
         $transfer = $this->findTransfer($id);
-        $result   = $this->inventoryService->processTransfer($transfer, 'send');
+        // Pengiriman dicatat oleh pengelola gudang asal.
+        $this->assertWarehouseInScope((int) $transfer->from_warehouse_id);
+
+        $result = $this->inventoryService->processTransfer($transfer, 'send');
 
         return response()->json([
             'data'    => $result,
@@ -250,7 +281,10 @@ class InventoryController extends Controller
         ]);
 
         $transfer = $this->findTransfer($id);
-        $result   = $this->inventoryService->processTransfer($transfer, 'receive', $validated);
+        // Penerimaan dicatat oleh pengelola gudang tujuan.
+        $this->assertWarehouseInScope((int) $transfer->to_warehouse_id);
+
+        $result = $this->inventoryService->processTransfer($transfer, 'receive', $validated);
 
         $message = match ($result->receiving_status) {
             'FULL'    => 'Penerimaan stok berhasil dicatat.',
@@ -265,9 +299,13 @@ class InventoryController extends Controller
 
     public function indexOpnames(Request $request): JsonResponse
     {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+
         $opnames = StockOpname::with('warehouse:id,name')
             ->withCount('items')
-            ->whereHas('warehouse', fn ($q) => $q->where('organization_id', Auth::user()->organization_id))
+            ->whereHas('warehouse', fn ($q) => $q
+                ->where('organization_id', Auth::user()->organization_id)
+                ->when($outletIds !== null, fn ($w) => $w->whereIn('outlet_id', $outletIds)))
             ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->when($request->warehouse_id, fn ($q) => $q->where('warehouse_id', $request->warehouse_id))
             ->latest()
@@ -286,6 +324,12 @@ class InventoryController extends Controller
             'product_ids'    => 'required_if:type,CYCLE|array',
             'product_ids.*'  => ['integer', $this->orgExists('products')],
         ]);
+
+        $this->assertWarehouseInScope((int) $validated['warehouse_id']);
+
+        foreach ($validated['product_ids'] ?? [] as $productId) {
+            $this->assertProductInScope((int) $productId);
+        }
 
         $type = $validated['type'] ?? 'FULL';
 
@@ -323,6 +367,8 @@ class InventoryController extends Controller
 
     public function showOpname(int $id): JsonResponse
     {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+
         $opname = StockOpname::with([
                 'items.product:id,name,sku,category_id',
                 'items.variant:id,variant_name',
@@ -331,7 +377,9 @@ class InventoryController extends Controller
                 'approver:id,name',
                 'counter:id,name',
             ])
-            ->whereHas('warehouse', fn ($q) => $q->where('organization_id', Auth::user()->organization_id))
+            ->whereHas('warehouse', fn ($q) => $q
+                ->where('organization_id', Auth::user()->organization_id)
+                ->when($outletIds !== null, fn ($w) => $w->whereIn('outlet_id', $outletIds)))
             ->findOrFail($id);
 
         return response()->json(['data' => $opname]);
@@ -538,9 +586,64 @@ class InventoryController extends Controller
 
     private function findOpname(int $id): StockOpname
     {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+
         return StockOpname::whereHas(
             'warehouse',
-            fn ($q) => $q->where('organization_id', Auth::user()->organization_id)
+            fn ($q) => $q
+                ->where('organization_id', Auth::user()->organization_id)
+                ->when($outletIds !== null, fn ($w) => $w->whereIn('outlet_id', $outletIds))
         )->findOrFail($id);
+    }
+
+    // ─── Scope Helpers ─────────────────────────────────────────────────────────
+
+    /** Gudang harus berada di outlet yang boleh diakses aktor (FRD-09). */
+    private function assertWarehouseInScope(int $warehouseId): void
+    {
+        $outletId = Warehouse::whereKey($warehouseId)->value('outlet_id');
+
+        abort_unless(
+            RoleScope::canAccessWarehouse(Auth::user(), $outletId === null ? null : (int) $outletId),
+            403,
+            'Gudang berada di luar cakupan akses Anda.',
+        );
+    }
+
+    /**
+     * Produk harus berasal dari brand yang boleh dibaca aktor (produk katalog
+     * bersama, brand_id NULL, tetap boleh). Mencegah Outlet Manager mengubah
+     * stok produk brand lain lewat panggilan API langsung.
+     */
+    private function assertProductInScope(int $productId): void
+    {
+        $brandIds = RoleScope::readableBrandIds(Auth::user());
+
+        if ($brandIds === null) {
+            return;
+        }
+
+        $brandId = Product::whereKey($productId)->value('brand_id');
+
+        abort_if(
+            $brandId !== null && ! in_array((int) $brandId, $brandIds, true),
+            403,
+            'Produk ini bukan bagian dari brand outlet Anda.',
+        );
+    }
+
+    /** Transfer boleh dilihat/diproses bila salah satu gudangnya dalam cakupan. */
+    private function assertTransferVisible(StockTransfer $transfer): void
+    {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+        if ($outletIds === null) {
+            return;
+        }
+
+        $touchesScope = Warehouse::whereIn('id', [$transfer->from_warehouse_id, $transfer->to_warehouse_id])
+            ->whereIn('outlet_id', $outletIds)
+            ->exists();
+
+        abort_unless($touchesScope, 403, 'Transfer berada di luar cakupan akses Anda.');
     }
 }

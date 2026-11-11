@@ -156,11 +156,11 @@ Catatan: `business_type` bukan pembatas katalog. Pemisahan katalog dilakukan ole
 |---|---|---|---|
 | `SUPERADMIN_HQ` | Org-wide | Semua | Semua (kecuali `platform:*`) |
 | `PLATFORM_ADMIN` | Lintas tenant | Daftar organisasi di panel platform | Onboarding/suspend tenant |
-| `BRAND_MANAGER` | Brand-scoped | Katalog brand-nya + katalog bersama (read-only), outlet brand-nya, override outlet brand-nya | Produk/kategori/harga/resep/modifier brand-nya |
-| `FINANCE_HEAD` | Org-wide | Outlet, laporan penjualan & keuangan | Metode pembayaran |
+| `BRAND_MANAGER` | Brand-scoped | Katalog brand-nya + katalog bersama (read-only), outlet brand-nya, override outlet brand-nya, PO & supplier brand-nya | Produk/kategori/harga/resep/modifier brand-nya; menyetujui PO outlet brand-nya |
+| `FINANCE_HEAD` | Org-wide | Outlet, laporan penjualan & keuangan, PO & supplier seluruh organisasi | Metode pembayaran; menyetujui PO seluruh brand |
 | `AUDITOR` | Org-wide | Seluruh data (read-only) | — |
 | `AREA_MANAGER` | Region-scoped | Outlet di region-nya (lintas brand), read-only | — (hanya melihat; PRD-10) |
-| `STORE_MANAGER` | Outlet-scoped | Outlet miliknya, staf outletnya, gudang outletnya | Operasional outlet, staf outlet (role terbatas), gudang outlet |
+| `STORE_MANAGER` | Outlet-scoped | Outlet miliknya, staf outletnya, gudang outletnya, PO outletnya | Operasional outlet, staf outlet (role terbatas), gudang outlet, membuat/menerima PO (tanpa approve) |
 | `CASHIER` | Outlet-scoped | POS outletnya | Transaksi, shift, pelanggan |
 | `WAITER` | Outlet-scoped | POS & meja outletnya | Pesanan |
 | `KITCHEN_STAFF` | Outlet-scoped | KDS outletnya | Status tiket KDS |
@@ -192,6 +192,14 @@ Implementasi: `User::canAccessOutlet()` (`backend/app/Models/User.php:104-138`).
 | Pelanggan (CRM) | `customer:view` | Hanya lihat — tanpa tambah/ubah/hapus |
 | Outlet & Cabang | `outlet:view` | Hanya outlet brand-nya, read-only (tanpa `outlet:manage`) |
 | Monitoring Override | `override:view` | Hanya override outlet brand-nya; revert butuh `override:manage` (HQ) |
+| Pembelian | `purchasing:view` | Hanya PO outlet brand-nya; tombol Setujui butuh `purchasing:approve` dan PO bukan buatannya sendiri |
+| Supplier | `purchasing:view` | Melihat master supplier organisasi; tambah/ubah butuh `purchasing:manage` (tidak diberikan) |
+
+**[KEPUTUSAN] Cakupan katalog per brand.** Katalog (`/products`, `/categories`, export CSV) dan dropdown produk di inventori dibatasi ke brand outlet aktor; produk katalog bersama (`brand_id = NULL`) tetap terlihat semua role. Role org-wide (HQ, Finance, Auditor) tanpa batas brand. Backend juga menolak penyesuaian stok, transfer, dan opname untuk produk brand lain (`InventoryController::assertProductInScope`).
+
+**[KEPUTUSAN] Retur pemasok (PRD-14 FR-PUR-05/06).** Retur wajib merujuk satu surat jalan (GRN); kuantitas yang boleh diretur = kuantitas diterima pada GR tersebut dikurangi retur yang masih aktif (status selain REJECTED). Saat retur ditolak pemasok (REJECTED), stok yang dipotong ketika retur dibuat dipulihkan sebagai mutasi RETURN. REJECTED dan REFUNDED bersifat terminal, sehingga stok tidak dapat dipulihkan dua kali.
+
+**[KEPUTUSAN] Approval PO (PRD-14 FR-PUR-09 + PRD-16 BRU-17).** Pembuat PO tidak boleh menyetujui PO-nya sendiri. Karena itu `purchasing:approve` **tidak** diberikan ke `STORE_MANAGER`; approval dipegang `BRAND_MANAGER` (outlet brand-nya) dan `FINANCE_HEAD` (seluruh brand). Backend menolak 403 bila approver = `created_by` (`PurchasingController::approveOrder`).
 
 Menu yang **tidak** diberikan: Profil Organisasi, Brand, Region, Template Konfigurasi, Kelompok Outlet, Distribusi Konfigurasi, Kebijakan Override (kewenangan HQ), Gudang, Metode Pembayaran, Staf & Hak Akses, Perangkat Register, Inventori, POS/KDS.
 
@@ -233,7 +241,12 @@ Contoh: RM ditugaskan ke region **Bandung**. Ia melihat Outlet Bandung (Brand A)
 | Batas kelola gudang | `RoleScope::canManageWarehouse()` `:133` |
 | Daftar outlet | `OutletController::index` |
 | Detail outlet per ID | `OutletController::show` (guard region/outlet-scoped) |
-| Daftar gudang | `OrganizationController::getWarehouses` (scope region) |
+| Cakupan baca outlet | `RoleScope::readableOutletIds()` — `null` untuk role org-wide, selain itu outlet dalam cakupan |
+| Batas baca gudang | `RoleScope::canAccessWarehouse()` |
+| Daftar gudang | `OrganizationController::getWarehouses` (outlet/brand/region scope) |
+| Purchase order & retur | `PurchasingController::findOrder/indexOrders/indexReturns/storeOrder/storeReturn/updateReturnStatus` |
+| Anti self-approval PO | `PurchasingController::approveOrder` (PRD-16 BRU-17) |
+| Stok, transfer, opname | `InventoryController::stocks/movements/indexTransfers/sendTransfer/receiveTransfer/indexOpnames/findOpname` |
 | Monitoring override | `OverrideController::activeOverrides` (`backend/app/Http/Controllers/Api/OverrideController.php:30-42`) |
 | Staf (list/detail/ubah) | `UserController::index/show/update/changeStatus` |
 | Katalog brand | `CatalogController::brandFilter/resolveBrandId/guardProductScope/guardCategoryScope/guardOutletProductBrand` |

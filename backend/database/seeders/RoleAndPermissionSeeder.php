@@ -130,6 +130,8 @@ class RoleAndPermissionSeeder extends Seeder
                     'auth:login', 'org:view', 'outlet:view',
                     'payment-method:manage',
                     'payment:process', 'payment:void',
+                    // Approver belanja org-wide (PRD-14 + PRD-16 BRU-17).
+                    'purchasing:view', 'purchasing:approve',
                     'report:view_sales', 'report:view_financial', 'report:export',
                 ],
             ],
@@ -142,6 +144,9 @@ class RoleAndPermissionSeeder extends Seeder
                     'outlet:view', 'product:view', 'product:create', 'product:update',
                     'category:manage', 'price:manage', 'customer:view', 'report:view_sales', 'report:export',
                     'fnb:manage_recipes',
+                    // Approver PO outlet brand-nya (budget owner); pembuatan PO tetap
+                    // di outlet manager, jadi tidak ada self-approval.
+                    'purchasing:view', 'purchasing:approve',
                     // Governance HQ (template & distribusi) tidak diberikan ke brand.
                     // Override tetap read-only untuk memantau outlet brand-nya.
                     'override:view',
@@ -177,7 +182,9 @@ class RoleAndPermissionSeeder extends Seeder
                     // Outlet Manager hanya memantau override outletnya sendiri (PRD-02 BR-HQ-08).
                     'override:view',
                     'fnb:view_tables', 'fnb:manage_tables', 'fnb:manage_recipes', 'fnb:manage_kds', 'fnb:operate_kds',
-                    'purchasing:view', 'purchasing:manage', 'purchasing:approve', 'purchasing:receive',
+                    // Pembuat PO tidak memegang izin approve — approval oleh Brand
+                    // Manager/Finance Head (PRD-16 BRU-17: approver ≠ actor).
+                    'purchasing:view', 'purchasing:manage', 'purchasing:receive',
                     'retail:view', 'retail:return', 'retail:manage',
                 ],
             ],

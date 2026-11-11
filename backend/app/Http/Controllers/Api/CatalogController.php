@@ -24,10 +24,14 @@ class CatalogController extends Controller
 
     // ─── Brand scope (BR-HQ-13) ───────────────────────────────────────────────
 
-    /** Daftar brand yang boleh dibaca; null berarti tanpa batas brand. */
+    /**
+     * Daftar brand yang boleh dibaca; null berarti tanpa batas brand.
+     * Outlet-scoped (Store Manager) dibatasi ke brand outlet-nya, bukan seluruh
+     * organisasi — kalau tidak, katalog menampilkan produk brand lain.
+     */
     private function brandFilter(User $user): ?array
     {
-        return RoleScope::isBrandScoped($user) ? RoleScope::manageableBrandIds($user) : null;
+        return RoleScope::readableBrandIds($user);
     }
 
     /**

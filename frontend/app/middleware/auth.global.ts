@@ -167,6 +167,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   //     - terminal dapur (/kds, /kds/display)
   //     - denah & layout meja (FRD-13 SC-FNB-01/02/03 — pekerjaan Outlet Manager)
   //     - retur / tukar barang (FRD-21 SC-RTL-01/02 — pekerjaan Kasir & Back Office)
+  //     - stasiun dapur (FRD-13 SC-FNB-07 — pekerjaan Outlet Manager)
   if (roles.includes('SUPERADMIN_HQ') && (
     to.path === '/kds'
     || to.path.startsWith('/kds/')
@@ -176,6 +177,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
     || to.path.startsWith('/admin/fnb/table-layout/')
     || to.path === '/pos/returns'
     || to.path.startsWith('/pos/returns/')
+    || to.path === '/admin/fnb/kds-stations'
+    || to.path.startsWith('/admin/fnb/kds-stations/')
   )) {
     return navigateTo('/')
   }

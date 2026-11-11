@@ -4,6 +4,7 @@ import AdminLayout from '~/layouts/default.vue'
 definePageMeta({ layout: 'default' })
 
 const { $api } = useNuxtApp()
+const { can } = useAuth()
 useHead({ title: 'Suppliers - Purchasing' })
 
 interface Supplier {
@@ -95,6 +96,7 @@ onMounted(load)
         <p class="text-xs text-slate-500">Direktori pemasok & kontak PIC</p>
       </div>
       <button
+        v-if="can('purchasing:manage')"
         class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
         @click="openCreate"
       >+ Supplier Baru</button>
@@ -124,7 +126,7 @@ onMounted(load)
               <th class="px-4 py-3 text-left">Kontak</th>
               <th class="px-4 py-3 text-center">Termin (hari)</th>
               <th class="px-4 py-3 text-center">Status</th>
-              <th class="px-4 py-3 text-right">Aksi</th>
+              <th v-if="can('purchasing:manage')" class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -145,7 +147,7 @@ onMounted(load)
                   :class="s.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'"
                 >{{ s.is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
               </td>
-              <td class="px-4 py-3 text-right space-x-2">
+              <td v-if="can('purchasing:manage')" class="px-4 py-3 text-right space-x-2">
                 <button class="text-xs font-bold text-blue-600 hover:underline cursor-pointer" @click="openEdit(s)">Edit</button>
                 <button class="text-xs font-bold text-slate-500 hover:underline cursor-pointer" @click="toggleActive(s)">
                   {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}

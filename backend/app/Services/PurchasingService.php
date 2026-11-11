@@ -309,16 +309,19 @@ class PurchasingService
     }
 
     /**
-     * Buat retur ke pemasok: kuantitas dikeluarkan dari stok (tipe PURCHASE negatif
-     * tidak diperkenankan di kartu stok, gunakan WASTE dengan notes retur supplier
-     * agar jejak audit tetap jelas) dan status dikembalikan ke PENDING.
+     * Buat retur ke pemasok: kuantitas dikeluarkan dari stok (tipe WASTE agar
+     * jejak audit jelas) dan status dikembalikan ke PENDING.
+     *
+     * Retur wajib merujuk satu surat jalan (goods receipt) — FR-PUR-06 — karena
+     * kuantitas yang boleh diretur dibatasi kuantitas yang benar-benar diterima
+     * pada GR tersebut (FR-PUR-05 outstanding quantity).
      *
      * @param array $lines Setiap baris: [product_id, variant_id?, quantity, unit_cost]
      */
     public function createPurchaseReturn(
         int $organizationId,
         int $supplierId,
-        ?int $goodsReceiptId,
+        int $goodsReceiptId,
         array $lines,
         string $reason = ''
     ): PurchaseReturn {
@@ -326,9 +329,9 @@ class PurchasingService
             throw ValidationException::withMessages(['lines' => 'Minimal satu item retur.']);
         }
 
-        $warehouseId = $goodsReceiptId
-            ? GoodsReceipt::findOrFail($goodsReceiptId)->warehouse_id
-            : null;
+        $warehouseId = GoodsReceipt::findOrFail($goodsReceiptId)->warehouse_id;
+
+        $this->assertReturnableQuantity($goodsReceiptId, $lines);
 
         return DB::transaction(function () use ($organizationId, $supplierId, $goodsReceiptId, $lines, $reason, $warehouseId) {
             $total = 0;
@@ -378,6 +381,111 @@ class PurchasingService
             }
 
             $return->update(['total_amount' => round($total, 2)]);
+
+            return $return->fresh(['items.product', 'supplier']);
+        });
+    }
+
+    /**
+     * Batasi kuantitas retur pada kuantitas yang benar-benar diterima di GR
+     * (FR-PUR-05/06). Retur yang ditolak pemasok mengembalikan barang ke gudang,
+     * sehingga kuotanya dibebaskan lagi.
+     *
+     * @param array $lines Setiap baris: [product_id, variant_id?, quantity, unit_cost]
+     */
+    private function assertReturnableQuantity(int $goodsReceiptId, array $lines): void
+    {
+        $requested = [];
+
+        foreach ($lines as $line) {
+            $qty = (float) $line['quantity'];
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $key = $line['product_id'] . ':' . ($line['variant_id'] ?? 0);
+            $requested[$key] = ($requested[$key] ?? 0) + $qty;
+        }
+
+        foreach ($requested as $key => $qty) {
+            [$productId, $variantId] = array_map('intval', explode(':', $key));
+            $variantId = $variantId ?: null;
+
+            $received = (float) GoodsReceiptItem::where('goods_receipt_id', $goodsReceiptId)
+                ->whereHas('purchaseOrderItem', function ($query) use ($productId, $variantId) {
+                    $query->where('product_id', $productId);
+
+                    $variantId === null
+                        ? $query->whereNull('variant_id')
+                        : $query->where('variant_id', $variantId);
+                })
+                ->sum('quantity_accepted');
+
+            $alreadyReturned = (float) PurchaseReturnItem::where('product_id', $productId)
+                ->when(
+                    $variantId === null,
+                    fn ($query) => $query->whereNull('variant_id'),
+                    fn ($query) => $query->where('variant_id', $variantId),
+                )
+                ->whereHas('purchaseReturn', fn ($query) => $query
+                    ->where('goods_receipt_id', $goodsReceiptId)
+                    ->where('status', '!=', 'REJECTED'))
+                ->sum('quantity');
+
+            $returnable = max(0, $received - $alreadyReturned);
+
+            if ($qty - $returnable > 0.0001) {
+                throw ValidationException::withMessages([
+                    'lines' => "Kuantitas retur melebihi jumlah diterima untuk produk #{$productId} (sisa yang dapat diretur: {$returnable}).",
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Ubah status retur pemasok dengan transisi yang dijaga. Saat retur ditolak
+     * pemasok, barang kembali ke gudang sehingga stok yang dipotong saat retur
+     * dibuat harus dipulihkan (kompensasi mutasi WASTE saat pembuatan).
+     */
+    public function updateReturnStatus(PurchaseReturn $return, string $status): PurchaseReturn
+    {
+        $allowed = [
+            'PENDING' => ['SHIPPED', 'REJECTED'],
+            'SHIPPED' => ['REFUNDED', 'REJECTED'],
+        ];
+
+        if (! in_array($status, $allowed[$return->status] ?? [], true)) {
+            throw ValidationException::withMessages([
+                'status' => "Status retur {$return->status} tidak dapat diubah menjadi {$status}.",
+            ]);
+        }
+
+        return DB::transaction(function () use ($return, $status) {
+            $return->update(['status' => $status]);
+
+            if ($status === 'REJECTED') {
+                $warehouseId = $return->goodsReceipt?->warehouse_id;
+
+                if (! $warehouseId) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Surat jalan retur tidak ditemukan; stok tidak dapat dipulihkan.',
+                    ]);
+                }
+
+                foreach ($return->items as $item) {
+                    $this->inventory->mutateStock(
+                        warehouseId:    $warehouseId,
+                        productId:      $item->product_id,
+                        variantId:      $item->variant_id,
+                        type:           'RETURN',
+                        quantityChange: (float) $item->quantity,
+                        costPerUnit:    (float) $item->unit_cost,
+                        notes:          "Retur pemasok {$return->return_number} ditolak, stok dikembalikan",
+                        referenceType:  'App\\Models\\PurchaseReturn',
+                        referenceId:    $return->id,
+                    );
+                }
+            }
 
             return $return->fresh(['items.product', 'supplier']);
         });

@@ -3,6 +3,7 @@ definePageMeta({ layout: 'default' })
 
 const route = useRoute()
 const { $api } = useNuxtApp()
+const { can } = useAuth()
 useHead({ title: 'Terima Barang - Purchasing' })
 
 interface PoItem {
@@ -110,6 +111,10 @@ onMounted(load)
       <template v-else-if="po">
         <div v-if="!receivingAllowed" class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-sm font-semibold">
           PO harus berstatus APPROVED / PARTIALLY_RECEIVED untuk menerima barang.
+        </div>
+
+        <div v-else-if="!can('purchasing:receive')" class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-sm font-semibold">
+          Anda hanya dapat melihat data PO. Pencatatan penerimaan barang butuh izin <code>purchasing:receive</code>.
         </div>
 
         <div v-else class="bg-white rounded-2xl shadow-sm overflow-hidden">

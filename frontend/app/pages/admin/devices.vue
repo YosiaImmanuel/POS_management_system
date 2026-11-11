@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { token, apiBase, user } = useAuth()
+const { token, apiBase, user, can } = useAuth()
 
 const devices = ref<any[]>([])
 const registers = ref<any[]>([])
@@ -104,9 +104,12 @@ onMounted(async () => {
       </button>
     </div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
-      <!-- Card Buat Register Kasir -->
-      <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 24px;">
+      <!-- Card Buat Register Kasir — butuh device:manage -->
+      <div
+        v-if="can('device:manage')"
+        style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;"
+      >
         <h2 style="font-size: 16px; font-weight: 600; margin: 0 0 12px;">+ Tambah Nomor Kasir (Register)</h2>
         <div style="display: flex; gap: 8px; margin-bottom: 8px;">
           <input v-model="newRegisterNumber" placeholder="No (REG-02)" style="width: 100px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
@@ -124,8 +127,11 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- Card Pairing Perangkat POS Baru -->
-      <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+      <!-- Card Pairing Perangkat POS Baru — butuh device:pair -->
+      <div
+        v-if="can('device:pair')"
+        style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;"
+      >
         <h2 style="font-size: 16px; font-weight: 600; margin: 0 0 12px;">🔗 Aktivasi Perangkat Baru (Pairing)</h2>
         <div style="margin-bottom: 10px;">
           <label style="display: block; font-size: 12px; margin-bottom: 4px;">Nama Perangkat Mesin</label>

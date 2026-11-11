@@ -83,6 +83,29 @@ class RoleScope
         return [];
     }
 
+    /**
+     * Brand yang boleh dibaca aktor pada katalog & inventori.
+     * Null berarti tanpa batas brand (role org-wide). Outlet-scoped (Store
+     * Manager) dibatasi ke brand outlet yang dikelolanya agar katalog dan
+     * dropdown produk tidak menampilkan brand lain dalam organisasi yang sama.
+     */
+    public static function readableBrandIds(User $actor): ?array
+    {
+        if (self::isOrgWide($actor)) {
+            return null;
+        }
+
+        if (self::isBrandScoped($actor)) {
+            return self::manageableBrandIds($actor);
+        }
+
+        return Outlet::whereIn('id', self::manageableOutletIds($actor))
+            ->whereNotNull('brand_id')
+            ->distinct()
+            ->pluck('brand_id')
+            ->all();
+    }
+
     /** Apakah aktor melihat data seluruh organisasi tanpa batas outlet. */
     public static function isOrgWide(User $actor): bool
     {
@@ -144,6 +167,28 @@ class RoleScope
         }
 
         return $actor->outlets->pluck('id')->all();
+    }
+
+    /**
+     * Outlet yang boleh dibaca aktor pada data operasional (purchasing, inventori).
+     * Null berarti tidak dibatasi outlet — hanya untuk role org-wide (HQ, finance,
+     * auditor) yang memang memantau seluruh organisasi.
+     */
+    public static function readableOutletIds(User $actor): ?array
+    {
+        if (self::isOrgWide($actor)) {
+            return null;
+        }
+
+        return self::manageableOutletIds($actor);
+    }
+
+    /** Apakah gudang milik outlet tersebut masih dalam cakupan baca aktor. */
+    public static function canAccessWarehouse(User $actor, ?int $outletId): bool
+    {
+        $ids = self::readableOutletIds($actor);
+
+        return $ids === null || ($outletId !== null && in_array($outletId, $ids, true));
     }
 
     /**

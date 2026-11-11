@@ -264,10 +264,11 @@ class OrganizationController extends Controller
         $query = Warehouse::with(['outlet'])
             ->where('organization_id', $user->organization_id);
 
-        // Regional Manager hanya melihat gudang outlet di regionnya; role org-wide
-        // (HQ, brand, finance, auditor) tetap melihat seluruh gudang organisasi.
-        if (RoleScope::isRegionScoped($user)) {
-            $query->whereIn('outlet_id', RoleScope::manageableOutletIds($user));
+        // Role ter-scope (Outlet/Brand/Regional Manager) hanya melihat gudang outlet
+        // dalam cakupannya; role org-wide (HQ, finance, auditor) melihat seluruhnya.
+        $outletIds = RoleScope::readableOutletIds($user);
+        if ($outletIds !== null) {
+            $query->whereIn('outlet_id', $outletIds);
         }
 
         $warehouses = $query->get();

@@ -715,8 +715,9 @@ function onTableSelected(table: { id: number; table_number: string }) {
 const registerId = ref<number | null>(terminal.value?.register?.id ?? null)
 
 async function resolveRegisterId() {
-  if (registerId.value) return
-
+  // Register yang tersimpan bisa milik outlet lain (login akun kasir outlet
+  // berbeda di browser yang sama), jadi selalu divalidasi ulang ke daftar
+  // register outlet aktif.
   // Pakai endpoint POS (cukup pos:access) — bukan /outlets, karena kasir tidak
   // punya permission outlet:view sehingga /outlets akan 403.
   const fetchRegisters = async (): Promise<any[]> => {
@@ -738,7 +739,8 @@ async function resolveRegisterId() {
     }
   }
 
-  registerId.value = registers[0]?.id ?? null
+  const stillValid = registers.some((r: any) => r.id === registerId.value)
+  if (!stillValid) registerId.value = registers[0]?.id ?? null
 }
 
 // Computed
@@ -835,8 +837,13 @@ onMounted(async () => {
   if (registerId.value) {
     try {
       const data = await $api(`/pos/shifts/current?register_id=${registerId.value}`)
-      if (data.data) shiftStore.setShift(data.data)
-    } catch {}
+      // Selalu sinkronkan: shift yang tersimpan bisa milik kasir/outlet lain.
+      shiftStore.setShift(data.data ?? null)
+    } catch {
+      shiftStore.setShift(null)
+    }
+  } else {
+    shiftStore.setShift(null)
   }
 })
 

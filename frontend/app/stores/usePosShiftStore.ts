@@ -20,7 +20,7 @@ export const usePosShiftStore = defineStore('posShift', () => {
     currentShift.value = shift
   }
 
-  function setRegisterId(id: number) {
+  function setRegisterId(id: number | null) {
     registerId.value = id
   }
 

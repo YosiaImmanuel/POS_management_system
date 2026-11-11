@@ -7,7 +7,9 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseReturn;
 use App\Models\Supplier;
+use App\Models\Warehouse;
 use App\Services\PurchasingService;
+use App\Support\RoleScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -102,8 +104,11 @@ class PurchasingController extends Controller
 
     public function indexOrders(Request $request): JsonResponse
     {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+
         $orders = PurchaseOrder::with(['supplier:id,name,code', 'warehouse:id,name', 'creator:id,name', 'approver:id,name'])
             ->where('organization_id', Auth::user()->organization_id)
+            ->when($outletIds !== null, fn ($q) => $q->whereIn('outlet_id', $outletIds))
             ->when($request->outlet_id, fn ($q) => $q->where('outlet_id', $request->outlet_id))
             ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->when($request->supplier_id, fn ($q) => $q->where('supplier_id', $request->supplier_id))
@@ -127,6 +132,9 @@ class PurchasingController extends Controller
             'items.*.quantity_ordered'        => 'required|numeric|min:0.001',
             'items.*.unit_cost'               => 'required|numeric|min:0',
         ]);
+
+        $this->assertOutletInScope((int) $validated['outlet_id']);
+        $this->assertWarehouseInScope((int) $validated['warehouse_id']);
 
         $outletCode = \App\Models\Outlet::where('organization_id', Auth::user()->organization_id)
             ->findOrFail($validated['outlet_id'])->code ?? 'OUT';
@@ -167,6 +175,8 @@ class PurchasingController extends Controller
 
     public function showOrder(int $id): JsonResponse
     {
+        $this->findOrder($id);
+
         $po = PurchaseOrder::with([
             'items.product', 'items.variant', 'supplier', 'warehouse', 'outlet:id,name,code',
             'creator:id,name', 'approver:id,name',
@@ -180,21 +190,28 @@ class PurchasingController extends Controller
 
     public function submitOrder(int $id): JsonResponse
     {
-        $po = PurchaseOrder::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $po = $this->findOrder($id);
 
         return response()->json(['data' => $this->purchasing->submitForApproval($po), 'message' => 'PO diajukan untuk persetujuan.']);
     }
 
     public function approveOrder(int $id): JsonResponse
     {
-        $po = PurchaseOrder::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $po = $this->findOrder($id);
+
+        // PRD-16 BRU-17: approver tidak boleh orang yang membuat PO.
+        abort_if(
+            (int) $po->created_by === (int) Auth::id(),
+            403,
+            'Anda tidak dapat menyetujui PO yang Anda buat sendiri.',
+        );
 
         return response()->json(['data' => $this->purchasing->approve($po), 'message' => 'PO disetujui.']);
     }
 
     public function cancelOrder(int $id): JsonResponse
     {
-        $po = PurchaseOrder::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+        $po = $this->findOrder($id);
 
         return response()->json(['data' => $this->purchasing->cancel($po), 'message' => 'PO dibatalkan.']);
     }
@@ -214,7 +231,7 @@ class PurchasingController extends Controller
             'lines.*.expiry_date'                => 'nullable|date',
         ]);
 
-        $po = PurchaseOrder::where('organization_id', Auth::user()->organization_id)->findOrFail($poId);
+        $po = $this->findOrder($poId);
 
         // Item GR wajib berasal dari PO yang sedang diterima (bukan PO/tenant lain)
         $poItemIds = collect($validated['lines'])->pluck('purchase_order_item_id')->unique();
@@ -241,8 +258,15 @@ class PurchasingController extends Controller
 
     public function indexReturns(): JsonResponse
     {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+
         $returns = PurchaseReturn::with(['supplier:id,name,code', 'items.product:id,name', 'creator:id,name'])
             ->where('organization_id', Auth::user()->organization_id)
+            // Retur tidak menyimpan outlet; cakupannya diturunkan dari PO asal GR.
+            ->when($outletIds !== null, fn ($q) => $q->whereHas(
+                'goodsReceipt.purchaseOrder',
+                fn ($po) => $po->whereIn('outlet_id', $outletIds),
+            ))
             ->latest('id')
             ->get();
 
@@ -253,7 +277,8 @@ class PurchasingController extends Controller
     {
         $validated = $request->validate([
             'supplier_id'        => ['required', $this->orgExists('suppliers')],
-            'goods_receipt_id'   => 'nullable|exists:goods_receipts,id',
+            // FR-PUR-06: retur wajib merujuk surat jalan — dasar validasi qty diterima.
+            'goods_receipt_id'   => 'required|exists:goods_receipts,id',
             'reason'             => 'nullable|string',
             'lines'                   => 'required|array|min:1',
             'lines.*.product_id'      => ['required', $this->orgExists('products')],
@@ -262,20 +287,28 @@ class PurchasingController extends Controller
             'lines.*.unit_cost'       => 'required|numeric|min:0',
         ]);
 
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+
         // goods_receipt_id (tanpa kolom organization_id) wajib milik PO organisasi ini
-        if (! empty($validated['goods_receipt_id'])) {
-            $owned = \App\Models\GoodsReceipt::where('id', $validated['goods_receipt_id'])
-                ->whereHas('purchaseOrder')
-                ->exists();
-            if (! $owned) {
-                return response()->json(['message' => 'Surat jalan tidak valid.'], 422);
-            }
+        $receipt = \App\Models\GoodsReceipt::with('purchaseOrder:id,organization_id,outlet_id')
+            ->where('id', $validated['goods_receipt_id'])
+            ->whereHas('purchaseOrder', fn ($po) => $po->where('organization_id', Auth::user()->organization_id))
+            ->first();
+
+        if (! $receipt) {
+            return response()->json(['message' => 'Surat jalan tidak valid.'], 422);
         }
+
+        abort_if(
+            $outletIds !== null && ! in_array((int) $receipt->purchaseOrder->outlet_id, $outletIds, true),
+            403,
+            'Surat jalan berada di luar cakupan akses Anda.',
+        );
 
         $return = $this->purchasing->createPurchaseReturn(
             Auth::user()->organization_id,
             $validated['supplier_id'],
-            $validated['goods_receipt_id'] ?? null,
+            $validated['goods_receipt_id'],
             $validated['lines'],
             $validated['reason'] ?? '',
         );
@@ -289,9 +322,58 @@ class PurchasingController extends Controller
             'status' => 'required|in:SHIPPED,REFUNDED,REJECTED',
         ]);
 
-        $return = PurchaseReturn::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
-        $return->update(['status' => $validated['status']]);
+        $return = PurchaseReturn::with('goodsReceipt.purchaseOrder:id,outlet_id')
+            ->where('organization_id', Auth::user()->organization_id)
+            ->findOrFail($id);
 
-        return response()->json(['data' => $return->fresh(), 'message' => "Status retur: {$return->status}."]);
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+        if ($outletIds !== null) {
+            $outletId = $return->goodsReceipt?->purchaseOrder?->outlet_id;
+
+            abort_unless(
+                $outletId !== null && in_array((int) $outletId, $outletIds, true),
+                403,
+                'Retur berada di luar cakupan akses Anda.',
+            );
+        }
+
+        // Transisi status + pemulihan stok saat retur ditolak pemasok.
+        $return = $this->purchasing->updateReturnStatus($return, $validated['status']);
+
+        return response()->json(['data' => $return, 'message' => "Status retur: {$return->status}."]);
+    }
+
+    // ─── Scope Helpers ─────────────────────────────────────────────────────────
+
+    /** PO harus berada di outlet yang boleh diakses aktor (PRD-14 FR-PUR-10). */
+    private function findOrder(int $id): PurchaseOrder
+    {
+        $po = PurchaseOrder::where('organization_id', Auth::user()->organization_id)->findOrFail($id);
+
+        $this->assertOutletInScope((int) $po->outlet_id);
+
+        return $po;
+    }
+
+    private function assertOutletInScope(int $outletId): void
+    {
+        $ids = RoleScope::readableOutletIds(Auth::user());
+
+        abort_if(
+            $ids !== null && ! in_array($outletId, $ids, true),
+            403,
+            'Outlet berada di luar cakupan akses Anda.',
+        );
+    }
+
+    private function assertWarehouseInScope(int $warehouseId): void
+    {
+        $outletId = Warehouse::whereKey($warehouseId)->value('outlet_id');
+
+        abort_unless(
+            RoleScope::canAccessWarehouse(Auth::user(), $outletId === null ? null : (int) $outletId),
+            403,
+            'Gudang berada di luar cakupan akses Anda.',
+        );
     }
 }

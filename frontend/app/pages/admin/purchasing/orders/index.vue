@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'default' })
 
 const { $api } = useNuxtApp()
+const { can, user } = useAuth()
 useHead({ title: 'Purchase Orders - Purchasing' })
 
 interface PoItem {
@@ -11,7 +12,7 @@ interface PoItem {
 }
 
 interface PurchaseOrder {
-  id: number; po_number: string; status: string
+  id: number; po_number: string; status: string; created_by?: number
   supplier: { name: string } | null
   warehouse: { name: string } | null
   outlet?: { name: string } | null
@@ -37,6 +38,12 @@ const form = ref({
   notes: '',
   items: [{ product_id: null as number | null, quantity_ordered: 1, unit_cost: 0 }] as any[],
 })
+
+// PO wajib punya outlet; gudang pusat (outlet_id null) tidak bisa jadi tujuan PO.
+const poWarehouses = computed(() => warehouses.value.filter((w: any) => w.outlet_id))
+const selectedOutletId = computed(
+  () => poWarehouses.value.find((w: any) => w.id === form.value.warehouse_id)?.outlet_id ?? null,
+)
 
 async function load() {
   loading.value = true
@@ -77,11 +84,17 @@ function removeItem(idx: number) {
 }
 
 async function createOrder() {
+  if (!selectedOutletId.value) {
+    error.value = 'Pilih gudang yang terikat pada outlet.'
+    return
+  }
+
   saving.value = true
   error.value = ''
   try {
     const payload = {
       ...form.value,
+      outlet_id: selectedOutletId.value,
       items: form.value.items
         .filter((i) => i.product_id && Number(i.quantity_ordered) > 0)
         .map((i) => ({
@@ -122,7 +135,11 @@ const statusBadge: Record<string, string> = {
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v || 0)
 
-onMounted(async () => { await load(); await loadFormDeps() })
+onMounted(async () => {
+  await load()
+  // Dropdown supplier/gudang/produk hanya dipakai form PO baru.
+  if (can('purchasing:manage')) await loadFormDeps()
+})
 </script>
 
 <template>
@@ -138,6 +155,7 @@ onMounted(async () => { await load(); await loadFormDeps() })
           <option v-for="(cls, st) in statusBadge" :key="st" :value="st">{{ st }}</option>
         </select>
         <button
+          v-if="can('purchasing:manage')"
           class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
           @click="showForm = true"
         >+ PO Baru</button>
@@ -166,10 +184,12 @@ onMounted(async () => { await load(); await loadFormDeps() })
           </div>
           <div class="flex items-center gap-2">
             <span class="font-black text-blue-600">{{ formatCurrency(po.total_amount) }}</span>
-            <button v-if="po.status === 'DRAFT'" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer" @click="act(po, 'submit')">Ajukan</button>
-            <button v-if="po.status === 'SUBMITTED'" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer" @click="act(po, 'approve')">Setujui</button>
-            <button v-if="['DRAFT','SUBMITTED'].includes(po.status)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 cursor-pointer" @click="act(po, 'cancel')">Batal</button>
-            <NuxtLink :to="`/admin/purchasing/receiving/${po.id}`" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 cursor-pointer">Terima Barang</NuxtLink>
+            <button v-if="po.status === 'DRAFT' && can('purchasing:manage')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer" @click="act(po, 'submit')">Ajukan</button>
+            <button
+              v-if="po.status === 'SUBMITTED' && can('purchasing:approve') && po.created_by !== user?.id"
+               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer" @click="act(po, 'approve')">Setujui</button>
+            <button v-if="['DRAFT','SUBMITTED'].includes(po.status) && can('purchasing:manage')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 cursor-pointer" @click="act(po, 'cancel')">Batal</button>
+            <NuxtLink v-if="can('purchasing:receive')" :to="`/admin/purchasing/receiving/${po.id}`" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 cursor-pointer">Terima Barang</NuxtLink>
           </div>
         </div>
 
@@ -202,7 +222,7 @@ onMounted(async () => { await load(); await loadFormDeps() })
             <label class="block text-xs font-bold text-slate-600 mb-1">Gudang Tujuan *</label>
             <select v-model.number="form.warehouse_id" class="w-full border border-slate-200 rounded-lg px-3 py-2">
               <option :value="null" disabled>Pilih gudang</option>
-              <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+              <option v-for="w in poWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
             </select>
           </div>
           <div>

@@ -75,6 +75,7 @@ class RetailService
 
     /**
      * Verifikasi keabsahan struk untuk retur:
+     * - struk milik outlet retur (bukan outlet lain dalam organisasi)
      * - order COMPLETED
      * - tanggal transaksi dalam batas retur hari
      * - daftar item beserta sisa kuantitas yang dapat diretur
@@ -82,13 +83,14 @@ class RetailService
     public function lookupReceipt(string $orderNumber, int $outletId): array
     {
         $order = Order::with(['items.product', 'items.variant', 'customer', 'payments'])
+            ->where('outlet_id', $outletId)
             ->where('order_number', $orderNumber)
             ->where('status', 'COMPLETED')
             ->first();
 
         if (!$order) {
             throw ValidationException::withMessages([
-                'order_number' => 'Struk tidak ditemukan atau bukan transaksi lunas.',
+                'order_number' => 'Struk tidak ditemukan di outlet ini atau bukan transaksi lunas.',
             ]);
         }
 
@@ -151,9 +153,18 @@ class RetailService
             throw ValidationException::withMessages(['return_type' => 'Tipe retur tidak valid.']);
         }
 
+        // Struk harus milik outlet retur: mencegah retur lintas outlet yang akan
+        // memulihkan stok ke gudang yang salah.
         $order = Order::with('items')->where('order_number', $orderNumber)
+            ->where('outlet_id', $returnOutletId)
             ->where('status', 'COMPLETED')
-            ->firstOrFail();
+            ->first();
+
+        if (! $order) {
+            throw ValidationException::withMessages([
+                'receipt_no' => 'Struk tidak ditemukan di outlet ini atau bukan transaksi lunas.',
+            ]);
+        }
 
         $outlet = \App\Models\Outlet::findOrFail($returnOutletId);
 

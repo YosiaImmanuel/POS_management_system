@@ -24,6 +24,9 @@ class Order extends Model
         'service_charge_amount' => 'decimal:2',
         'rounding_amount'       => 'decimal:2',
         'total_amount'          => 'decimal:2',
+        // Tanpa cast ini transaction_time terbaca sebagai string mentah dari DB
+        // sehingga perhitungan batas retur (diffInDays) gagal.
+        'transaction_time'      => 'datetime',
     ];
 
     public function outlet(): BelongsTo

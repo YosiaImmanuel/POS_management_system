@@ -94,6 +94,9 @@ const navGroups: NavGroup[] = [
     items: [
       { name: 'Stok & Inventori', to: '/admin/inventory', permission: 'inventory:view' },
       { name: 'Gudang Cabang', to: '/admin/warehouses', permission: 'warehouse:view' },
+      // Pengadaan berlaku untuk F&B maupun retail (PRD-14), bukan modul retail saja.
+      { name: 'Pembelian', to: '/admin/purchasing/orders', permission: 'purchasing:view' },
+      { name: 'Supplier', to: '/admin/purchasing/suppliers', permission: 'purchasing:view' },
       { name: 'Batch & Kedaluwarsa', to: '/admin/retail/expiry-tracker', permission: 'retail:view', businessType: 'RETAIL' },
     ],
   },
@@ -125,7 +128,7 @@ const navGroups: NavGroup[] = [
       { name: 'Template Konfigurasi', to: '/admin/config-templates', permission: 'template:view' },
       { name: 'Distribusi Konfigurasi', to: '/admin/distribution', permission: 'distribution:view' },
       // Konfigurasi stasiun dapur = pengaturan routing, bukan operasional harian.
-      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', permission: 'fnb:manage_kds', businessType: 'FNB' },
+      { name: 'Stasiun Dapur (KDS)', to: '/admin/fnb/kds-stations', permission: 'fnb:manage_kds', businessType: 'FNB', hiddenForRoles: ['SUPERADMIN_HQ'] },
       { name: 'Kebijakan Override', to: '/admin/override-policies', permission: 'override:manage' },
       { name: 'Monitoring Override', to: '/admin/override-monitoring', permission: 'override:view' },
       { name: 'Metode Pembayaran', to: '/admin/payment-methods', permission: 'payment-method:manage' },
