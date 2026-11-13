@@ -189,7 +189,12 @@ onMounted(async () => {
               v-if="po.status === 'SUBMITTED' && can('purchasing:approve') && po.created_by !== user?.id"
                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer" @click="act(po, 'approve')">Setujui</button>
             <button v-if="['DRAFT','SUBMITTED'].includes(po.status) && can('purchasing:manage')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 cursor-pointer" @click="act(po, 'cancel')">Batal</button>
-            <NuxtLink v-if="can('purchasing:receive')" :to="`/admin/purchasing/receiving/${po.id}`" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 cursor-pointer">Terima Barang</NuxtLink>
+            <!-- Penerimaan hanya untuk PO yang sudah disetujui (FR-PUR-04). -->
+            <NuxtLink
+              v-if="can('purchasing:receive') && ['APPROVED', 'PARTIALLY_RECEIVED'].includes(po.status)"
+              :to="`/admin/purchasing/receiving/${po.id}`"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 cursor-pointer"
+            >Terima Barang</NuxtLink>
           </div>
         </div>
 

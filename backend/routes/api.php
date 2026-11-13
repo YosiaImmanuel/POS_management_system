@@ -279,9 +279,15 @@ Route::prefix('v1')->group(function () {
             Route::post('/orders/{id}/cancel', [PurchasingController::class, 'cancelOrder'])->middleware(CheckUserPermission::class . ':purchasing:manage');
             Route::post('/orders/{id}/goods-receipt', [PurchasingController::class, 'storeGoodsReceipt'])->middleware(CheckUserPermission::class . ':purchasing:receive');
 
+            // Surat jalan sebagai dasar retur (FR-PUR-06) + sisa qty yang boleh diretur.
+            Route::get('/goods-receipts', [PurchasingController::class, 'indexGoodsReceipts'])->middleware(CheckUserPermission::class . ':purchasing:view');
+            Route::get('/goods-receipts/{id}/returnable', [PurchasingController::class, 'returnableLines'])->middleware(CheckUserPermission::class . ':purchasing:view');
+
             Route::get('/returns', [PurchasingController::class, 'indexReturns'])->middleware(CheckUserPermission::class . ':purchasing:view');
             Route::post('/returns', [PurchasingController::class, 'storeReturn'])->middleware(CheckUserPermission::class . ':purchasing:manage');
-            Route::patch('/returns/{id}/status', [PurchasingController::class, 'updateReturnStatus'])->middleware(CheckUserPermission::class . ':purchasing:manage');
+            // Status retur boleh diubah pengelola (SHIPPED di bawah ambang) maupun
+            // approver (SHIPPED untuk retur bernilai besar — FR-PUR-09).
+            Route::patch('/returns/{id}/status', [PurchasingController::class, 'updateReturnStatus'])->middleware(CheckUserPermission::class . ':purchasing:manage,purchasing:approve');
         });
 
         // ─── FASE 2: Retail Operations (FRD-21) ──────────────────────────────

@@ -6,11 +6,13 @@ use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Models\OutletSetting;
 use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseReturn;
 use App\Models\PurchaseReturnItem;
 use App\Models\Stock;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -382,7 +384,7 @@ class PurchasingService
 
             $return->update(['total_amount' => round($total, 2)]);
 
-            return $return->fresh(['items.product', 'supplier']);
+            return $return->fresh(['items.product', 'supplier', 'approver:id,name']);
         });
     }
 
@@ -447,7 +449,7 @@ class PurchasingService
      * pemasok, barang kembali ke gudang sehingga stok yang dipotong saat retur
      * dibuat harus dipulihkan (kompensasi mutasi WASTE saat pembuatan).
      */
-    public function updateReturnStatus(PurchaseReturn $return, string $status): PurchaseReturn
+    public function updateReturnStatus(PurchaseReturn $return, string $status, User $actor): PurchaseReturn
     {
         $allowed = [
             'PENDING' => ['SHIPPED', 'REJECTED'],
@@ -460,8 +462,40 @@ class PurchasingService
             ]);
         }
 
-        return DB::transaction(function () use ($return, $status) {
-            $return->update(['status' => $status]);
+        // PRD-14 FR-PUR-09 + PRD-16 BRU-17: barang keluar gudang lewat retur
+        // bernilai besar wajib disetujui pemegang purchasing:approve yang bukan
+        // pembuat retur (anti self-approval).
+        $needsApproval = $status === 'SHIPPED' && $return->requiresApproval();
+
+        if ($needsApproval) {
+            if (! $actor->hasPermission('purchasing:approve')) {
+                throw ValidationException::withMessages([
+                    'status' => 'Retur senilai ' . number_format((float) $return->total_amount, 0, ',', '.')
+                        . ' memerlukan persetujuan Brand Manager / Finance Head sebelum barang dikirim.',
+                ]);
+            }
+
+            if ((int) $return->created_by === (int) $actor->id) {
+                throw ValidationException::withMessages([
+                    'status' => 'Anda tidak dapat menyetujui retur yang Anda buat sendiri.',
+                ]);
+            }
+        } elseif (! $actor->hasPermission('purchasing:manage')) {
+            // Approver tidak otomatis boleh mengirim/menolak retur bernilai kecil.
+            throw ValidationException::withMessages([
+                'status' => 'Hanya pengelola pembelian yang dapat mengubah status retur ini.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($return, $status, $actor, $needsApproval) {
+            $attributes = ['status' => $status];
+
+            if ($needsApproval) {
+                $attributes['approved_by'] = $actor->id;
+                $attributes['approved_at'] = now();
+            }
+
+            $return->update($attributes);
 
             if ($status === 'REJECTED') {
                 $warehouseId = $return->goodsReceipt?->warehouse_id;
@@ -487,7 +521,7 @@ class PurchasingService
                 }
             }
 
-            return $return->fresh(['items.product', 'supplier']);
+            return $return->fresh(['items.product', 'supplier', 'approver:id,name']);
         });
     }
 }

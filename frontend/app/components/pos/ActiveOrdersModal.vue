@@ -380,6 +380,11 @@ async function loadHistory() {
 
 /** Sisa nominal yang masih bisa direfund pada satu payment. */
 function paymentRefundable(payment: any): number {
+  // Backend sudah memperhitungkan retur tunai pelanggan pada nilai ini.
+  if (payment.refundable_amount !== undefined && payment.refundable_amount !== null) {
+    return Math.max(0, Number(payment.refundable_amount))
+  }
+
   const net = Number(payment.amount_paid) - Number(payment.change_returned ?? 0)
   return Math.max(0, net - Number(payment.refunded_amount ?? 0))
 }

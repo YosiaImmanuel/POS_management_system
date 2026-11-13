@@ -96,6 +96,7 @@ const navGroups: NavGroup[] = [
       { name: 'Gudang Cabang', to: '/admin/warehouses', permission: 'warehouse:view' },
       // Pengadaan berlaku untuk F&B maupun retail (PRD-14), bukan modul retail saja.
       { name: 'Pembelian', to: '/admin/purchasing/orders', permission: 'purchasing:view' },
+      { name: 'Retur Pembelian', to: '/admin/purchasing/returns', permission: 'purchasing:view' },
       { name: 'Supplier', to: '/admin/purchasing/suppliers', permission: 'purchasing:view' },
       { name: 'Batch & Kedaluwarsa', to: '/admin/retail/expiry-tracker', permission: 'retail:view', businessType: 'RETAIL' },
     ],

@@ -168,7 +168,17 @@ class RetailService
 
         $outlet = \App\Models\Outlet::findOrFail($returnOutletId);
 
-        return DB::transaction(function () use ($order, $outlet, $returnOutletId, $returnType, $lines, $reason, $supervisorId) {
+        // Dana yang masih boleh dikembalikan lewat retur: pembayaran bersih
+        // dikurangi refund POS dan retur tunai sebelumnya. Mencegah kas keluar
+        // dua kali untuk transaksi yang sama (refund dulu, lalu retur).
+        $netPaid = (float) $order->payments()->sum('amount_paid') - (float) $order->payments()->sum('change_returned');
+        $cashRefundedViaPos = (float) $order->payments()->sum('refunded_amount');
+        $cashReturnedBefore = (float) OrderReturn::where('original_order_id', $order->id)
+            ->where('return_type', 'REFUND_CASH')
+            ->sum('total_refund_amount');
+        $remainingCash = max(0, $netPaid - $cashRefundedViaPos - $cashReturnedBefore);
+
+        return DB::transaction(function () use ($order, $outlet, $returnOutletId, $returnType, $lines, $reason, $supervisorId, $remainingCash) {
             $orderItemIds = collect($lines)->pluck('original_order_item_id');
             $orderItems   = OrderItem::whereIn('id', $orderItemIds)->where('order_id', $order->id)->get()->keyBy('id');
 
@@ -252,6 +262,13 @@ class RetailService
                     ProductSerial::where('order_item_id', $item->id)
                         ->update(['status' => 'RETURNED']);
                 }
+            }
+
+            if ($returnType === 'REFUND_CASH' && $totalRefund - $remainingCash > 0.009) {
+                throw ValidationException::withMessages([
+                    'lines' => 'Nilai retur melebihi dana yang belum dikembalikan (sisa: '
+                        . number_format($remainingCash, 0, ',', '.') . ').',
+                ]);
             }
 
             $return->update(['total_refund_amount' => round($totalRefund, 2)]);

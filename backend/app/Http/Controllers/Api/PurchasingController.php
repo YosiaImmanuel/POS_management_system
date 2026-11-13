@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\GoodsReceipt;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseReturn;
+use App\Models\PurchaseReturnItem;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Services\PurchasingService;
@@ -256,21 +258,36 @@ class PurchasingController extends Controller
 
     // ─── Purchase Returns ──────────────────────────────────────────────────────
 
-    public function indexReturns(): JsonResponse
+    public function indexReturns(Request $request): JsonResponse
     {
         $outletIds = RoleScope::readableOutletIds(Auth::user());
 
-        $returns = PurchaseReturn::with(['supplier:id,name,code', 'items.product:id,name', 'creator:id,name'])
+        $returns = PurchaseReturn::with([
+            'supplier:id,name,code',
+            'items.product:id,name',
+            'creator:id,name',
+            'approver:id,name',
+            'goodsReceipt:id,grn_number,delivery_order_number,warehouse_id',
+            'goodsReceipt.purchaseOrder:id,po_number,outlet_id',
+            'goodsReceipt.purchaseOrder.outlet:id,name',
+        ])
             ->where('organization_id', Auth::user()->organization_id)
             // Retur tidak menyimpan outlet; cakupannya diturunkan dari PO asal GR.
             ->when($outletIds !== null, fn ($q) => $q->whereHas(
                 'goodsReceipt.purchaseOrder',
                 fn ($po) => $po->whereIn('outlet_id', $outletIds),
             ))
+            ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->latest('id')
             ->get();
 
-        return response()->json(['data' => $returns]);
+        // Ambang approval ikut dikirim agar UI bisa memperingatkan sebelum submit.
+        return response()->json([
+            'data' => $returns,
+            'meta' => [
+                'approval_threshold' => (float) config('purchasing.return_approval_threshold', 1_000_000),
+            ],
+        ]);
     }
 
     public function storeReturn(Request $request): JsonResponse
@@ -337,13 +354,120 @@ class PurchasingController extends Controller
             );
         }
 
-        // Transisi status + pemulihan stok saat retur ditolak pemasok.
-        $return = $this->purchasing->updateReturnStatus($return, $validated['status']);
+        // Transisi status + approval (bila nilai retur melewati ambang policy)
+        // + pemulihan stok saat retur ditolak pemasok.
+        $return = $this->purchasing->updateReturnStatus($return, $validated['status'], Auth::user());
 
         return response()->json(['data' => $return, 'message' => "Status retur: {$return->status}."]);
     }
 
     // ─── Scope Helpers ─────────────────────────────────────────────────────────
+
+    /**
+     * Daftar surat jalan (goods receipt) yang bisa dijadikan dasar retur —
+     * FR-PUR-06 mewajibkan retur merujuk purchase/receiving.
+     */
+    public function indexGoodsReceipts(Request $request): JsonResponse
+    {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+        $orgId     = Auth::user()->organization_id;
+
+        $receipts = GoodsReceipt::with([
+            'purchaseOrder:id,po_number,supplier_id,outlet_id,warehouse_id',
+            'purchaseOrder.supplier:id,name,code',
+            'purchaseOrder.outlet:id,name',
+            'warehouse:id,name',
+        ])
+            ->where('status', 'ACCEPTED')
+            ->whereHas('purchaseOrder', function ($po) use ($orgId, $outletIds) {
+                $po->where('organization_id', $orgId);
+
+                if ($outletIds !== null) {
+                    $po->whereIn('outlet_id', $outletIds);
+                }
+            })
+            ->when($request->q, fn ($q) => $q->where(fn ($s) => $s
+                ->whereRaw('LOWER(grn_number) LIKE ?', ['%' . mb_strtolower($request->q) . '%'])
+                ->orWhereRaw('LOWER(delivery_order_number) LIKE ?', ['%' . mb_strtolower($request->q) . '%'])))
+            ->latest('id')
+            ->get();
+
+        return response()->json(['data' => $receipts]);
+    }
+
+    /**
+     * Rincian surat jalan beserta sisa kuantitas yang masih boleh diretur.
+     * Sisa = diterima − yang sudah diretur (retur REJECTED dibebaskan lagi).
+     */
+    public function returnableLines(int $id): JsonResponse
+    {
+        $outletIds = RoleScope::readableOutletIds(Auth::user());
+        $orgId     = Auth::user()->organization_id;
+
+        $receipt = GoodsReceipt::with([
+            'purchaseOrder:id,po_number,supplier_id,outlet_id',
+            'purchaseOrder.supplier:id,name,code',
+            'warehouse:id,name',
+            'items.purchaseOrderItem.product:id,name,sku,unit',
+            'items.purchaseOrderItem.variant:id,name',
+        ])
+            ->where('status', 'ACCEPTED')
+            ->whereHas('purchaseOrder', function ($po) use ($orgId, $outletIds) {
+                $po->where('organization_id', $orgId);
+
+                if ($outletIds !== null) {
+                    $po->whereIn('outlet_id', $outletIds);
+                }
+            })
+            ->findOrFail($id);
+
+        $returned = PurchaseReturnItem::whereHas('purchaseReturn', fn ($q) => $q
+            ->where('goods_receipt_id', $receipt->id)
+            ->where('status', '!=', 'REJECTED'))
+            ->selectRaw('product_id, variant_id, SUM(quantity) as total_quantity')
+            ->groupBy('product_id', 'variant_id')
+            ->get()
+            ->keyBy(fn ($row) => $row->product_id . ':' . ($row->variant_id ?? 0));
+
+        $lines = $receipt->items
+            ->groupBy(fn ($item) => $item->purchaseOrderItem->product_id
+                . ':' . ($item->purchaseOrderItem->variant_id ?? 0))
+            ->map(function ($rows) use ($returned) {
+                $poItem = $rows->first()->purchaseOrderItem;
+                $key    = $poItem->product_id . ':' . ($poItem->variant_id ?? 0);
+
+                $accepted  = (float) $rows->sum('quantity_accepted');
+                $returnedQty = (float) ($returned[$key]->total_quantity ?? 0);
+
+                return [
+                    'product_id'          => $poItem->product_id,
+                    'variant_id'          => $poItem->variant_id,
+                    'product_name'        => $poItem->product?->name,
+                    'variant_name'        => $poItem->variant?->name,
+                    'unit'                => $poItem->product?->unit,
+                    'quantity_accepted'   => $accepted,
+                    'quantity_returned'   => $returnedQty,
+                    'quantity_returnable' => max(0, $accepted - $returnedQty),
+                    'unit_cost'           => (float) $poItem->unit_cost,
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'data' => [
+                'goods_receipt' => [
+                    'id'                    => $receipt->id,
+                    'grn_number'            => $receipt->grn_number,
+                    'delivery_order_number' => $receipt->delivery_order_number,
+                    'received_date'         => $receipt->received_date?->toDateString(),
+                    'warehouse'             => $receipt->warehouse?->name,
+                    'po_number'             => $receipt->purchaseOrder?->po_number,
+                    'supplier'              => $receipt->purchaseOrder?->supplier,
+                ],
+                'lines' => $lines,
+            ],
+        ]);
+    }
 
     /** PO harus berada di outlet yang boleh diakses aktor (PRD-14 FR-PUR-10). */
     private function findOrder(int $id): PurchaseOrder

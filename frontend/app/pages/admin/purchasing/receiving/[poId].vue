@@ -49,6 +49,24 @@ async function load() {
 }
 
 const receivingAllowed = computed(() => ['APPROVED', 'PARTIALLY_RECEIVED'].includes(po.value?.status))
+
+// Penerimaan ditutup bukan hanya karena belum disetujui — PO yang sudah lunas
+// diterima atau dibatalkan juga tidak bisa menerima barang. Pesannya dibedakan
+// agar tidak terbaca seperti kesalahan saat PO sebenarnya sudah selesai.
+const blockedNotice = computed(() => {
+  switch (po.value?.status) {
+    case 'FULLY_RECEIVED':
+      return { tone: 'info', text: 'PO ini sudah diterima seluruhnya. Semua barang sudah masuk stok.' }
+    case 'CANCELLED':
+      return { tone: 'danger', text: 'PO dibatalkan, sehingga tidak dapat menerima barang.' }
+    case 'DRAFT':
+      return { tone: 'warning', text: 'PO masih draft. Ajukan lalu setujui PO sebelum menerima barang.' }
+    case 'SUBMITTED':
+      return { tone: 'warning', text: 'PO belum disetujui. Menunggu persetujuan Brand Manager / Finance Head.' }
+    default:
+      return { tone: 'warning', text: 'PO harus berstatus APPROVED / PARTIALLY_RECEIVED untuk menerima barang.' }
+  }
+})
 const hasLines = computed(() =>
   Object.values(lines.value).some((l: any) => Number(l.quantity_accepted) > 0 || Number(l.quantity_rejected) > 0)
 )
@@ -109,8 +127,16 @@ onMounted(load)
       <div v-if="loading" class="py-10 text-center text-sm text-slate-400">Memuat PO...</div>
 
       <template v-else-if="po">
-        <div v-if="!receivingAllowed" class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-sm font-semibold">
-          PO harus berstatus APPROVED / PARTIALLY_RECEIVED untuk menerima barang.
+        <div
+          v-if="!receivingAllowed"
+          class="p-4 border rounded-xl text-sm font-semibold"
+          :class="{
+            'bg-emerald-50 border-emerald-200 text-emerald-700': blockedNotice.tone === 'info',
+            'bg-rose-50 border-rose-200 text-rose-700': blockedNotice.tone === 'danger',
+            'bg-amber-50 border-amber-200 text-amber-700': blockedNotice.tone === 'warning',
+          }"
+        >
+          {{ blockedNotice.text }}
         </div>
 
         <div v-else-if="!can('purchasing:receive')" class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-sm font-semibold">

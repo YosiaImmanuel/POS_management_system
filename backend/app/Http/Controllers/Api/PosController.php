@@ -11,6 +11,8 @@ use App\Models\HeldOrder;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemModifier;
+use App\Models\OrderReturn;
+use App\Models\OrderReturnItem;
 use App\Models\ApprovalRequest;
 use App\Models\OutletProduct;
 use App\Models\OutletSetting;
@@ -551,6 +553,25 @@ class PosController extends Controller
             ->limit($request->integer('limit', 20))
             ->get();
 
+        // Sisa dana yang masih boleh direfund per pembayaran, sudah dikurangi
+        // retur tunai pelanggan — dipakai UI untuk mematikan tombol Refund.
+        $orders->each(function (Order $order) {
+            $cashReturned = (float) OrderReturn::where('original_order_id', $order->id)
+                ->where('return_type', 'REFUND_CASH')
+                ->sum('total_refund_amount');
+
+            $netPaid = (float) $order->payments->sum(fn ($p) => (float) $p->amount_paid - (float) $p->change_returned);
+            $remaining = max(0, $netPaid - (float) $order->payments->sum('refunded_amount') - $cashReturned);
+
+            foreach ($order->payments as $payment) {
+                $paymentNet = (float) $payment->amount_paid - (float) $payment->change_returned - (float) $payment->refunded_amount;
+                $allocated  = min(max(0, $paymentNet), $remaining);
+
+                $payment->refundable_amount = round($allocated, 2);
+                $remaining = max(0, $remaining - $allocated);
+            }
+        });
+
         return response()->json(['data' => $orders]);
     }
 
@@ -954,9 +975,26 @@ class PosController extends Controller
             return response()->json(['message' => 'Hanya pembayaran berstatus SUCCESS yang dapat direfund.'], 422);
         }
 
-        $refundable = (float) $payment->amount_paid - (float) $payment->change_returned - (float) $payment->refunded_amount;
+        // Retur pelanggan ber-tipe REFUND_CASH sudah mengembalikan uang sekaligus
+        // stok, jadi nominalnya ikut mengurangi sisa dana order — mencegah refund
+        // ganda atas transaksi yang sama.
+        $cashReturned = (float) OrderReturn::where('original_order_id', $order->id)
+            ->where('return_type', 'REFUND_CASH')
+            ->sum('total_refund_amount');
+
+        $netPaidTotal  = (float) $order->payments()->sum('amount_paid') - (float) $order->payments()->sum('change_returned');
+        $refundedTotal = (float) $order->payments()->sum('refunded_amount');
+        $orderRemaining = $netPaidTotal - $refundedTotal - $cashReturned;
+
+        $paymentRefundable = (float) $payment->amount_paid - (float) $payment->change_returned - (float) $payment->refunded_amount;
+        $refundable = min($paymentRefundable, max(0, $orderRemaining));
+
         if ($refundable <= 0) {
-            return response()->json(['message' => 'Tidak ada saldo refund tersisa pada pembayaran ini.'], 422);
+            return response()->json([
+                'message' => $cashReturned > 0
+                    ? 'Dana transaksi ini sudah dikembalikan melalui retur pelanggan.'
+                    : 'Tidak ada saldo refund tersisa pada pembayaran ini.',
+            ], 422);
         }
         if ((float) $validated['amount'] > $refundable) {
             return response()->json([
@@ -977,7 +1015,7 @@ class PosController extends Controller
             $approverId = $user->id;
         }
 
-        [$payment, $isFullRefund] = DB::transaction(function () use ($payment, $order, $validated, $approverId) {
+        [$payment, $isFullRefund] = DB::transaction(function () use ($payment, $order, $validated, $approverId, $cashReturned) {
             $amount = round((float) $validated['amount'], 2);
 
             $payment->refunded_amount = (float) $payment->refunded_amount + $amount;
@@ -1009,10 +1047,11 @@ class PosController extends Controller
                 'reason'          => $validated['reason'],
             ]);
 
-            // Jika seluruh pembayaran order telah direfund → order REFUNDED + stok kembali
+            // Order dianggap lunas direfund bila tidak ada dana tersisa, yaitu
+            // setelah memperhitungkan refund POS *dan* retur tunai pelanggan.
             $netPaidTotal  = (float) $order->payments()->sum('amount_paid') - (float) $order->payments()->sum('change_returned');
             $refundedTotal = (float) $order->payments()->sum('refunded_amount');
-            $isFullRefund  = ($netPaidTotal - $refundedTotal) <= 0.009;
+            $isFullRefund  = ($netPaidTotal - $refundedTotal - $cashReturned) <= 0.009;
 
             if ($isFullRefund) {
                 $order->update(['status' => 'REFUNDED']);
@@ -1025,12 +1064,24 @@ class PosController extends Controller
                     ]);
                 }
 
-                $itemsData = $order->items()->where('status', 'ACTIVE')->get()->map(fn ($item) => [
-                    'product_id' => $item->product_id,
-                    'variant_id' => $item->variant_id,
-                    'quantity'   => $item->quantity,
-                    'cost_price' => $item->cost_price,
-                ])->toArray();
+                $activeItems = $order->items()->where('status', 'ACTIVE')->get();
+
+                // Kuantitas yang sudah kembali lewat retur pelanggan tidak boleh
+                // dipulihkan lagi di sini — kalau tidak stok bertambah dua kali.
+                $alreadyReturned = OrderReturnItem::whereIn('original_order_item_id', $activeItems->pluck('id'))
+                    ->where('condition', 'GOOD_RETURN_TO_STOCK')
+                    ->selectRaw('original_order_item_id, SUM(quantity) as total_quantity')
+                    ->groupBy('original_order_item_id')
+                    ->pluck('total_quantity', 'original_order_item_id');
+
+                $itemsData = $activeItems->map(function ($item) use ($alreadyReturned) {
+                    return [
+                        'product_id' => $item->product_id,
+                        'variant_id' => $item->variant_id,
+                        'quantity'   => (float) $item->quantity - (float) ($alreadyReturned[$item->id] ?? 0),
+                        'cost_price' => $item->cost_price,
+                    ];
+                })->filter(fn ($item) => $item['quantity'] > 0)->values()->toArray();
 
                 $this->inventory->restoreForVoid($warehouse->id, $itemsData, $order->id);
 
