@@ -125,22 +125,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100">
-    <header class="bg-slate-900 text-white">
-      <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-        <NuxtLink to="/" class="text-sm text-slate-300 hover:text-white transition">&larr; Kembali</NuxtLink>
-        <div class="text-sm font-bold">Metode Pembayaran</div>
-      </div>
-    </header>
-
-    <main class="max-w-5xl mx-auto px-6 py-8">
-      <div class="flex items-center justify-between mb-2">
-        <div>
-          <h1 class="text-xl font-bold text-slate-900">Kelola Metode Pembayaran</h1>
-          <p class="text-sm text-slate-500 mt-1">
-            Konfigurasi berlaku untuk seluruh outlet organisasi (PRD-07). Kasir hanya bisa memakai metode aktif di bawah.
-          </p>
-        </div>
+  <div class="min-h-screen bg-white">
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Kelola Metode Pembayaran</h1>
         <button
           class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="remainingTypes.length === 0"

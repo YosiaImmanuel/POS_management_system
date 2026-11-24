@@ -90,11 +90,8 @@ onMounted(load)
 
 <template>
   <div class="min-h-screen bg-white">
-    <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-      <div>
-        <h1 class="text-lg font-black text-slate-900">Suppliers</h1>
-        <p class="text-xs text-slate-500">Direktori pemasok & kontak PIC</p>
-      </div>
+    <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Suppliers</h1>
       <button
         v-if="can('purchasing:manage')"
         class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
@@ -102,7 +99,7 @@ onMounted(load)
       >+ Supplier Baru</button>
     </header>
 
-    <main class="p-6">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8">
       <div v-if="error" class="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">{{ error }}</div>
 
       <div class="mb-4">

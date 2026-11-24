@@ -130,21 +130,9 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen bg-white">
-    <header class="bg-slate-900 text-white">
-      <div class="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-        <NuxtLink to="/" class="text-sm text-slate-300 hover:text-white transition">&larr; Kembali</NuxtLink>
-        <div class="text-sm font-bold">Profil Organisasi</div>
-      </div>
-    </header>
-
-    <main class="max-w-4xl mx-auto px-6 py-8">
-      <div class="flex items-center justify-between mb-2">
-        <div>
-          <h1 class="text-xl font-bold text-slate-900">Struktur Organisasi</h1>
-          <p class="text-sm text-slate-500 mt-1">
-            Kelola profil organisasi (PRD-02). Brand, region, outlet, dan gudang dikelola di halaman masing-masing.
-          </p>
-        </div>
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Struktur Organisasi</h1>
         <button
           v-if="canCreateOrg"
           class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"

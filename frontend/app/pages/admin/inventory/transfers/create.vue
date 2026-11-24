@@ -1,15 +1,7 @@
 <template>
-  <div class="p-6 max-w-4xl mx-auto">
-    <div class="mb-4">
-      <NuxtLink to="/admin/inventory/transfers" class="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
-        <span>&larr;</span>
-        <span>Kembali ke Daftar Transfer</span>
-      </NuxtLink>
-    </div>
-
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
     <div class="mb-6">
-      <h1 class="text-2xl font-bold text-slate-900">Buat Permintaan Transfer Stok</h1>
-      <p class="text-slate-500 text-sm mt-1">Pindahkan stok produk antar gudang atau cabang</p>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Buat Permintaan Transfer Stok</h1>
     </div>
 
     <form @submit.prevent="submitTransfer" class="space-y-6">

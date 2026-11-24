@@ -133,23 +133,9 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen bg-white">
-    <header class="bg-slate-900 text-white">
-      <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-        <NuxtLink :to="can('org:view') ? '/admin/organizations' : '/'" class="text-sm text-slate-300 hover:text-white transition">
-          &larr; {{ can('org:view') ? 'Struktur Organisasi' : 'Dashboard' }}
-        </NuxtLink>
-        <div class="text-sm font-bold">Gudang</div>
-      </div>
-    </header>
-
-    <main class="max-w-5xl mx-auto px-6 py-8">
-      <div class="flex items-center justify-between mb-2">
-        <div>
-          <h1 class="text-xl font-bold text-slate-900">Kelola Gudang</h1>
-          <p class="text-sm text-slate-500 mt-1">
-            Gudang & central kitchen organisasi (PRD-02, BR-HQ-13). Store storage terkait outlet; central warehouse / kitchen bersifat pusat.
-          </p>
-        </div>
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Kelola Gudang</h1>
         <button
           v-if="can('warehouse:manage')"
           class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"

@@ -65,21 +65,9 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen bg-white">
-    <header class="bg-slate-900 text-white">
-      <div class="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-        <NuxtLink :to="can('org:view') ? '/admin/organizations' : '/'" class="text-sm text-slate-300 hover:text-white transition">
-          &larr; {{ can('org:view') ? 'Struktur Organisasi' : 'Dashboard' }}
-        </NuxtLink>
-        <div class="text-sm font-bold">Kebijakan Override</div>
-      </div>
-    </header>
-
-    <main class="max-w-4xl mx-auto px-6 py-8">
-      <div class="mb-2">
-        <h1 class="text-xl font-bold text-slate-900">Kebijakan Override Outlet (PRD-02 BR-HQ-07)</h1>
-        <p class="text-sm text-slate-500 mt-1">
-          HQ menentukan area konfigurasi mana yang boleh di-override oleh outlet. Default: semua kunci terkunci (tidak diizinkan).
-        </p>
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div class="mb-6">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Kebijakan Override Outlet (PRD-02 BR-HQ-07)</h1>
       </div>
 
       <div v-if="errorMessage" class="mt-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">

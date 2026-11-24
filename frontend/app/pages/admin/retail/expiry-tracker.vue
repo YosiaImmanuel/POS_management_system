@@ -76,11 +76,8 @@ onMounted(load)
 
 <template>
   <div class="min-h-screen bg-white">
-    <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
-      <div>
-        <h1 class="text-lg font-black text-slate-900">Expiry Tracker</h1>
-        <p class="text-xs text-slate-500">Monitoring batch produk mendekati masa kadaluarsa</p>
-      </div>
+    <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Expiry Tracker</h1>
       <div class="flex items-center gap-2">
         <select v-model.number="withinDays" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white" @change="load">
           <!-- 0 = tanpa batas waktu; backend melewati filter tanggal. -->
@@ -94,7 +91,7 @@ onMounted(load)
       </div>
     </header>
 
-    <main class="p-6 space-y-4">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 space-y-4">
       <div v-if="error" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">{{ error }}</div>
 
       <div class="grid grid-cols-4 gap-4">

@@ -1,8 +1,7 @@
 <template>
-  <div class="p-6 max-w-4xl">
-    <div class="flex items-center gap-3 mb-6">
-      <NuxtLink to="/admin/catalog/products" class="text-slate-400 hover:text-slate-700 transition-colors">← Kembali</NuxtLink>
-      <h1 class="text-2xl font-bold text-slate-900">{{ isEdit ? 'Edit Produk' : 'Tambah Produk' }}</h1>
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div class="mb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{{ isEdit ? 'Edit Produk' : 'Tambah Produk' }}</h1>
     </div>
 
     <form @submit.prevent="save" class="space-y-6">

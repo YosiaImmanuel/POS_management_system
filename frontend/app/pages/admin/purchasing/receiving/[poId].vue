@@ -108,19 +108,13 @@ onMounted(load)
 
 <template>
   <div class="min-h-screen bg-white">
-    <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
-      <div>
-        <NuxtLink to="/admin/purchasing/orders" class="text-xs font-bold text-blue-600 hover:underline">← Kembali ke PO</NuxtLink>
-        <h1 class="text-lg font-black text-slate-900 mt-0.5">
-          Terima Barang <span v-if="po" class="text-blue-600">{{ po.po_number }}</span>
-        </h1>
-        <p v-if="po" class="text-xs text-slate-500">
-          {{ po.supplier?.name }} · Status: <b>{{ po.status }}</b>
-        </p>
-      </div>
+    <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+        Terima Barang <span v-if="po" class="text-blue-600">{{ po.po_number }}</span>
+      </h1>
     </header>
 
-    <main class="p-6 space-y-4">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 space-y-4">
       <div v-if="error" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">{{ error }}</div>
       <div v-if="success" class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-sm">{{ success }}</div>
 

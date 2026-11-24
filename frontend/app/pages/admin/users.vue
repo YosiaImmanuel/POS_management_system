@@ -240,12 +240,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div style="padding: 24px; max-width: 1100px; margin: 0 auto;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-      <div>
-        <NuxtLink to="/" style="font-size: 13px; color: #2563eb; text-decoration: none;">&larr; Kembali ke Dashboard</NuxtLink>
-        <h1 style="font-size: 20px; font-weight: bold; margin: 6px 0 0;">Pengguna, Role & Akses (FRD-01 & FRD-03)</h1>
-      </div>
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Pengguna, Role & Akses (FRD-01 & FRD-03)</h1>
       <button
         v-if="can('user:create')"
         type="button"

@@ -466,4 +466,38 @@ class ReportScopeIsolationTest extends TestCase
 
         $this->assertSame($expected, $ids);
     }
+
+    public function test_dashboard_outlet_status_stays_inside_scope(): void
+    {
+        $res = $this->getJson('/api/v1/reports/dashboard-summary', $this->headers($this->storeManagerToken));
+
+        $res->assertStatus(200);
+        $res->assertJsonStructure([
+            'data' => [
+                'outlets' => [['id', 'name', 'status', 'is_active', 'last_transaction_at', 'has_transaction_today']],
+                'freshness' => ['last_updated_at', 'has_transaction_today', 'is_delayed', 'status_label'],
+            ],
+        ]);
+
+        $outlets = $res->json('data.outlets');
+        $this->assertCount(1, $outlets);
+        $this->assertSame($this->outletA1->id, $outlets[0]['id']);
+        $this->assertSame('ACTIVE', $outlets[0]['status']);
+        $this->assertTrue($outlets[0]['is_active']);
+        $this->assertTrue($outlets[0]['has_transaction_today']);
+    }
+
+    public function test_dashboard_outlet_status_for_superadmin_lists_all_tenant_outlets(): void
+    {
+        $res = $this->getJson('/api/v1/reports/dashboard-summary', $this->headers($this->superadminToken));
+
+        $res->assertStatus(200);
+
+        $ids = collect($res->json('data.outlets'))->pluck('id')->sort()->values()->all();
+        $expected = [$this->outletA1->id, $this->outletA2->id];
+        sort($expected);
+
+        $this->assertSame($expected, $ids);
+        $res->assertJsonPath('data.metrics.active_outlets', 2);
+    }
 }

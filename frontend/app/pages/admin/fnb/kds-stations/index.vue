@@ -130,16 +130,10 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="min-h-screen bg-white p-4 md:p-6">
+  <div class="min-h-screen bg-white p-4 sm:p-6 lg:p-8">
     <div class="mx-auto max-w-7xl">
-      <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p class="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">F&B Operations</p>
-          <h1 class="text-2xl font-black text-slate-900">Stasiun Dapur (KDS)</h1>
-          <p class="mt-1 text-sm text-slate-500">
-            Routing otomatis: tiket dapur dibuat per stasiun berdasarkan kategori menu. Tanpa stasiun, KDS tidak akan menerima tiket.
-          </p>
-        </div>
+      <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Stasiun Dapur (KDS)</h1>
         <button
           class="rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-100"
           @click="load"

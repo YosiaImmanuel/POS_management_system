@@ -186,17 +186,48 @@ class ReportService
             ->distinct('customer_id')
             ->count('customer_id');
 
-        // Recent orders (freshness monitor)
+        // Status operasional per outlet (FR-RPT-02): outlet dalam scope + transaksi terakhir.
+        // Sengaja tanpa angka penjualan — rincian performa per outlet sudah ada di Sales Report.
+        $lastTransactions = Order::whereIn('outlet_id', $outletIds)
+            ->where('status', 'COMPLETED')
+            ->select('outlet_id', DB::raw('MAX(COALESCE(transaction_time, created_at)) as last_transaction_at'))
+            ->groupBy('outlet_id')
+            ->pluck('last_transaction_at', 'outlet_id');
+
+        $outlets = Outlet::whereIn('id', $outletIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'status'])
+            ->map(function (Outlet $outlet) use ($lastTransactions) {
+                $lastAt = $lastTransactions[$outlet->id] ?? null;
+                $lastAt = $lastAt ? Carbon::parse($lastAt) : null;
+
+                return [
+                    'id'                   => $outlet->id,
+                    'name'                 => $outlet->name,
+                    'status'               => $outlet->status,
+                    'is_active'            => $outlet->status === 'ACTIVE',
+                    'last_transaction_at'  => $lastAt?->toIso8601String(),
+                    'has_transaction_today' => $lastAt?->isToday() ?? false,
+                ];
+            })
+            ->values()
+            ->all();
+
+        // Recent orders (freshness monitor). Samakan basis waktu dengan laporan: transaction_time.
         $latestOrder = Order::whereIn('outlet_id', $outletIds)
-            ->latest('created_at')
+            ->orderByRaw('COALESCE(transaction_time, created_at) DESC')
             ->first();
+        $lastTransactionAt = $latestOrder
+            ? ($latestOrder->transaction_time ?? $latestOrder->created_at)
+            : null;
 
         $lastUpdated = Carbon::now()->toIso8601String();
+        $hasTransactionToday = $lastTransactionAt?->isToday() ?? false;
         $isDelayed = false;
-        if ($latestOrder) {
-            $diffMinutes = Carbon::now()->diffInMinutes($latestOrder->created_at);
+        if ($lastTransactionAt) {
+            $diffMinutes = Carbon::now()->diffInMinutes($lastTransactionAt);
             // KPI-01: Delay threshold of 5 minutes
-            $isDelayed = $diffMinutes > 5 && $latestOrder->created_at->isToday();
+            $isDelayed = $diffMinutes > 5 && $hasTransactionToday;
         }
 
         return [
@@ -220,11 +251,15 @@ class ReportService
                 'total_customers'      => $customerCount,
                 'active_outlets'       => count($outletIds),
             ],
+            'outlets' => $outlets,
             'freshness' => [
-                'last_transaction_at' => $latestOrder?->created_at?->toIso8601String(),
-                'last_updated_at'     => $lastUpdated,
-                'is_delayed'          => $isDelayed,
-                'status_label'        => $isDelayed ? 'Data tertunda (> 5 mnt)' : 'Data terbaru',
+                'last_transaction_at'  => $lastTransactionAt?->toIso8601String(),
+                'last_updated_at'      => $lastUpdated,
+                'has_transaction_today' => $hasTransactionToday,
+                'is_delayed'           => $isDelayed,
+                'status_label'         => !$hasTransactionToday
+                    ? 'Belum ada transaksi hari ini'
+                    : ($isDelayed ? 'Data tertunda (> 5 mnt)' : 'Data terbaru'),
             ],
         ];
     }

@@ -1,260 +1,336 @@
 <script setup lang="ts">
 import MetricCard from '~/components/reports/MetricCard.vue'
 
-const { user, fetchMe, logout, can, apiBase, token } = useAuth()
+const { user, fetchMe, can, apiBase, token } = useAuth()
 
-// State metric dashboard analitik (FRD-10)
-const dashboardMetrics = ref<any>(null)
-const isMetricsLoading = ref(false)
+interface DashboardOutlet {
+  id: number
+  name: string
+  is_active: boolean
+  last_transaction_at: string | null
+  has_transaction_today: boolean
+}
 
-const fetchDashboardSummary = async () => {
-  if (!can('report:view_sales')) return
-  isMetricsLoading.value = true
-  try {
-    const res = await $fetch<{ success: boolean; data: any }>(`${apiBase}/reports/dashboard-summary`, {
-      headers: {
-        Authorization: `Bearer ${token.value}`,
-      },
-    })
-    dashboardMetrics.value = res.data
-  } catch (err) {
-    // silently catch or show empty
-  } finally {
-    isMetricsLoading.value = false
+interface DashboardSummary {
+  can_view_financial: boolean
+  period: { start_date: string; end_date: string }
+  metrics: {
+    total_orders: number
+    net_sales: number
+    gross_profit: number | null
+    gross_margin_percent: number | null
+    total_customers: number
+    active_outlets: number
+  }
+  outlets: DashboardOutlet[]
+  freshness: {
+    last_transaction_at: string | null
+    last_updated_at: string
+    has_transaction_today: boolean
+    is_delayed: boolean
+    status_label: string
   }
 }
 
-// Section hanya tampil bila minimal satu kartu laporan boleh diakses.
-const showReportsSection = computed(
-  () => can('report:view_sales') || can('report:view_financial') || can('inventory:view'),
-)
+const summary = ref<DashboardSummary | null>(null)
+const loading = ref(true)
+const errorMessage = ref('')
+
+const canView = computed(() => can('report:view_sales'))
+
+const toLocalDate = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+const monthToDate = () => {
+  const now = new Date()
+  return {
+    start_date: toLocalDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+    end_date: toLocalDate(now),
+  }
+}
+
+const filters = ref(monthToDate())
+
+const presets = [
+  { label: 'Hari Ini', days: 1 },
+  { label: '7 Hari', days: 7 },
+  { label: '30 Hari', days: 30 },
+]
+
+const applyPreset = (days: number) => {
+  const end = new Date()
+  const start = new Date()
+  start.setDate(end.getDate() - (days - 1))
+  filters.value = { start_date: toLocalDate(start), end_date: toLocalDate(end) }
+  fetchSummary()
+}
+
+const resetFilter = () => {
+  filters.value = monthToDate()
+  fetchSummary()
+}
+
+const fetchSummary = async () => {
+  if (!canView.value) return
+  loading.value = true
+  errorMessage.value = ''
+  try {
+    const res = await $fetch<{ success: boolean; data: DashboardSummary }>(
+      `${apiBase}/reports/dashboard-summary`,
+      {
+        headers: { Authorization: `Bearer ${token.value}` },
+        query: filters.value,
+      },
+    )
+    summary.value = res.data
+  } catch (err: any) {
+    errorMessage.value = err.data?.message || 'Dashboard tidak dapat dimuat. Silakan coba lagi.'
+  } finally {
+    loading.value = false
+  }
+}
+
+const formatDateTime = (iso: string | null) => {
+  if (!iso) return 'Belum ada transaksi'
+  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+}
+
+const formatTime = (iso: string | null) => {
+  if (!iso) return '—'
+  return new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+}
+
+const freshnessStyle = computed(() => {
+  const freshness = summary.value?.freshness
+  if (!freshness) return 'bg-slate-100 text-slate-600'
+  if (freshness.is_delayed) return 'bg-amber-50 text-amber-700'
+  if (!freshness.has_transaction_today) return 'bg-slate-100 text-slate-600'
+  return 'bg-emerald-50 text-emerald-700'
+})
+
+const freshnessDot = computed(() => {
+  const freshness = summary.value?.freshness
+  if (!freshness) return 'bg-slate-400'
+  if (freshness.is_delayed) return 'bg-amber-500'
+  if (!freshness.has_transaction_today) return 'bg-slate-400'
+  return 'bg-emerald-500'
+})
 
 onMounted(async () => {
   await fetchMe()
   if (!user.value) {
     navigateTo('/login')
-  } else {
-    await fetchDashboardSummary()
+    return
   }
+  if (!canView.value) {
+    loading.value = false
+    return
+  }
+  await fetchSummary()
 })
 </script>
 
 <template>
-  <div class="min-h-screen bg-white text-slate-800 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <!-- Top Header Bar -->
-    <header class="flex flex-col sm:flex-row sm:items-center justify-between bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-sm gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-blue-700 tracking-wide">POS RESTORAN</span>
-          <span class="text-xs text-slate-400">v1.2 (Fase 1 Active)</span>
-        </div>
-        <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          {{ user?.organization ? user.organization.name : 'POS Multibranch Platform' }}
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-500 mt-0.5 flex items-center gap-2">
-          <span>Outlet:</span>
-          <span class="font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
-            {{ user?.active_outlet?.name || 'Semua Cabang' }}
-          </span>
-        </p>
-      </div>
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
 
-      <div class="flex items-center gap-4 justify-between sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-        <div class="text-right">
-          <div class="font-bold text-sm text-slate-900">{{ user?.name || 'Pengguna' }}</div>
-          <div class="text-xs text-slate-500 flex items-center justify-end gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span>Role: {{ user?.roles?.join(', ') || 'Staff' }}</span>
-          </div>
+      <div v-if="summary" class="flex flex-wrap items-center gap-2 text-xs">
+        <span
+          class="inline-flex items-center gap-1.5 font-semibold px-2.5 py-1 rounded-full"
+          :class="freshnessStyle"
+        >
+          <span class="w-1.5 h-1.5 rounded-full" :class="freshnessDot" />
+          {{ summary.freshness.status_label }}
+        </span>
+        <span class="text-slate-400">
+          Terakhir diperbarui {{ formatTime(summary.freshness.last_updated_at) }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Dashboard hanya untuk pemegang akses laporan. -->
+    <div
+      v-if="!loading && !canView"
+      class="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-sm text-slate-600"
+    >
+      Dashboard hanya tersedia untuk role dengan akses laporan (report:view_sales).
+    </div>
+
+    <template v-else-if="canView">
+      <!-- Filter periode (FR-RPT-12) -->
+      <div class="flex flex-wrap items-end gap-3 mb-6">
+        <div>
+          <label for="start_date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari</label>
+          <input
+            id="start_date"
+            v-model="filters.start_date"
+            type="date"
+            class="border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
+        <div>
+          <label for="end_date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai</label>
+          <input
+            id="end_date"
+            v-model="filters.end_date"
+            type="date"
+            class="border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
         </div>
         <button
           type="button"
-          @click="logout"
-          class="px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer"
+          class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition"
+          @click="fetchSummary"
         >
-          Logout
+          Terapkan
         </button>
-      </div>
-    </header>
-
-    <!-- SECTION: Executive Live KPI Dashboard (FRD-10) -->
-    <div v-if="dashboardMetrics && can('report:view_sales')" class="mb-8 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <span>📈</span>
-            <span>Ringkasan Performa Bulan Ini (Live Analytics)</span>
-          </h2>
-          <p class="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-            <span>{{ dashboardMetrics.period?.start_date }} s/d {{ dashboardMetrics.period?.end_date }}</span>
-            <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-            <span
-              class="font-semibold px-2 py-0.5 rounded-md text-[10px]"
-              :class="dashboardMetrics.freshness?.is_delayed ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'"
-            >
-              {{ dashboardMetrics.freshness?.status_label }}
-            </span>
-          </p>
-        </div>
-        <NuxtLink
-          to="/admin/reports/sales"
-          class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
+        <button
+          type="button"
+          class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition"
+          @click="resetFilter"
         >
-          <span>Buka Laporan Lengkap</span>
-          <span>&rarr;</span>
-        </NuxtLink>
-      </div>
+          Reset
+        </button>
 
-      <!-- KPI Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
-          title="Omzet Bersih"
-          :value="dashboardMetrics.metrics?.net_sales"
-          icon="sales"
-          color="blue"
-          subtitle="Setelah diskon, sebelum pajak & service"
-        />
-        <MetricCard
-          v-if="can('report:view_financial')"
-          title="Estimasi Laba Kotor"
-          :value="dashboardMetrics.metrics?.gross_profit"
-          icon="profit"
-          color="emerald"
-          :badge="`${dashboardMetrics.metrics?.gross_margin_percent}%`"
-          badge-type="positive"
-          subtitle="Margin setelah potongan HPP"
-        />
-        <MetricCard
-          v-else
-          title="Total Pelanggan"
-          :value="dashboardMetrics.metrics?.total_customers"
-          :is-currency="false"
-          icon="customers"
-          color="emerald"
-          subtitle="Pelanggan unik pada periode ini"
-        />
-        <MetricCard
-          title="Total Transaksi"
-          :value="dashboardMetrics.metrics?.total_orders"
-          :is-currency="false"
-          icon="orders"
-          color="indigo"
-          subtitle="Pesanan berhasil diselesaikan"
-        />
-        <MetricCard
-          title="Rata-rata Order (AOV)"
-          :value="dashboardMetrics.metrics?.average_order_value"
-          icon="sales"
-          color="amber"
-          subtitle="Basket size per pesanan"
-        />
-      </div>
-    </div>
-
-    <!-- SECTION: Modul Laporan & Analitik (Fase 3) -->
-    <div v-if="showReportsSection" class="mb-8">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <span>📊</span>
-            <span>Modul Laporan & Analitik Bisnis (Fase 3 - FRD-10)</span>
-          </h2>
-          <p class="text-xs text-slate-500">Laporan operasional penjualan, performa menu terlaris, kasir, persediaan, dan jejak audit.</p>
+        <div class="flex items-center gap-1 sm:ml-auto">
+          <button
+            v-for="preset in presets"
+            :key="preset.label"
+            type="button"
+            class="px-3 py-1.5 text-xs font-semibold text-slate-600 rounded-lg hover:bg-slate-100 transition"
+            @click="applyPreset(preset.days)"
+          >
+            {{ preset.label }}
+          </button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- RPT 1: Sales Report -->
-        <NuxtLink v-if="can('report:view_sales')" to="/admin/reports/sales" class="group block bg-white border border-slate-200 hover:border-blue-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
-          <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
-            📈
-          </div>
-          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-blue-600 transition-colors">Ringkasan Penjualan</h3>
-          <p class="text-xs text-slate-500 leading-relaxed">Omzet penjualan harian, pesanan selesai, diskon, dan performa antar cabang.</p>
-          <div class="mt-3 text-xs font-semibold text-blue-600 flex items-center gap-1">
-            <span>Buka Laporan Sales</span>
-            <span>&rarr;</span>
-          </div>
-        </NuxtLink>
-
-        <!-- RPT 2: Products Report -->
-        <NuxtLink v-if="can('report:view_sales')" to="/admin/reports/products" class="group block bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
-          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
-            🏆
-          </div>
-          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-indigo-600 transition-colors">Penjualan Menu & Produk</h3>
-          <p class="text-xs text-slate-500 leading-relaxed">Peringkat 10 menu terlaris, kontribusi kategori, dan estimasi margin keuntungan.</p>
-          <div class="mt-3 text-xs font-semibold text-indigo-600 flex items-center gap-1">
-            <span>Analisis Menu</span>
-            <span>&rarr;</span>
-          </div>
-        </NuxtLink>
-
-        <!-- RPT 3: Payments Report -->
-        <NuxtLink v-if="can('report:view_sales')" to="/admin/reports/payments" class="group block bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
-          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
-            💳
-          </div>
-          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-emerald-600 transition-colors">Metode Pembayaran</h3>
-          <p class="text-xs text-slate-500 leading-relaxed">Rekapitulasi transaksi Cash vs Cashless (QRIS, EDC, Transfer) dan riwayat refund.</p>
-          <div class="mt-3 text-xs font-semibold text-emerald-600 flex items-center gap-1">
-            <span>Rekap Pembayaran</span>
-            <span>&rarr;</span>
-          </div>
-        </NuxtLink>
-
-        <!-- RPT 4: Staff & Cashier Report -->
-        <NuxtLink v-if="can('report:view_sales')" to="/admin/reports/staff" class="group block bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
-          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
-            🧑‍🍳
-          </div>
-          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-amber-600 transition-colors">Performa Kasir & Staf</h3>
-          <p class="text-xs text-slate-500 leading-relaxed">Produktivitas staf kasir, rekap sesi shift X/Z report, dan investigasi selisih kas fisik.</p>
-          <div class="mt-3 text-xs font-semibold text-amber-600 flex items-center gap-1">
-            <span>Performa Staf</span>
-            <span>&rarr;</span>
-          </div>
-        </NuxtLink>
-
-        <!-- RPT 5: Inventory Valuation Report -->
-        <NuxtLink v-if="can('inventory:view')" to="/admin/reports/inventory" class="group block bg-white border border-slate-200 hover:border-teal-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
-          <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
-            📦
-          </div>
-          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-teal-600 transition-colors">Valuasi Stok & Opname</h3>
-          <p class="text-xs text-slate-500 leading-relaxed">Nilai total aset persediaan modal gudang dan indikator kepatuhan variansi KPI-04.</p>
-          <div class="mt-3 text-xs font-semibold text-teal-600 flex items-center gap-1">
-            <span>Valuasi Stok</span>
-            <span>&rarr;</span>
-          </div>
-        </NuxtLink>
-
-        <!-- RPT 6: Financial Report -->
-        <NuxtLink v-if="can('report:view_financial')" to="/admin/reports/financial" class="group block bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
-          <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
-            💰
-          </div>
-          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-purple-600 transition-colors">Finansial & Laba Kotor</h3>
-          <p class="text-xs text-slate-500 leading-relaxed">Perhitungan Net Sales, total HPP, margin laba kotor, pajak restoran PB1 & service charge.</p>
-          <div class="mt-3 text-xs font-semibold text-purple-600 flex items-center gap-1">
-            <span>Laporan Finansial</span>
-            <span>&rarr;</span>
-          </div>
-        </NuxtLink>
-
-        <!-- RPT 7: Exceptions & Audit Report -->
-        <NuxtLink v-if="can('report:view_financial') || can('report:view_sales')" to="/admin/reports/exceptions" class="group block bg-white border border-slate-200 hover:border-rose-500 rounded-2xl p-5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
-          <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
-            🚨
-          </div>
-          <h3 class="font-bold text-slate-900 text-base mb-1 group-hover:text-rose-600 transition-colors">Audit & Exception</h3>
-          <p class="text-xs text-slate-500 leading-relaxed">Jejak pembatalan item kasir, void pesanan, refund, dan riwayat persetujuan supervisor.</p>
-          <div class="mt-3 text-xs font-semibold text-rose-600 flex items-center gap-1">
-            <span>Audit Anomali</span>
-            <span>&rarr;</span>
-          </div>
-        </NuxtLink>
+      <!-- Error state -->
+      <div
+        v-if="errorMessage"
+        class="mb-6 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3"
+      >
+        <span>{{ errorMessage }}</span>
+        <button type="button" class="font-semibold underline" @click="fetchSummary">Coba lagi</button>
       </div>
-    </div>
+
+      <!-- Loading state -->
+      <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div v-for="i in 4" :key="i" class="h-32 rounded-2xl bg-slate-100 animate-pulse" />
+      </div>
+
+      <template v-else-if="summary">
+        <!-- Summary metric (FR-RPT-02, FRD SC-RPT-01) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <MetricCard
+            title="Penjualan Bersih"
+            :value="summary.metrics.net_sales"
+            icon="sales"
+            color="blue"
+            subtitle="Setelah diskon, sebelum pajak"
+          />
+          <MetricCard
+            title="Total Transaksi"
+            :value="summary.metrics.total_orders"
+            :is-currency="false"
+            icon="orders"
+            color="indigo"
+            subtitle="Pesanan selesai pada periode"
+          />
+          <MetricCard
+            title="Total Pelanggan"
+            :value="summary.metrics.total_customers"
+            :is-currency="false"
+            icon="customers"
+            color="emerald"
+            subtitle="Pelanggan unik periode ini"
+          />
+          <MetricCard
+            v-if="summary.can_view_financial"
+            title="Laba Kotor"
+            :value="summary.metrics.gross_profit ?? 0"
+            icon="profit"
+            color="emerald"
+            :badge="`${summary.metrics.gross_margin_percent ?? 0}%`"
+            badge-type="positive"
+            subtitle="Setelah potongan HPP"
+          />
+          <MetricCard
+            v-else
+            title="Total Outlet"
+            :value="summary.metrics.active_outlets"
+            :is-currency="false"
+            icon="orders"
+            color="amber"
+            subtitle="Outlet dalam cakupan akses"
+          />
+        </div>
+
+        <!-- Empty state -->
+        <div
+          v-if="summary.metrics.total_orders === 0"
+          class="mt-6 text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3"
+        >
+          Tidak ada data untuk filter yang dipilih.
+        </div>
+
+        <!-- Status operasional outlet (FR-RPT-02) -->
+        <section v-if="summary.outlets.length > 1" class="mt-8">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Status Operasional Outlet</h2>
+              <p class="text-xs text-slate-500">
+                Pantau outlet yang belum mengirim transaksi hari ini. Angka penjualan per outlet ada di Laporan Sales.
+              </p>
+            </div>
+            <span class="text-xs font-semibold text-slate-500 shrink-0">{{ summary.outlets.length }} outlet</span>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-5 py-3 font-semibold">Outlet</th>
+                  <th class="px-5 py-3 font-semibold">Status</th>
+                  <th class="px-5 py-3 font-semibold">Transaksi Terakhir</th>
+                  <th class="px-5 py-3 font-semibold text-right">Hari Ini</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr v-for="outlet in summary.outlets" :key="outlet.id" class="hover:bg-slate-50/70">
+                  <td class="px-5 py-3.5 font-semibold text-slate-900">{{ outlet.name }}</td>
+                  <td class="px-5 py-3.5">
+                    <span
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                      :class="outlet.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+                    >
+                      <span class="w-1.5 h-1.5 rounded-full" :class="outlet.is_active ? 'bg-emerald-500' : 'bg-slate-400'" />
+                      {{ outlet.is_active ? 'Aktif' : 'Nonaktif' }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 text-slate-600">{{ formatDateTime(outlet.last_transaction_at) }}</td>
+                  <td class="px-5 py-3.5 text-right">
+                    <span
+                      class="text-[11px] font-bold px-2.5 py-1 rounded-full"
+                      :class="outlet.has_transaction_today ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+                    >
+                      {{ outlet.has_transaction_today ? 'Ada' : 'Belum ada' }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div
+          v-else-if="summary.outlets.length === 0"
+          class="mt-6 text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3"
+        >
+          Tidak ada outlet dalam cakupan akses Anda.
+        </div>
+      </template>
+    </template>
   </div>
 </template>

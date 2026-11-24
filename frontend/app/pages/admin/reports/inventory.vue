@@ -50,15 +50,7 @@ const formatCurrency = (amount: number) => {
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <NuxtLink to="/" class="text-xs font-semibold text-blue-600 hover:underline">Dashboard</NuxtLink>
-          <span class="text-xs text-slate-400">/</span>
-          <span class="text-xs font-semibold text-slate-600">Laporan & Analitik</span>
-        </div>
-        <h1 class="text-2xl font-black text-slate-900 tracking-tight">Laporan Valuasi Stok & Opname</h1>
-        <p class="text-sm text-slate-500 mt-0.5">Valuasi nilai aset persediaan di gudang dan pemantauan akurasi stok (KPI-04 ≤ 1.5%)</p>
-      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Laporan Valuasi Stok & Opname</h1>
     </div>
 
     <!-- Filter Bar Component -->

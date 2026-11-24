@@ -1,12 +1,5 @@
 <template>
-  <div class="p-6 max-w-6xl mx-auto">
-    <div class="mb-4">
-      <NuxtLink to="/admin/inventory?tab=opnames" class="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
-        <span>&larr;</span>
-        <span>Kembali ke Daftar Opname</span>
-      </NuxtLink>
-    </div>
-
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
     <div v-if="loading" class="py-20 text-center text-slate-400">
       <div class="animate-spin inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
       <div>Memuat lembar kerja opname...</div>
@@ -16,7 +9,7 @@
       <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-extrabold text-slate-900">{{ opname.opname_number }}</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{{ opname.opname_number }}</h1>
             <span class="text-xs px-3 py-1 rounded-full font-bold" :class="statusClass(opname.status)">
               {{ statusLabel(opname.status) }}
             </span>

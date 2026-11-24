@@ -1,17 +1,7 @@
 <template>
-  <div class="p-6 max-w-7xl mx-auto">
-    <div class="mb-4">
-      <NuxtLink to="/admin/inventory" class="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
-        <span>&larr;</span>
-        <span>Kembali ke Ringkasan Inventori</span>
-      </NuxtLink>
-    </div>
-
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Kartu Stok & Audit Mutasi</h1>
-        <p class="text-slate-500 text-sm mt-1">Audit log historis seluruh pengurangan (penjualan/waste) dan penambahan stok</p>
-      </div>
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Kartu Stok & Audit Mutasi</h1>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">

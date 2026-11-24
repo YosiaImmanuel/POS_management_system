@@ -1,16 +1,7 @@
 <template>
-  <div class="p-6 max-w-7xl mx-auto">
-    <div class="mb-4">
-      <NuxtLink to="/" class="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
-        <span>&larr;</span>
-        <span>Kembali ke Dashboard</span>
-      </NuxtLink>
-    </div>
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Katalog Produk</h1>
-        <p class="text-slate-500 text-sm mt-1">Kelola daftar menu dan katalog produk restoran</p>
-      </div>
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Katalog Produk</h1>
       <NuxtLink
         v-if="can('product:create')"
         to="/admin/catalog/products/create"

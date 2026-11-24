@@ -144,11 +144,8 @@ onMounted(async () => {
 
 <template>
   <div class="min-h-screen bg-white">
-    <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
-      <div>
-        <h1 class="text-lg font-black text-slate-900">Purchase Orders</h1>
-        <p class="text-xs text-slate-500">Pengadaan barang dari pemasok</p>
-      </div>
+    <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Purchase Orders</h1>
       <div class="flex items-center gap-3">
         <select v-model="statusFilter" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white" @change="load">
           <option value="">Semua Status</option>
@@ -162,7 +159,7 @@ onMounted(async () => {
       </div>
     </header>
 
-    <main class="p-6 space-y-4">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 space-y-4">
       <div v-if="error" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">{{ error }}</div>
       <div v-if="loading" class="py-10 text-center text-sm text-slate-400">Memuat purchase order...</div>
 
