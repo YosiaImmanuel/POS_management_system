@@ -281,6 +281,38 @@ class StaffManagementScopeTest extends TestCase
         $this->assertCount(1, $storeView->json('data'));
     }
 
+    public function test_creating_outlet_bound_role_without_outlet_fails(): void
+    {
+        $cashierRoleId = $this->roleId('CASHIER');
+
+        $response = $this->postJson('/api/v1/users', [
+            'name'       => 'Kasir Tanpa Cabang',
+            'email'      => 'kasir_no_outlet@test.com',
+            'password'   => 'password123',
+            'role_ids'   => [$cashierRoleId],
+            'outlet_ids' => [],
+        ], $this->bearer($this->superadminToken));
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['outlet_ids']);
+    }
+
+    public function test_creating_org_wide_role_without_outlet_succeeds(): void
+    {
+        $financeRoleId = $this->roleId('FINANCE_HEAD');
+
+        $response = $this->postJson('/api/v1/users', [
+            'name'       => 'Head Finance Baru',
+            'email'      => 'head_finance_new@test.com',
+            'password'   => 'password123',
+            'role_ids'   => [$financeRoleId],
+            'outlet_ids' => [],
+        ], $this->bearer($this->superadminToken));
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.roles.0.name', 'FINANCE_HEAD');
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private function roleId(string $name): int

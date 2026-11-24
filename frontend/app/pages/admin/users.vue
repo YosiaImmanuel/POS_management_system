@@ -42,11 +42,33 @@ const selectedRoleName = computed(
   () => roles.value.find((r: any) => r.id === form.value.role_ids[0])?.name ?? '',
 )
 
+// Role yang pekerjaannya terikat ke satu outlet tertentu — wajib assign outlet.
+const OUTLET_BOUND_ROLES = ['CASHIER', 'STORE_MANAGER', 'KITCHEN_STAFF', 'WAITER', 'KDS_DISPLAY']
+
 // Brand scope hanya relevan untuk BRAND_MANAGER (PRD-04).
 const showBrandScope = computed(() => selectedRoleName.value === 'BRAND_MANAGER')
 
 // Region scope hanya relevan untuk AREA_MANAGER / Regional Manager (BR-HQ-12).
 const showRegionScope = computed(() => selectedRoleName.value === 'AREA_MANAGER')
+
+// Outlet scope hanya muncul untuk role yang terikat ke cabang tertentu.
+const showOutletScope = computed(() => OUTLET_BOUND_ROLES.includes(selectedRoleName.value))
+
+// Role org-wide: punya akses semua cabang secara otomatis, tidak perlu pilih outlet.
+const isOrgWideRole = computed(
+  () =>
+    selectedRoleName.value !== '' &&
+    !showOutletScope.value &&
+    !showBrandScope.value &&
+    !showRegionScope.value,
+)
+
+// Ketika user memilih role baru dari dropdown, reset scope lama agar tidak tertinggal.
+const onRoleChange = () => {
+  form.value.outlet_ids = []
+  form.value.brand_ids = []
+  form.value.region_ids = []
+}
 
 // Satu user satu outlet scope: dropdown tunggal, tetap dikirim sebagai outlet_ids (array).
 const selectedOutletId = computed({
@@ -140,6 +162,11 @@ const handleSubmit = async () => {
     alert('Regional Manager wajib di-assign minimal 1 region.')
     return
   }
+  // [SCOPE-001] Role terikat outlet wajib punya minimal 1 outlet yang di-assign.
+  if (showOutletScope.value && form.value.outlet_ids.length === 0) {
+    alert('Role ini wajib di-assign ke minimal 1 cabang/outlet.')
+    return
+  }
   // [OOS-001] Role KDS Display wajib punya outlet scope agar layar menampilkan outlet yang benar.
   const kdsDisplayRoleId = roles.value.find((r: any) => r.name === 'KDS_DISPLAY')?.id
   if (kdsDisplayRoleId && form.value.role_ids.includes(kdsDisplayRoleId) && form.value.outlet_ids.length === 0) {
@@ -158,7 +185,7 @@ const handleSubmit = async () => {
       username: form.value.username || null,
       phone: form.value.phone || null,
       role_ids: form.value.role_ids,
-      outlet_ids: form.value.outlet_ids,
+      outlet_ids: showOutletScope.value ? form.value.outlet_ids : [],
       brand_ids: showBrandScope.value ? form.value.brand_ids : [],
       region_ids: showRegionScope.value ? form.value.region_ids : [],
     }
@@ -385,6 +412,7 @@ onMounted(() => {
             <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Pilih Role</label>
             <select
               v-model="selectedRoleId"
+              @change="onRoleChange"
               style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
             >
               <option value="">— Pilih role —</option>
@@ -392,8 +420,11 @@ onMounted(() => {
             </select>
           </div>
 
-          <div style="margin-bottom: 16px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Tugaskan ke Outlet (Scope Cabang)</label>
+          <!-- [SCOPE-001] Field outlet hanya muncul untuk role yang terikat ke cabang tertentu. -->
+          <div v-if="showOutletScope" style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
+              Tugaskan ke Outlet (Cabang) <span style="color: #dc2626;">*</span>
+            </label>
             <select
               v-model="selectedOutletId"
               style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
@@ -401,6 +432,19 @@ onMounted(() => {
               <option value="">— Pilih outlet —</option>
               <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.name }}</option>
             </select>
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">
+              Role ini terikat ke satu cabang — wajib dipilih minimal 1 outlet.
+            </div>
+          </div>
+
+          <!-- Pesan informatif untuk role org-wide yang tidak membutuhkan pilihan outlet. -->
+          <div
+            v-else-if="isOrgWideRole"
+            style="margin-bottom: 16px; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px 12px; border-radius: 6px;"
+          >
+            <span style="color: #15803d; font-size: 13px; font-weight: 500;">
+              ✅ Role ini tidak terikat cabang — otomatis punya akses ke semua cabang organisasi.
+            </span>
           </div>
 
           <div v-if="showBrandScope" style="margin-bottom: 16px;">

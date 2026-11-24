@@ -84,6 +84,7 @@ class UserController extends Controller
 
         $this->assertBrandManagerHasBrand($validated['role_ids'], $validated['brand_ids'] ?? []);
         $this->assertAreaManagerHasRegion($validated['role_ids'], $validated['region_ids'] ?? []);
+        $this->assertOutletBoundRoleHasOutlet($validated['role_ids'], $validated['outlet_ids'] ?? []);
 
         $user = User::create([
             'organization_id' => $orgId,
@@ -186,6 +187,10 @@ class UserController extends Controller
             $validated['role_ids'] ?? $user->roles->pluck('id')->all(),
             $validated['region_ids'] ?? $user->regions->pluck('id')->all(),
         );
+        $this->assertOutletBoundRoleHasOutlet(
+            $validated['role_ids'] ?? $user->roles->pluck('id')->all(),
+            $validated['outlet_ids'] ?? $user->outlets->pluck('id')->all(),
+        );
 
         $updateData = [
             'name' => $validated['name'] ?? $user->name,
@@ -232,6 +237,23 @@ class UserController extends Controller
             'message' => 'Pengguna berhasil diperbarui.',
             'data' => $user->load(['roles', 'outlets', 'brands', 'regions']),
         ]);
+    }
+
+    /**
+     * Role yang terikat outlet (CASHIER, STORE_MANAGER, KITCHEN_STAFF, WAITER, KDS_DISPLAY)
+     * wajib di-assign ke minimal satu outlet agar staf bisa beroperasi di cabang yang benar.
+     */
+    private function assertOutletBoundRoleHasOutlet(array $roleIds, array $outletIds): void
+    {
+        $outletBoundNames = ['CASHIER', 'STORE_MANAGER', 'KITCHEN_STAFF', 'WAITER', 'KDS_DISPLAY'];
+        $rolesAssigned    = Role::whereIn('id', $roleIds)->pluck('name')->all();
+        $hasOutletRole    = ! empty(array_intersect($rolesAssigned, $outletBoundNames));
+
+        if ($hasOutletRole && empty($outletIds)) {
+            throw ValidationException::withMessages([
+                'outlet_ids' => 'Role ini wajib di-assign ke minimal 1 cabang/outlet.',
+            ]);
+        }
     }
 
     /**
