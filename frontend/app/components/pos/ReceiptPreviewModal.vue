@@ -1,5 +1,6 @@
 <template>
-  <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4 overflow-y-auto">
+  <!-- z-[60]: harus di atas modal Pesanan Aktif (z-50) yang membuka struk riwayat. -->
+  <div v-if="show" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col my-auto border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
       
       <!-- Top Action Bar (Screen Only) -->

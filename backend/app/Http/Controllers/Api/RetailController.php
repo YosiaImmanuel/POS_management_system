@@ -123,15 +123,43 @@ class RetailController extends Controller
         $organizationId = Auth::user()->organization_id;
         $withinDays     = (int) $request->query('within_days', 0);
 
-        $batches = ProductBatch::with(['product:id,name,sku', 'warehouse:id,name,outlet_id'])
-            ->where('quantity', '>', 0)
-            ->whereHas('warehouse', fn ($q) => $q->where('organization_id', $organizationId))
+        $scoped = fn () => ProductBatch::where('quantity', '>', 0)
+            ->whereHas('warehouse', fn ($q) => $q->where('organization_id', $organizationId));
+
+        $batches = $scoped()
+            ->with(['product:id,name,sku', 'warehouse:id,name,outlet_id'])
             ->when($withinDays > 0, fn ($q) => $q->whereNotNull('expiry_date')
                 ->whereBetween('expiry_date', [now()->startOfDay(), now()->addDays($withinDays)->endOfDay()]))
             ->orderByRaw('expiry_date IS NULL, expiry_date ASC')
             ->get();
 
-        return response()->json(['data' => $batches]);
+        // Batch kedaluwarsa sengaja tidak pernah masuk rentang "hari ini ke depan",
+        // sehingga dihitung terpisah agar tetap terlihat pada kartu ringkasan.
+        $expired = $scoped()
+            ->whereNotNull('expiry_date')
+            ->whereDate('expiry_date', '<', now()->toDateString())
+            ->get(['quantity', 'cost_per_unit']);
+
+        $expiring7 = $scoped()
+            ->whereNotNull('expiry_date')
+            ->whereBetween('expiry_date', [now()->startOfDay(), now()->addDays(7)->endOfDay()])
+            ->count();
+
+        $value = fn ($rows) => round($rows->sum(
+            fn ($row) => (float) $row->quantity * (float) $row->cost_per_unit,
+        ), 2);
+
+        return response()->json([
+            'data' => $batches,
+            'meta' => [
+                'within_days'     => $withinDays,
+                'total_batches'   => $batches->count(),
+                'total_value'     => $value($batches),
+                'expired_batches' => $expired->count(),
+                'expired_value'   => $value($expired),
+                'expiring_7_days' => $expiring7,
+            ],
+        ]);
     }
 
     // ─── Serials ───────────────────────────────────────────────────────────────

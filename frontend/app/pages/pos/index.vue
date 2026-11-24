@@ -376,6 +376,7 @@
       @item-void-request="onActiveOrderItemVoid"
       @pay="payActiveOrder"
       @refund-request="onActiveOrderRefund"
+      @receipt="onShowReceipt"
     />
 
     <SplitBillModal
@@ -965,6 +966,27 @@ async function onPaid(result: any) {
 
 function onPrintReceiptFromSuccess() {
   showPaymentSuccess.value = false
+  showReceipt.value = true
+}
+
+/**
+ * Buka struk transaksi lunas dari tab Riwayat. Data lengkap (termasuk identitas
+ * outlet) diambil dari server; bila gagal, pakai baris riwayat yang sudah ada
+ * agar tombol tidak diam saja.
+ */
+async function onShowReceipt(order: any) {
+  let data = order
+
+  try {
+    const res = await $api(`/pos/orders/${order.id}/receipt`)
+    data = res.data ?? order
+  } catch {
+    data = order
+  }
+
+  lastPaidOrder.value = data
+  lastChange.value = (data?.payments ?? [])
+    .reduce((sum: number, p: any) => sum + (Number(p.change_returned) || 0), 0)
   showReceipt.value = true
 }
 

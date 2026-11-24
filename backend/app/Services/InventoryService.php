@@ -38,11 +38,15 @@ class InventoryService
         string $notes = '',
         ?string $referenceType = null,
         ?int   $referenceId = null,
-        ?int   $creatorId = null
+        ?int   $creatorId = null,
+        // Penjualan sudah memotong batch sendiri di deductWithFefo; pemanggil itu
+        // mengirim false agar batch tidak terpotong dua kali.
+        bool   $syncBatches = true,
     ): StockMovement {
         return DB::transaction(function () use (
             $warehouseId, $productId, $variantId, $type,
-            $quantityChange, $costPerUnit, $notes, $referenceType, $referenceId, $creatorId
+            $quantityChange, $costPerUnit, $notes, $referenceType, $referenceId, $creatorId,
+            $syncBatches
         ) {
             // Lock the row for update to prevent race conditions
             $stock = Stock::lockForUpdate()->firstOrCreate(
@@ -81,6 +85,14 @@ class InventoryService
 
             $stock->quantity = $after;
             $stock->save();
+
+            // Pengurangan stok wajib ikut mengurangi batch (FEFO) supaya qty
+            // batch tidak pernah lebih besar dari stok fisik — retur pemasok,
+            // penyesuaian, opname, dan transfer keluar sebelumnya hanya
+            // mengubah stok agregat sehingga batch jadi basi.
+            if ($syncBatches && $quantityChange < 0) {
+                $this->consumeBatchesFefo($warehouseId, $productId, $variantId, abs($quantityChange));
+            }
 
             return StockMovement::create([
                 'warehouse_id'    => $warehouseId,
@@ -171,22 +183,6 @@ class InventoryService
             ->lockForUpdate()
             ->get();
 
-        // Produk tidak berbatch / batch habis → potong stok agregat seperti biasa
-        if ($batches->isEmpty()) {
-            $this->mutateStock(
-                warehouseId:   $warehouseId,
-                productId:     $productId,
-                variantId:     $variantId,
-                type:          'SALE',
-                quantityChange: -$quantity,
-                costPerUnit:   $costPerUnit,
-                referenceType: 'App\Models\Order',
-                referenceId:   $orderId,
-            );
-
-            return;
-        }
-
         $remaining = $quantity;
 
         foreach ($batches as $batch) {
@@ -199,19 +195,60 @@ class InventoryService
             $remaining -= $take;
         }
 
-        // Sisa kekurangan (batch tidak menutup seluruh qty) → potong agregat
-        if ($remaining > 0) {
-            $this->mutateStock(
-                warehouseId:   $warehouseId,
-                productId:     $productId,
-                variantId:     $variantId,
-                type:          'SALE',
-                quantityChange: -$remaining,
-                costPerUnit:   $costPerUnit,
-                referenceType: 'App\Models\Order',
-                referenceId:   $orderId,
-                notes:         'FEFO sisa tanpa batch',
-            );
+        // Stok agregat SELALU dipotong penuh: batch hanya sub-ledger alokasi
+        // FEFO. Dulu stok agregat tidak ikut berkurang saat batch menutupi
+        // seluruh qty, sehingga laporan stok dan batch saling bertentangan.
+        $this->mutateStock(
+            warehouseId:   $warehouseId,
+            productId:     $productId,
+            variantId:     $variantId,
+            type:          'SALE',
+            quantityChange: -$quantity,
+            costPerUnit:   $costPerUnit,
+            referenceType: 'App\Models\Order',
+            referenceId:   $orderId,
+            notes:         $remaining > 0 ? 'FEFO sisa tanpa batch' : '',
+            syncBatches:   false,
+        );
+    }
+
+    /**
+     * Kurangi batch dengan urutan FEFO (expiry terdekat dulu) untuk pengurangan
+     * stok non-penjualan. Qty batch dibatasi qty yang tersedia; sisa yang tidak
+     * tertutup batch tetap dianggap stok tanpa batch.
+     */
+    private function consumeBatchesFefo(
+        int   $warehouseId,
+        int   $productId,
+        ?int  $variantId,
+        float $quantity,
+    ): void {
+        if ($quantity <= 0) {
+            return;
+        }
+
+        $batches = ProductBatch::where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->where('quantity', '>', 0)
+            ->when(
+                $variantId === null,
+                fn ($q) => $q->whereNull('variant_id'),
+                fn ($q) => $q->where('variant_id', $variantId),
+            )
+            ->orderByRaw('expiry_date IS NULL, expiry_date ASC')
+            ->lockForUpdate()
+            ->get();
+
+        $remaining = $quantity;
+
+        foreach ($batches as $batch) {
+            if ($remaining <= 0) {
+                break;
+            }
+
+            $take = min((float) $batch->quantity, $remaining);
+            $batch->decrement('quantity', $take);
+            $remaining -= $take;
         }
     }
 

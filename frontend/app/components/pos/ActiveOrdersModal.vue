@@ -263,6 +263,17 @@
               </div>
             </div>
 
+            <!-- Struk transaksi lunas (FR-POS-15) -->
+            <div class="mt-3 flex justify-end">
+              <button
+                type="button"
+                @click="$emit('receipt', order)"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer"
+              >
+                🧾 Lihat Struk
+              </button>
+            </div>
+
             <!-- Refund form -->
             <div v-if="refundTarget?.payment.id && refundTarget?.order.id === order.id" class="mt-3 p-3 bg-rose-50 border border-rose-200 rounded-xl">
               <div class="grid grid-cols-2 gap-2 mb-2">
@@ -328,6 +339,7 @@ const emit = defineEmits<{
   (e: 'itemVoidRequest', payload: { order: any; itemIds: number[]; reason: string }): void
   (e: 'pay', order: any): void
   (e: 'refundRequest', payload: { payment: any; order: any; amount: number; reason: string }): void
+  (e: 'receipt', order: any): void
 }>()
 
 const { $api } = useNuxtApp()
