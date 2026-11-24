@@ -89,7 +89,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100">
+  <div class="min-h-screen bg-white">
     <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
       <div>
         <h1 class="text-lg font-black text-slate-900">Suppliers</h1>

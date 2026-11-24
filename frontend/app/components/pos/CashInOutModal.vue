@@ -1,8 +1,8 @@
 <template>
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
       <!-- Header -->
-      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <div
             class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm"
@@ -11,16 +11,16 @@
             {{ type === 'CASH_IN' ? '📥' : '📤' }}
           </div>
           <div>
-            <h3 class="font-bold text-gray-900 text-base">
+            <h3 class="font-bold text-slate-900 text-base">
               {{ type === 'CASH_IN' ? 'Kas Masuk (Cash In)' : 'Kas Keluar (Cash Out)' }}
             </h3>
-            <p class="text-xs text-gray-500">Catat transaksi kas operasional kasir</p>
+            <p class="text-xs text-slate-500">Catat transaksi kas operasional kasir</p>
           </div>
         </div>
         <button
           type="button"
           @click="$emit('close')"
-          class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200/50 transition cursor-pointer"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
           ✕
         </button>
@@ -29,12 +29,12 @@
       <!-- Form Body -->
       <form @submit.prevent="submit" class="p-5 space-y-4">
         <!-- Type Selection Toggle -->
-        <div class="grid grid-cols-2 gap-2 bg-gray-100 p-1.5 rounded-xl">
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-xl">
           <button
             type="button"
             @click="type = 'CASH_IN'"
             class="py-2 text-xs font-bold rounded-lg transition"
-            :class="type === 'CASH_IN' ? 'bg-white text-emerald-600 shadow-xs' : 'text-gray-600 hover:text-gray-900'"
+            :class="type === 'CASH_IN' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
           >
             📥 Kas Masuk (+)
           </button>
@@ -42,7 +42,7 @@
             type="button"
             @click="type = 'CASH_OUT'"
             class="py-2 text-xs font-bold rounded-lg transition"
-            :class="type === 'CASH_OUT' ? 'bg-white text-rose-600 shadow-xs' : 'text-gray-600 hover:text-gray-900'"
+            :class="type === 'CASH_OUT' ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
           >
             📤 Kas Keluar (−)
           </button>
@@ -50,16 +50,16 @@
 
         <!-- Amount -->
         <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Nominal Tunai (Rp) *</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Tunai (Rp) *</label>
           <div class="relative">
-            <span class="absolute left-3.5 top-2.5 text-gray-400 font-bold text-sm">Rp</span>
+            <span class="absolute left-3.5 top-2.5 text-slate-400 font-bold text-sm">Rp</span>
             <input
               v-model.number="amount"
               type="number"
               min="1"
               required
               placeholder="0"
-              class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-2.5 text-base font-bold text-gray-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-2.5 text-base font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               autofocus
             />
           </div>
@@ -70,7 +70,7 @@
               :key="preset"
               type="button"
               @click="amount = preset"
-              class="px-2.5 py-1 bg-gray-100 hover:bg-blue-50 hover:text-blue-600 text-gray-600 text-xs font-semibold rounded-lg transition"
+              class="px-2.5 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 text-xs font-semibold rounded-lg transition"
             >
               {{ (preset / 1000) }}rb
             </button>
@@ -79,13 +79,13 @@
 
         <!-- Reason -->
         <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Keterangan / Alasan *</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Alasan *</label>
           <input
             v-model="reason"
             type="text"
             required
             placeholder="Contoh: Tambah modal koin, Beli es batu, dsb."
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
@@ -97,7 +97,7 @@
           <button
             type="button"
             @click="$emit('close')"
-            class="flex-1 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-xl transition"
+            class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl transition"
           >
             Batal
           </button>

@@ -130,7 +130,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 p-4 md:p-6">
+  <div class="min-h-screen bg-white p-4 md:p-6">
     <div class="mx-auto max-w-7xl">
       <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>

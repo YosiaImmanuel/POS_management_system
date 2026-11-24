@@ -2,17 +2,17 @@
   <!-- Open Shift Modal -->
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
-      <h2 class="text-2xl font-bold text-gray-800 mb-2">Buka Shift Kasir</h2>
-      <p class="text-gray-500 mb-6">Masukkan jumlah uang modal awal di laci kasir.</p>
+      <h2 class="text-2xl font-bold text-slate-800 mb-2">Buka Shift Kasir</h2>
+      <p class="text-slate-500 mb-6">Masukkan jumlah uang modal awal di laci kasir.</p>
 
       <div class="mb-6">
-        <label class="block text-sm font-medium text-gray-700 mb-2">Modal Awal (Rp)</label>
+        <label class="block text-sm font-medium text-slate-700 mb-2">Modal Awal (Rp)</label>
         <input
           v-model.number="startingCash"
           type="number"
           min="0"
           step="1000"
-          class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-2xl font-bold text-gray-800 focus:border-blue-500 focus:outline-none"
+          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
           placeholder="0"
         />
       </div>
@@ -23,7 +23,7 @@
           v-for="amount in quickAmounts"
           :key="amount"
           @click="startingCash = amount"
-          class="py-3 border-2 border-gray-200 rounded-xl font-semibold text-gray-700 hover:border-blue-400 hover:bg-blue-50 transition-colors"
+          class="py-3 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:border-blue-400 hover:bg-blue-50 transition-colors"
         >
           {{ formatCurrency(amount) }}
         </button>
@@ -36,7 +36,7 @@
       <div class="flex gap-3">
         <button
           @click="$emit('close')"
-          class="flex-1 py-3 border-2 border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+          class="flex-1 py-3 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
         >
           Batal
         </button>

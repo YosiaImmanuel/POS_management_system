@@ -2,32 +2,32 @@
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150">
       <!-- Header -->
-      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">
             👤
           </div>
           <div>
-            <h3 class="font-bold text-gray-900 text-base">Pilih Data Pelanggan</h3>
-            <p class="text-xs text-gray-500">Cari pelanggan terdaftar atau daftarkan baru</p>
+            <h3 class="font-bold text-slate-900 text-base">Pilih Data Pelanggan</h3>
+            <p class="text-xs text-slate-500">Cari pelanggan terdaftar atau daftarkan baru</p>
           </div>
         </div>
         <button
           type="button"
           @click="$emit('close')"
-          class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200/50 transition cursor-pointer"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
           ✕
         </button>
       </div>
 
       <!-- Mode Switcher -->
-      <div class="flex border-b border-gray-100 bg-gray-50/50 p-1.5 gap-1.5">
+      <div class="flex border-b border-slate-100 bg-slate-50/50 p-1.5 gap-1.5">
         <button
           type="button"
           @click="mode = 'search'"
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
-          :class="mode === 'search' ? 'bg-white text-blue-600 shadow-xs' : 'text-gray-500 hover:text-gray-800'"
+          :class="mode === 'search' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
           🔍 Cari Pelanggan
         </button>
@@ -35,7 +35,7 @@
           type="button"
           @click="mode = 'create'"
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
-          :class="mode === 'create' ? 'bg-white text-blue-600 shadow-xs' : 'text-gray-500 hover:text-gray-800'"
+          :class="mode === 'create' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
           ➕ Pelanggan Baru
         </button>
@@ -49,24 +49,24 @@
             @input="debouncedSearch"
             type="text"
             placeholder="Ketik nama, no. HP, atau kode pelanggan..."
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
             autofocus
           />
-          <span class="absolute left-3 top-2.5 text-gray-400 text-sm">🔍</span>
+          <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
         </div>
 
-        <div v-if="loading" class="py-10 text-center text-gray-400 text-sm">
+        <div v-if="loading" class="py-10 text-center text-slate-400 text-sm">
           <div class="animate-spin inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
           <div>Mencari pelanggan...</div>
         </div>
 
-        <div v-else-if="customers.length === 0" class="py-10 text-center text-gray-400 text-sm">
+        <div v-else-if="customers.length === 0" class="py-10 text-center text-slate-400 text-sm">
           <div class="text-3xl mb-1.5">👥</div>
-          <div class="font-medium text-gray-600">Pelanggan tidak ditemukan</div>
-          <p class="text-xs text-gray-400 mt-1">Gunakan tab "Pelanggan Baru" untuk menambahkan</p>
+          <div class="font-medium text-slate-600">Pelanggan tidak ditemukan</div>
+          <p class="text-xs text-slate-400 mt-1">Gunakan tab "Pelanggan Baru" untuk menambahkan</p>
         </div>
 
-        <div v-else class="flex-1 overflow-y-auto divide-y divide-gray-100 pr-1">
+        <div v-else class="flex-1 overflow-y-auto divide-y divide-slate-100 pr-1">
           <div
             v-for="c in customers"
             :key="c.id"
@@ -74,16 +74,16 @@
             class="py-3 px-2 flex items-center justify-between hover:bg-blue-50/60 rounded-xl cursor-pointer transition group"
           >
             <div>
-              <div class="font-semibold text-gray-800 text-sm group-hover:text-blue-600 transition">{{ c.name }}</div>
-              <div class="text-xs text-gray-500 mt-0.5 flex items-center gap-2">
+              <div class="font-semibold text-slate-800 text-sm group-hover:text-blue-600 transition">{{ c.name }}</div>
+              <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
                 <span>📱 {{ c.phone }}</span>
-                <span v-if="c.customer_code" class="text-gray-300">•</span>
-                <span v-if="c.customer_code" class="font-mono text-[11px] text-gray-400">{{ c.customer_code }}</span>
+                <span v-if="c.customer_code" class="text-slate-300">•</span>
+                <span v-if="c.customer_code" class="font-mono text-[11px] text-slate-400">{{ c.customer_code }}</span>
               </div>
             </div>
             <button
               type="button"
-              class="px-3 py-1 bg-gray-100 group-hover:bg-blue-600 group-hover:text-white text-gray-600 rounded-lg text-xs font-bold transition"
+              class="px-3 py-1 bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-600 rounded-lg text-xs font-bold transition"
             >
               Pilih
             </button>
@@ -94,37 +94,37 @@
       <!-- Tab: Create -->
       <div v-else class="flex-1 overflow-y-auto p-5 space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap *</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
           <input
             v-model="newCustomer.name"
             type="text"
             placeholder="Contoh: Bpk. Bambang"
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Nomor Telepon / WhatsApp *</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Telepon / WhatsApp *</label>
           <input
             v-model="newCustomer.phone"
             type="tel"
             placeholder="08xxxxxxxxxx"
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Email (Opsional)</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email (Opsional)</label>
           <input
             v-model="newCustomer.email"
             type="email"
             placeholder="nama@email.com"
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
         <div class="pt-1">
-          <label class="flex items-start gap-2 text-xs text-gray-600 cursor-pointer">
+          <label class="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
             <input
               v-model="newCustomer.consent_data_privacy"
               type="checkbox"
@@ -151,7 +151,7 @@
       </div>
 
       <!-- Footer Action -->
-      <div class="p-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
+      <div class="p-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
         <button
           v-if="selectedId"
           type="button"
@@ -160,12 +160,12 @@
         >
           Hapus Pelanggan dari Keranjang
         </button>
-        <span v-else class="text-xs text-gray-400">Transaksi anonim diperbolehkan</span>
+        <span v-else class="text-xs text-slate-400">Transaksi anonim diperbolehkan</span>
 
         <button
           type="button"
           @click="$emit('close')"
-          class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-lg transition"
+          class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg transition"
         >
           Tutup
         </button>

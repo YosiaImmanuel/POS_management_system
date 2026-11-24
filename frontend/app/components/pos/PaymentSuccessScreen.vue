@@ -29,19 +29,19 @@
         <div class="p-6">
           <!-- Change (kembalian) besar -->
           <div class="text-center mb-5">
-            <p class="text-xs font-bold uppercase tracking-widest text-gray-400">Kembalian</p>
+            <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Kembalian</p>
             <p class="text-5xl font-black text-emerald-600 mt-1">{{ formatCurrency(change) }}</p>
           </div>
 
           <!-- Payment breakdown -->
-          <div v-if="paymentLines.length" class="rounded-2xl bg-gray-50 border border-gray-100 divide-y divide-gray-100 mb-5">
+          <div v-if="paymentLines.length" class="rounded-2xl bg-slate-50 border border-slate-100 divide-y divide-slate-100 mb-5">
             <div
               v-for="(line, idx) in paymentLines"
               :key="idx"
               class="flex items-center justify-between px-4 py-2.5 text-sm"
             >
-              <span class="font-semibold text-gray-700">{{ line.method_name }}</span>
-              <span class="font-extrabold text-gray-900">{{ formatCurrency(line.amount) }}</span>
+              <span class="font-semibold text-slate-700">{{ line.method_name }}</span>
+              <span class="font-extrabold text-slate-900">{{ formatCurrency(line.amount) }}</span>
             </div>
             <div class="flex items-center justify-between px-4 py-2.5 text-sm bg-blue-50/60">
               <span class="font-bold text-blue-700">Total Dibayar</span>

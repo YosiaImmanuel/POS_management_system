@@ -107,7 +107,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100">
+  <div class="min-h-screen bg-white">
     <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
       <div>
         <NuxtLink to="/admin/purchasing/orders" class="text-xs font-bold text-blue-600 hover:underline">← Kembali ke PO</NuxtLink>

@@ -246,7 +246,7 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 flex">
+  <div class="min-h-screen bg-slate-100 flex">
     <!-- Mobile Backdrop -->
     <div
       v-if="isMobileSidebarOpen"
@@ -256,7 +256,7 @@ const handleLogout = async () => {
 
     <!-- Sidebar Navigation -->
     <aside
-      class="fixed lg:sticky top-0 left-0 z-50 h-screen bg-white text-slate-700 flex flex-col border-r border-slate-200/90 shadow-xs transition-all duration-200 ease-in-out shrink-0 select-none"
+      class="fixed lg:sticky top-0 left-0 z-50 h-screen bg-slate-100 text-slate-700 flex flex-col border-r border-slate-200 shadow-xs transition-all duration-200 ease-in-out shrink-0 select-none"
       :class="[
         isMobileSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0',
         isCollapsed ? 'lg:w-[76px]' : 'lg:w-64',
@@ -264,7 +264,7 @@ const handleLogout = async () => {
     >
       <!-- Header: Logo & Nama + Toggle Buka/Tutup -->
       <div
-        class="h-16 px-4 border-b border-slate-100 flex items-center shrink-0"
+        class="h-16 px-4 border-b border-slate-200/70 flex items-center shrink-0"
         :class="isCollapsed ? 'justify-center' : 'justify-between'"
       >
         <div class="flex items-center gap-3 min-w-0">
@@ -297,7 +297,7 @@ const handleLogout = async () => {
           v-if="!isCollapsed"
           type="button"
           @click="isCollapsed = true"
-          class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+          class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
           title="Tutup Sidebar"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -309,7 +309,7 @@ const handleLogout = async () => {
         <button
           type="button"
           @click="isMobileSidebarOpen = false"
-          class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+          class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -329,7 +329,7 @@ const handleLogout = async () => {
               :class="[
                 isActive(group.items[0].to)
                   ? 'bg-blue-600 text-white font-bold shadow-sm shadow-blue-500/25'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80',
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70',
                 isCollapsed ? 'justify-center px-0' : '',
               ]"
               :title="isCollapsed ? group.items[0].name : undefined"
@@ -370,8 +370,8 @@ const handleLogout = async () => {
               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer"
               :class="[
                 isGroupActive(group)
-                  ? 'bg-slate-100 text-slate-900 font-bold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70',
+                  ? 'bg-slate-200/70 text-slate-900 font-bold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60',
                 isCollapsed ? 'justify-center px-0' : 'justify-between',
               ]"
               :title="isCollapsed ? group.title : undefined"
@@ -445,7 +445,7 @@ const handleLogout = async () => {
                 :class="[
                   isActive(item.to)
                     ? 'bg-blue-600 text-white font-bold shadow-xs shadow-blue-500/25'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium',
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 font-medium',
                 ]"
               >
                 <!-- Ikon Folder Kecil (Sesuai Referensi Gambar 2) -->
@@ -466,11 +466,11 @@ const handleLogout = async () => {
       </nav>
 
       <!-- Bagian Bawah: Profile Kosongan & Hanya Nama Saja (Bisa diklik -> Buka Modal) -->
-      <div class="p-3 border-t border-slate-100 bg-white shrink-0">
+      <div class="p-3 border-t border-slate-200/70 bg-slate-100 shrink-0">
         <button
           type="button"
           @click="isProfileModalOpen = true"
-          class="w-full flex items-center gap-3 p-2 rounded-2xl hover:bg-slate-100/80 transition-all text-left group cursor-pointer"
+          class="w-full flex items-center gap-3 p-2 rounded-2xl hover:bg-slate-200/70 transition-all text-left group cursor-pointer"
           :class="isCollapsed ? 'justify-center px-0' : 'justify-between'"
           :title="isCollapsed ? (user?.name || 'Profil Akun') : undefined"
         >
@@ -601,7 +601,7 @@ const handleLogout = async () => {
       </header>
 
       <!-- Page View Slot -->
-      <main class="flex-1">
+      <main class="flex-1 bg-white">
         <slot />
       </main>
     </div>

@@ -1,34 +1,34 @@
 <template>
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
       
       <!-- Header -->
-      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-sm">
             ⏸️
           </div>
           <div>
-            <h3 class="font-bold text-gray-900 text-base">Pesanan Tertahan (Hold Cart)</h3>
-            <p class="text-xs text-gray-500">Simpan pesanan sementara atau lanjutkan pesanan sebelumnya</p>
+            <h3 class="font-bold text-slate-900 text-base">Pesanan Tertahan (Hold Cart)</h3>
+            <p class="text-xs text-slate-500">Simpan pesanan sementara atau lanjutkan pesanan sebelumnya</p>
           </div>
         </div>
         <button
           type="button"
           @click="$emit('close')"
-          class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200/50 transition cursor-pointer"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
           ✕
         </button>
       </div>
 
       <!-- Mode Tabs -->
-      <div class="flex border-b border-gray-100 bg-gray-50/50 p-1.5 gap-1.5">
+      <div class="flex border-b border-slate-100 bg-slate-50/50 p-1.5 gap-1.5">
         <button
           type="button"
           @click="activeTab = 'list'"
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
-          :class="activeTab === 'list' ? 'bg-white text-blue-600 shadow-xs' : 'text-gray-500 hover:text-gray-800'"
+          :class="activeTab === 'list' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
           Daftar Tertahan ({{ heldOrders.length }})
         </button>
@@ -37,7 +37,7 @@
           type="button"
           @click="activeTab = 'hold'"
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
-          :class="activeTab === 'hold' ? 'bg-white text-blue-600 shadow-xs' : 'text-gray-500 hover:text-gray-800'"
+          :class="activeTab === 'hold' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
           + Tahan Keranjang Saat Ini
         </button>
@@ -45,31 +45,31 @@
 
       <!-- Content: List of Held Orders -->
       <div v-if="activeTab === 'list'" class="flex-1 overflow-y-auto p-5">
-        <div v-if="loading" class="py-12 text-center text-gray-400 text-sm">
+        <div v-if="loading" class="py-12 text-center text-slate-400 text-sm">
           <div class="animate-spin inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
           <div>Memuat pesanan tertahan...</div>
         </div>
 
-        <div v-else-if="heldOrders.length === 0" class="py-12 text-center text-gray-400">
+        <div v-else-if="heldOrders.length === 0" class="py-12 text-center text-slate-400">
           <div class="text-3xl mb-2">📭</div>
-          <div class="font-medium text-gray-600 text-sm">Tidak ada pesanan tertahan</div>
-          <p class="text-xs text-gray-400 mt-1">Gunakan tombol "Tahan Keranjang" untuk menyimpan sementara</p>
+          <div class="font-medium text-slate-600 text-sm">Tidak ada pesanan tertahan</div>
+          <p class="text-xs text-slate-400 mt-1">Gunakan tombol "Tahan Keranjang" untuk menyimpan sementara</p>
         </div>
 
         <div v-else class="space-y-3">
           <div
             v-for="h in heldOrders"
             :key="h.id"
-            class="p-4 bg-gray-50/80 hover:bg-amber-50/60 rounded-xl border border-gray-200/70 flex items-center justify-between transition"
+            class="p-4 bg-slate-50/80 hover:bg-amber-50/60 rounded-xl border border-slate-200/70 flex items-center justify-between transition"
           >
             <div>
-              <div class="font-bold text-gray-900 text-sm flex items-center gap-2">
+              <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
                 <span>{{ h.hold_reference_name }}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold">
                   {{ h.cart_data?.items?.length || 0 }} item
                 </span>
               </div>
-              <div class="text-xs text-gray-400 mt-1">
+              <div class="text-xs text-slate-400 mt-1">
                 Ditahan pada: {{ formatDate(h.created_at) }}
               </div>
             </div>
@@ -88,7 +88,7 @@
       <!-- Content: Hold Current Cart Form -->
       <div v-else class="flex-1 overflow-y-auto p-5 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
             Nama Referensi / Catatan Tahan *
           </label>
           <input
@@ -96,10 +96,10 @@
             type="text"
             required
             placeholder="Contoh: Meja 5 - Ibu Dewi, Takeaway Mas Adit"
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             autofocus
           />
-          <p class="text-[11px] text-gray-400 mt-1">
+          <p class="text-[11px] text-slate-400 mt-1">
             Beri label yang mudah diingat agar kasir lain dapat melanjutkan pesanan ini.
           </p>
         </div>
@@ -112,7 +112,7 @@
           <button
             type="button"
             @click="activeTab = 'list'"
-            class="flex-1 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-xl transition"
+            class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl transition"
           >
             Batal
           </button>
@@ -128,11 +128,11 @@
       </div>
 
       <!-- Footer -->
-      <div class="p-3 border-t border-gray-100 bg-gray-50 flex justify-end">
+      <div class="p-3 border-t border-slate-100 bg-slate-50 flex justify-end">
         <button
           type="button"
           @click="$emit('close')"
-          class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-lg transition"
+          class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg transition"
         >
           Tutup
         </button>

@@ -189,7 +189,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100">
+  <div class="min-h-screen bg-white">
     <header class="bg-slate-900 text-white">
       <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
         <NuxtLink :to="can('org:view') ? '/admin/organizations' : '/'" class="text-sm text-slate-300 hover:text-white transition">

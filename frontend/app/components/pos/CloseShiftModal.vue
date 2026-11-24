@@ -1,29 +1,29 @@
 <template>
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
-      <h2 class="text-2xl font-bold text-gray-800 mb-2">Tutup Shift</h2>
-      <p class="text-gray-500 mb-1 text-sm">Hitung uang fisik di laci kasir, lalu input di bawah.</p>
+      <h2 class="text-2xl font-bold text-slate-800 mb-2">Tutup Shift</h2>
+      <p class="text-slate-500 mb-1 text-sm">Hitung uang fisik di laci kasir, lalu input di bawah.</p>
       <p class="text-amber-600 text-xs mb-6 font-medium">
         ⚠ Jangan cek jumlah sistem sebelum menghitung uang fisik.
       </p>
 
       <div class="mb-6">
-        <label class="block text-sm font-medium text-gray-700 mb-2">Uang Fisik Aktual (Rp)</label>
+        <label class="block text-sm font-medium text-slate-700 mb-2">Uang Fisik Aktual (Rp)</label>
         <input
           v-model.number="actualCash"
           type="number"
           min="0"
-          class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-2xl font-bold text-gray-800 focus:border-blue-500 focus:outline-none"
+          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
           placeholder="0"
         />
       </div>
 
       <div class="mb-6">
-        <label class="block text-sm font-medium text-gray-700 mb-2">Keterangan (opsional)</label>
+        <label class="block text-sm font-medium text-slate-700 mb-2">Keterangan (opsional)</label>
         <input
           v-model="reason"
           type="text"
-          class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:border-blue-500 focus:outline-none"
+          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:border-blue-500 focus:outline-none"
           placeholder="Alasan selisih jika ada..."
         />
       </div>
@@ -35,7 +35,7 @@
       <div class="flex gap-3">
         <button
           @click="$emit('close')"
-          class="flex-1 py-3 border-2 border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+          class="flex-1 py-3 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
         >
           Batal
         </button>

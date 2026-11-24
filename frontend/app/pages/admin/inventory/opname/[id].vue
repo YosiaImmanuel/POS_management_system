@@ -7,16 +7,16 @@
       </NuxtLink>
     </div>
 
-    <div v-if="loading" class="py-20 text-center text-gray-400">
+    <div v-if="loading" class="py-20 text-center text-slate-400">
       <div class="animate-spin inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
       <div>Memuat lembar kerja opname...</div>
     </div>
 
     <div v-else-if="opname" class="space-y-6">
-      <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-extrabold text-gray-900">{{ opname.opname_number }}</h1>
+            <h1 class="text-2xl font-extrabold text-slate-900">{{ opname.opname_number }}</h1>
             <span class="text-xs px-3 py-1 rounded-full font-bold" :class="statusClass(opname.status)">
               {{ statusLabel(opname.status) }}
             </span>
@@ -25,7 +25,7 @@
               {{ opname.category.name }}
             </span>
           </div>
-          <div class="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-2">
+          <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2">
             <span>Lokasi: <b class="text-slate-800">{{ opname.warehouse?.name }}</b></span>
             <span>•</span>
             <span>Jadwal: {{ formatDate(opname.scheduled_date) }}</span>
@@ -65,18 +65,18 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <table class="w-full">
-          <thead class="bg-gray-50 border-b border-gray-100">
+          <thead class="bg-slate-50 border-b border-slate-100">
             <tr>
-              <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Produk</th>
-              <th class="text-right px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Stok Sistem</th>
-              <th class="text-center px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase w-40">Hitungan Fisik</th>
-              <th class="text-right px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Selisih</th>
-              <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Alasan / Catatan</th>
+              <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Produk</th>
+              <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Stok Sistem</th>
+              <th class="text-center px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase w-40">Hitungan Fisik</th>
+              <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Selisih</th>
+              <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Alasan / Catatan</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-50 text-sm">
+          <tbody class="divide-y divide-slate-50 text-sm">
             <template v-for="group in groupedItems" :key="group.key">
               <tr v-if="group.label" class="bg-slate-50">
                 <td colspan="5" class="px-6 py-2.5">
@@ -86,13 +86,13 @@
                   </div>
                 </td>
               </tr>
-              <tr v-for="item in group.items" :key="item.id" class="hover:bg-gray-50">
+              <tr v-for="item in group.items" :key="item.id" class="hover:bg-slate-50">
               <td class="px-6 py-4">
-                <div class="font-bold text-gray-900">{{ item.product?.name }}</div>
-                <div class="text-xs text-gray-400 font-mono">{{ item.product?.sku }}</div>
-                <div v-if="item.variant" class="text-[11px] text-gray-400">{{ item.variant.variant_name }}</div>
+                <div class="font-bold text-slate-900">{{ item.product?.name }}</div>
+                <div class="text-xs text-slate-400 font-mono">{{ item.product?.sku }}</div>
+                <div v-if="item.variant" class="text-[11px] text-slate-400">{{ item.variant.variant_name }}</div>
               </td>
-              <td class="px-6 py-4 text-right font-semibold text-gray-700">{{ item.system_quantity }}</td>
+              <td class="px-6 py-4 text-right font-semibold text-slate-700">{{ item.system_quantity }}</td>
               <td class="px-6 py-4 text-center">
                 <input
                   v-if="canEdit"
@@ -101,9 +101,9 @@
                   type="number"
                   step="0.001"
                   min="0"
-                  class="w-28 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 text-center font-bold text-gray-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  class="w-28 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-center font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <span v-else class="font-bold text-gray-900">{{ item.physical_quantity ?? '—' }}</span>
+                <span v-else class="font-bold text-slate-900">{{ item.physical_quantity ?? '—' }}</span>
               </td>
               <td class="px-6 py-4 text-right font-extrabold" :class="varianceClass(item.difference_quantity)">
                 {{ Number(item.difference_quantity) > 0 ? '+' : '' }}{{ item.difference_quantity ?? 0 }}
@@ -115,14 +115,14 @@
                   type="text"
                   maxlength="255"
                   placeholder="Catatan selisih..."
-                  class="w-full bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <span v-else class="text-xs text-gray-500">{{ item.reason || '—' }}</span>
+                <span v-else class="text-xs text-slate-500">{{ item.reason || '—' }}</span>
               </td>
               </tr>
             </template>
             <tr v-if="!opname.items?.length">
-              <td colspan="5" class="px-6 py-12 text-center text-gray-400">
+              <td colspan="5" class="px-6 py-12 text-center text-slate-400">
                 <div class="text-4xl mb-2">📋</div>
                 <div>Tidak ada item pada opname ini.</div>
               </td>
@@ -177,12 +177,12 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (status === 'DRAFT') return 'bg-gray-100 text-gray-600'
+  if (status === 'DRAFT') return 'bg-slate-100 text-slate-600'
   if (status === 'IN_PROGRESS') return 'bg-blue-100 text-blue-700'
   if (status === 'PENDING_APPROVAL') return 'bg-amber-100 text-amber-700'
   if (status === 'APPROVED') return 'bg-emerald-100 text-emerald-700'
   if (status === 'REJECTED') return 'bg-rose-100 text-rose-700'
-  return 'bg-gray-100 text-gray-600'
+  return 'bg-slate-100 text-slate-600'
 }
 
 function onPhysicalInput(item: any) {
@@ -193,7 +193,7 @@ function onPhysicalInput(item: any) {
 
 function varianceClass(value: any) {
   const diff = Number(value ?? 0)
-  if (diff === 0) return 'text-gray-400'
+  if (diff === 0) return 'text-slate-400'
   return diff > 0 ? 'text-blue-600' : 'text-rose-600'
 }
 

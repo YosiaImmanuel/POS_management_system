@@ -40,7 +40,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-800 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+  <div class="min-h-screen bg-white text-slate-800 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
     <!-- Top Header Bar -->
     <header class="flex flex-col sm:flex-row sm:items-center justify-between bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-sm gap-4">
       <div>

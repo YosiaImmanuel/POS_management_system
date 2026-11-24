@@ -8,8 +8,8 @@
     </div>
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900">Kategori Menu</h1>
-        <p class="text-gray-500 text-sm mt-1">Atur hierarki dan klasifikasi kategori produk</p>
+        <h1 class="text-2xl font-bold text-slate-900">Kategori Menu</h1>
+        <p class="text-slate-500 text-sm mt-1">Atur hierarki dan klasifikasi kategori produk</p>
       </div>
       <button @click="openCreate" class="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors">
         + Tambah Kategori
@@ -17,33 +17,33 @@
     </div>
 
     <!-- Category Tree -->
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <div v-if="loading" class="flex items-center justify-center h-48">
         <div class="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full"></div>
       </div>
 
       <table v-else class="w-full">
-        <thead class="bg-gray-50 border-b border-gray-100">
+        <thead class="bg-slate-50 border-b border-slate-100">
           <tr>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nama</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Kode</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Brand</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Slug</th>
-            <th class="text-center px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Nama</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Kode</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Brand</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Slug</th>
+            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
             <th class="px-6 py-3"></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-50">
+        <tbody class="divide-y divide-slate-50">
           <template v-for="cat in categories" :key="cat.id">
             <!-- Parent -->
-            <tr class="hover:bg-gray-50 transition-colors">
-              <td class="px-6 py-4 font-medium text-gray-900">📁 {{ cat.name }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500 font-mono">{{ cat.code ?? '—' }}</td>
+            <tr class="hover:bg-slate-50 transition-colors">
+              <td class="px-6 py-4 font-medium text-slate-900">📁 {{ cat.name }}</td>
+              <td class="px-6 py-4 text-sm text-slate-500 font-mono">{{ cat.code ?? '—' }}</td>
               <td class="px-6 py-4">
                 <span v-if="cat.brand" class="text-xs px-2 py-1 rounded-full font-medium bg-indigo-50 text-indigo-700">{{ cat.brand.name }}</span>
-                <span v-else class="text-xs px-2 py-1 rounded-full font-medium bg-gray-100 text-gray-500">Bersama</span>
+                <span v-else class="text-xs px-2 py-1 rounded-full font-medium bg-slate-100 text-slate-500">Bersama</span>
               </td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ cat.slug }}</td>
+              <td class="px-6 py-4 text-sm text-slate-500">{{ cat.slug }}</td>
               <td class="px-6 py-4 text-center">
                 <span class="text-xs px-2 py-1 rounded-full font-medium"
                   :class="cat.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
@@ -57,14 +57,14 @@
               </td>
             </tr>
             <!-- Children -->
-            <tr v-for="child in cat.children" :key="child.id" class="hover:bg-gray-50 transition-colors bg-gray-50/50">
-              <td class="px-6 py-3 text-gray-700 pl-12">↳ {{ child.name }}</td>
-              <td class="px-6 py-3 text-sm text-gray-400 font-mono">{{ child.code ?? '—' }}</td>
+            <tr v-for="child in cat.children" :key="child.id" class="hover:bg-slate-50 transition-colors bg-slate-50/50">
+              <td class="px-6 py-3 text-slate-700 pl-12">↳ {{ child.name }}</td>
+              <td class="px-6 py-3 text-sm text-slate-400 font-mono">{{ child.code ?? '—' }}</td>
               <td class="px-6 py-3">
                 <span v-if="child.brand" class="text-xs px-2 py-1 rounded-full font-medium bg-indigo-50 text-indigo-700">{{ child.brand.name }}</span>
-                <span v-else class="text-xs px-2 py-1 rounded-full font-medium bg-gray-100 text-gray-500">Bersama</span>
+                <span v-else class="text-xs px-2 py-1 rounded-full font-medium bg-slate-100 text-slate-500">Bersama</span>
               </td>
-              <td class="px-6 py-3 text-sm text-gray-400">{{ child.slug }}</td>
+              <td class="px-6 py-3 text-sm text-slate-400">{{ child.slug }}</td>
               <td class="px-6 py-3 text-center">
                 <span class="text-xs px-2 py-1 rounded-full font-medium"
                   :class="child.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
@@ -79,7 +79,7 @@
             </tr>
           </template>
           <tr v-if="categories.length === 0">
-            <td colspan="6" class="px-6 py-12 text-center text-gray-400">
+            <td colspan="6" class="px-6 py-12 text-center text-slate-400">
               <div class="text-4xl mb-2">📂</div>
               <div>Belum ada kategori</div>
             </td>
@@ -91,41 +91,41 @@
     <!-- Create/Edit Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-        <h2 class="text-xl font-bold text-gray-800 mb-5">{{ editTarget ? 'Edit Kategori' : 'Tambah Kategori' }}</h2>
+        <h2 class="text-xl font-bold text-slate-800 mb-5">{{ editTarget ? 'Edit Kategori' : 'Tambah Kategori' }}</h2>
         <form @submit.prevent="saveCategory" class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Brand *</label>
-            <select v-model="form.brand_id" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Brand *</label>
+            <select v-model="form.brand_id" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
               <option v-if="!brandScoped" value="">Katalog Bersama (semua brand)</option>
               <option v-for="b in brandOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
             </select>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Nama *</label>
-            <input v-model="form.name" type="text" required class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            <label class="block text-sm font-medium text-slate-700 mb-1">Nama *</label>
+            <input v-model="form.name" type="text" required class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Kode</label>
-            <input v-model="form.code" type="text" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            <label class="block text-sm font-medium text-slate-700 mb-1">Kode</label>
+            <input v-model="form.code" type="text" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Parent (opsional)</label>
-            <select v-model="form.parent_id" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Parent (opsional)</label>
+            <select v-model="form.parent_id" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
               <option value="">Tidak ada (root)</option>
               <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
             </select>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Urutan</label>
-            <input v-model.number="form.sort_order" type="number" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            <label class="block text-sm font-medium text-slate-700 mb-1">Urutan</label>
+            <input v-model.number="form.sort_order" type="number" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
           </div>
           <label class="flex items-center gap-2 cursor-pointer">
             <input v-model="form.is_active" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
-            <span class="text-sm text-gray-700">Aktif</span>
+            <span class="text-sm text-slate-700">Aktif</span>
           </label>
           <div v-if="formError" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{{ formError }}</div>
           <div class="flex gap-3 pt-2">
-            <button type="button" @click="showModal = false" class="flex-1 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition-colors">Batal</button>
+            <button type="button" @click="showModal = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Batal</button>
             <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors">
               {{ saving ? 'Menyimpan...' : 'Simpan' }}
             </button>

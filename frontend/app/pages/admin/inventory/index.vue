@@ -9,8 +9,8 @@
 
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900">Manajemen Inventori & Stok</h1>
-        <p class="text-gray-500 text-sm mt-1">Posisi stok, kartu stok, transfer antar gudang, dan stock opname</p>
+        <h1 class="text-2xl font-bold text-slate-900">Manajemen Inventori & Stok</h1>
+        <p class="text-slate-500 text-sm mt-1">Posisi stok, kartu stok, transfer antar gudang, dan stock opname</p>
       </div>
     </div>
 
@@ -20,7 +20,7 @@
         :key="tab.key"
         @click="activeTab = tab.key"
         class="px-4 py-2 rounded-xl text-sm font-medium transition-colors"
-        :class="activeTab === tab.key ? 'bg-blue-600 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'"
+        :class="activeTab === tab.key ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'"
       >
         {{ tab.label }}
       </button>
@@ -41,13 +41,13 @@
           @input="debouncedStockSearch"
           type="text"
           placeholder="Cari nama atau SKU produk..."
-          class="w-64 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          class="w-64 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
         />
-        <select v-model="stockFilter.warehouse_id" @change="fetchStocks(1)" class="border border-gray-200 rounded-xl px-3 py-2 text-sm">
+        <select v-model="stockFilter.warehouse_id" @change="fetchStocks(1)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm">
           <option value="">Semua Gudang</option>
           <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
         </select>
-        <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
           <input v-model="stockFilter.low_stock" type="checkbox" @change="fetchStocks(1)" class="w-4 h-4 rounded text-orange-500" />
           Hanya Stok Menipis
         </label>
@@ -60,36 +60,36 @@
         </button>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <table class="w-full">
-          <thead class="bg-gray-50 border-b border-gray-100">
+          <thead class="bg-slate-50 border-b border-slate-100">
             <tr>
-              <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Produk</th>
-              <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Gudang</th>
-              <th class="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok</th>
-              <th class="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tersedia</th>
-              <th class="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Min Alert</th>
-              <th class="text-center px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
+              <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Produk</th>
+              <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Gudang</th>
+              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Stok</th>
+              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Tersedia</th>
+              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Min Alert</th>
+              <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-50">
-            <tr v-for="stock in stocks" :key="stock.id" class="hover:bg-gray-50 transition-colors">
+          <tbody class="divide-y divide-slate-50">
+            <tr v-for="stock in stocks" :key="stock.id" class="hover:bg-slate-50 transition-colors">
               <td class="px-6 py-4">
-                <div class="font-medium text-gray-900">{{ stock.product?.name }}</div>
-                <div v-if="stock.variant" class="text-xs text-gray-400">{{ stock.variant.variant_name }}</div>
-                <div class="text-[11px] text-gray-400 font-mono">{{ stock.product?.sku }}</div>
+                <div class="font-medium text-slate-900">{{ stock.product?.name }}</div>
+                <div v-if="stock.variant" class="text-xs text-slate-400">{{ stock.variant.variant_name }}</div>
+                <div class="text-[11px] text-slate-400 font-mono">{{ stock.product?.sku }}</div>
               </td>
-              <td class="px-6 py-4 text-sm text-gray-600">{{ stock.warehouse?.name }}</td>
-              <td class="px-6 py-4 text-right font-semibold text-gray-800">{{ stock.quantity }}</td>
-              <td class="px-6 py-4 text-right text-gray-600">{{ (Number(stock.quantity) - Number(stock.reserved_quantity || 0)).toFixed(3) }}</td>
-              <td class="px-6 py-4 text-right text-gray-400 text-sm">{{ stock.min_stock_alert }}</td>
+              <td class="px-6 py-4 text-sm text-slate-600">{{ stock.warehouse?.name }}</td>
+              <td class="px-6 py-4 text-right font-semibold text-slate-800">{{ stock.quantity }}</td>
+              <td class="px-6 py-4 text-right text-slate-600">{{ (Number(stock.quantity) - Number(stock.reserved_quantity || 0)).toFixed(3) }}</td>
+              <td class="px-6 py-4 text-right text-slate-400 text-sm">{{ stock.min_stock_alert }}</td>
               <td class="px-6 py-4 text-center">
                 <span v-if="Number(stock.quantity) <= Number(stock.min_stock_alert)" class="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full font-medium">Menipis</span>
                 <span v-else class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full font-medium">OK</span>
               </td>
             </tr>
             <tr v-if="!stocks.length">
-              <td colspan="6" class="px-6 py-12 text-center text-gray-400">
+              <td colspan="6" class="px-6 py-12 text-center text-slate-400">
                 <div class="text-4xl mb-2">📦</div>
                 <div>Belum ada data stok</div>
               </td>
@@ -98,11 +98,11 @@
         </table>
       </div>
 
-      <div v-if="stockMeta.last_page > 1" class="flex items-center justify-between mt-4 text-sm text-gray-600">
+      <div v-if="stockMeta.last_page > 1" class="flex items-center justify-between mt-4 text-sm text-slate-600">
         <span>{{ stockMeta.total }} baris</span>
         <div class="flex gap-2">
-          <button @click="fetchStocks(stockPage - 1)" :disabled="stockPage === 1" class="px-3 py-1.5 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">← Prev</button>
-          <button @click="fetchStocks(stockPage + 1)" :disabled="stockPage === stockMeta.last_page" class="px-3 py-1.5 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">Next →</button>
+          <button @click="fetchStocks(stockPage - 1)" :disabled="stockPage === 1" class="px-3 py-1.5 border border-slate-200 rounded-lg disabled:opacity-40 hover:bg-slate-50">← Prev</button>
+          <button @click="fetchStocks(stockPage + 1)" :disabled="stockPage === stockMeta.last_page" class="px-3 py-1.5 border border-slate-200 rounded-lg disabled:opacity-40 hover:bg-slate-50">Next →</button>
         </div>
       </div>
     </div>
@@ -115,52 +115,52 @@
           @input="debouncedMovementSearch"
           type="text"
           placeholder="Cari nama atau SKU produk..."
-          class="w-64 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          class="w-64 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
         />
-        <select v-model="movementFilter.warehouse_id" @change="fetchMovements(1)" class="border border-gray-200 rounded-xl px-3 py-2 text-sm">
+        <select v-model="movementFilter.warehouse_id" @change="fetchMovements(1)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm">
           <option value="">Semua Gudang</option>
           <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
         </select>
-        <select v-model="movementFilter.type" @change="fetchMovements(1)" class="border border-gray-200 rounded-xl px-3 py-2 text-sm">
+        <select v-model="movementFilter.type" @change="fetchMovements(1)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm">
           <option value="">Semua Tipe</option>
           <option v-for="type in movementTypes" :key="type" :value="type">{{ type }}</option>
         </select>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <table class="w-full">
-          <thead class="bg-gray-50 border-b border-gray-100">
+          <thead class="bg-slate-50 border-b border-slate-100">
             <tr>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Waktu</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Produk</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Gudang</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tipe</th>
-              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Perubahan</th>
-              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Sebelum</th>
-              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Sesudah</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Catatan</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Waktu</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Produk</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Gudang</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Tipe</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Perubahan</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Sebelum</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Sesudah</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Catatan</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-50 text-sm">
-            <tr v-for="move in movements" :key="move.id" class="hover:bg-gray-50">
-              <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ formatDateTime(move.created_at) }}</td>
-              <td class="px-4 py-3 font-medium text-gray-800">
+          <tbody class="divide-y divide-slate-50 text-sm">
+            <tr v-for="move in movements" :key="move.id" class="hover:bg-slate-50">
+              <td class="px-4 py-3 text-slate-500 whitespace-nowrap">{{ formatDateTime(move.created_at) }}</td>
+              <td class="px-4 py-3 font-medium text-slate-800">
                 {{ move.product?.name }}
-                <div v-if="move.variant" class="text-[11px] text-gray-400">{{ move.variant.variant_name }}</div>
+                <div v-if="move.variant" class="text-[11px] text-slate-400">{{ move.variant.variant_name }}</div>
               </td>
-              <td class="px-4 py-3 text-gray-600">{{ move.warehouse?.name }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ move.warehouse?.name }}</td>
               <td class="px-4 py-3">
                 <span class="text-xs px-2 py-1 rounded-full font-medium" :class="movementTypeClass(move.type)">{{ move.type }}</span>
               </td>
               <td class="px-4 py-3 text-right font-semibold" :class="Number(move.quantity_change) >= 0 ? 'text-green-600' : 'text-red-500'">
                 {{ Number(move.quantity_change) >= 0 ? '+' : '' }}{{ move.quantity_change }}
               </td>
-              <td class="px-4 py-3 text-right text-gray-500">{{ move.quantity_before }}</td>
-              <td class="px-4 py-3 text-right text-gray-700 font-medium">{{ move.quantity_after }}</td>
-              <td class="px-4 py-3 text-gray-500 max-w-xs truncate" :title="move.notes">{{ move.notes || '—' }}</td>
+              <td class="px-4 py-3 text-right text-slate-500">{{ move.quantity_before }}</td>
+              <td class="px-4 py-3 text-right text-slate-700 font-medium">{{ move.quantity_after }}</td>
+              <td class="px-4 py-3 text-slate-500 max-w-xs truncate" :title="move.notes">{{ move.notes || '—' }}</td>
             </tr>
             <tr v-if="!movements.length">
-              <td colspan="8" class="px-6 py-12 text-center text-gray-400">
+              <td colspan="8" class="px-6 py-12 text-center text-slate-400">
                 <div class="text-4xl mb-2">📋</div>
                 <div>Belum ada pergerakan stok</div>
               </td>
@@ -169,11 +169,11 @@
         </table>
       </div>
 
-      <div v-if="movementMeta.last_page > 1" class="flex items-center justify-between mt-4 text-sm text-gray-600">
+      <div v-if="movementMeta.last_page > 1" class="flex items-center justify-between mt-4 text-sm text-slate-600">
         <span>{{ movementMeta.total }} baris</span>
         <div class="flex gap-2">
-          <button @click="fetchMovements(movementPage - 1)" :disabled="movementPage === 1" class="px-3 py-1.5 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">← Prev</button>
-          <button @click="fetchMovements(movementPage + 1)" :disabled="movementPage === movementMeta.last_page" class="px-3 py-1.5 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">Next →</button>
+          <button @click="fetchMovements(movementPage - 1)" :disabled="movementPage === 1" class="px-3 py-1.5 border border-slate-200 rounded-lg disabled:opacity-40 hover:bg-slate-50">← Prev</button>
+          <button @click="fetchMovements(movementPage + 1)" :disabled="movementPage === movementMeta.last_page" class="px-3 py-1.5 border border-slate-200 rounded-lg disabled:opacity-40 hover:bg-slate-50">Next →</button>
         </div>
       </div>
     </div>
@@ -191,17 +191,17 @@
       </div>
 
       <div class="space-y-3">
-        <div v-for="t in transfers" :key="t.id" class="bg-white rounded-2xl border border-gray-100 p-5">
+        <div v-for="t in transfers" :key="t.id" class="bg-white rounded-2xl border border-slate-100 p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
-                <span class="font-semibold text-gray-900">{{ t.transfer_number }}</span>
-                <span class="text-xs text-gray-400">{{ t.items_count }} item</span>
+                <span class="font-semibold text-slate-900">{{ t.transfer_number }}</span>
+                <span class="text-xs text-slate-400">{{ t.items_count }} item</span>
               </div>
-              <div class="text-sm text-gray-500 mt-1">
+              <div class="text-sm text-slate-500 mt-1">
                 {{ t.from_warehouse?.name }} → {{ t.to_warehouse?.name }}
               </div>
-              <div class="text-xs text-gray-400 mt-1">
+              <div class="text-xs text-slate-400 mt-1">
                 Dibuat {{ formatDate(t.created_at) }}
                 <span v-if="t.approver"> · Disetujui {{ t.approver.name }}</span>
               </div>
@@ -231,7 +231,7 @@
             </div>
           </div>
 
-          <div v-if="t.receiving_status" class="mt-3 text-xs text-gray-500">
+          <div v-if="t.receiving_status" class="mt-3 text-xs text-slate-500">
             Penerimaan: <b>{{ t.receiving_status }}</b>
             <span v-if="t.receiving_notes"> · {{ t.receiving_notes }}</span>
           </div>
@@ -240,17 +240,17 @@
           </div>
         </div>
 
-        <div v-if="!transfers.length" class="bg-white rounded-2xl border border-gray-100 p-12 text-center text-gray-400">
+        <div v-if="!transfers.length" class="bg-white rounded-2xl border border-slate-100 p-12 text-center text-slate-400">
           <div class="text-4xl mb-2">🚚</div>
           <div>Belum ada transfer stok</div>
         </div>
       </div>
 
-      <div v-if="transferMeta.last_page > 1" class="flex items-center justify-between mt-4 text-sm text-gray-600">
+      <div v-if="transferMeta.last_page > 1" class="flex items-center justify-between mt-4 text-sm text-slate-600">
         <span>{{ transferMeta.total }} transfer</span>
         <div class="flex gap-2">
-          <button @click="fetchTransfers(transferPage - 1)" :disabled="transferPage === 1" class="px-3 py-1.5 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">← Prev</button>
-          <button @click="fetchTransfers(transferPage + 1)" :disabled="transferPage === transferMeta.last_page" class="px-3 py-1.5 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">Next →</button>
+          <button @click="fetchTransfers(transferPage - 1)" :disabled="transferPage === 1" class="px-3 py-1.5 border border-slate-200 rounded-lg disabled:opacity-40 hover:bg-slate-50">← Prev</button>
+          <button @click="fetchTransfers(transferPage + 1)" :disabled="transferPage === transferMeta.last_page" class="px-3 py-1.5 border border-slate-200 rounded-lg disabled:opacity-40 hover:bg-slate-50">Next →</button>
         </div>
       </div>
     </div>
@@ -268,14 +268,14 @@
       </div>
 
       <div class="space-y-3">
-        <div v-for="o in opnames" :key="o.id" class="bg-white rounded-2xl border border-gray-100 p-5 flex flex-wrap items-center justify-between gap-3">
+        <div v-for="o in opnames" :key="o.id" class="bg-white rounded-2xl border border-slate-100 p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-semibold text-gray-900">{{ o.opname_number }}</span>
+              <span class="font-semibold text-slate-900">{{ o.opname_number }}</span>
               <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">{{ o.type }}</span>
-              <span class="text-xs text-gray-400">{{ o.items_count }} item</span>
+              <span class="text-xs text-slate-400">{{ o.items_count }} item</span>
             </div>
-            <div class="text-sm text-gray-500 mt-1">{{ o.warehouse?.name }} · {{ o.scheduled_date }}</div>
+            <div class="text-sm text-slate-500 mt-1">{{ o.warehouse?.name }} · {{ o.scheduled_date }}</div>
           </div>
 
           <div class="flex items-center gap-2">
@@ -296,17 +296,17 @@
           </div>
         </div>
 
-        <div v-if="!opnames.length" class="bg-white rounded-2xl border border-gray-100 p-12 text-center text-gray-400">
+        <div v-if="!opnames.length" class="bg-white rounded-2xl border border-slate-100 p-12 text-center text-slate-400">
           <div class="text-4xl mb-2">📊</div>
           <div>Belum ada stock opname</div>
         </div>
       </div>
 
-      <div v-if="opnameMeta.last_page > 1" class="flex items-center justify-between mt-4 text-sm text-gray-600">
+      <div v-if="opnameMeta.last_page > 1" class="flex items-center justify-between mt-4 text-sm text-slate-600">
         <span>{{ opnameMeta.total }} opname</span>
         <div class="flex gap-2">
-          <button @click="fetchOpnames(opnamePage - 1)" :disabled="opnamePage === 1" class="px-3 py-1.5 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">← Prev</button>
-          <button @click="fetchOpnames(opnamePage + 1)" :disabled="opnamePage === opnameMeta.last_page" class="px-3 py-1.5 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">Next →</button>
+          <button @click="fetchOpnames(opnamePage - 1)" :disabled="opnamePage === 1" class="px-3 py-1.5 border border-slate-200 rounded-lg disabled:opacity-40 hover:bg-slate-50">← Prev</button>
+          <button @click="fetchOpnames(opnamePage + 1)" :disabled="opnamePage === opnameMeta.last_page" class="px-3 py-1.5 border border-slate-200 rounded-lg disabled:opacity-40 hover:bg-slate-50">Next →</button>
         </div>
       </div>
     </div>
@@ -314,33 +314,33 @@
     <!-- ─── Modal Penyesuaian Stok ──────────────────────────────────────── -->
     <div v-if="showAdjust" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-        <h2 class="text-lg font-bold text-gray-900 mb-1">Penyesuaian Stok</h2>
-        <p class="text-xs text-gray-500 mb-4">Gunakan nilai negatif untuk mengurangi stok. Wajib mencantumkan alasan.</p>
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Penyesuaian Stok</h2>
+        <p class="text-xs text-slate-500 mb-4">Gunakan nilai negatif untuk mengurangi stok. Wajib mencantumkan alasan.</p>
         <form @submit.prevent="submitAdjust" class="space-y-3">
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Gudang *</label>
-            <select v-model="adjustForm.warehouse_id" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gudang *</label>
+            <select v-model="adjustForm.warehouse_id" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               <option value="">Pilih gudang</option>
               <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Produk *</label>
-            <select v-model="adjustForm.product_id" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Produk *</label>
+            <select v-model="adjustForm.product_id" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               <option value="">Pilih produk</option>
               <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} ({{ p.sku }})</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Perubahan Qty *</label>
-            <input v-model.number="adjustForm.quantity_change" type="number" step="0.001" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" placeholder="Contoh: -2 atau 5" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Perubahan Qty *</label>
+            <input v-model.number="adjustForm.quantity_change" type="number" step="0.001" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="Contoh: -2 atau 5" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Alasan *</label>
-            <input v-model="adjustForm.notes" type="text" required maxlength="255" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" placeholder="Contoh: stok rusak / koreksi hitung" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan *</label>
+            <input v-model="adjustForm.notes" type="text" required maxlength="255" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="Contoh: stok rusak / koreksi hitung" />
           </div>
           <div class="flex gap-3 pt-2">
-            <button type="button" @click="showAdjust = false" class="flex-1 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
+            <button type="button" @click="showAdjust = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
             <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50">
               {{ saving ? 'Menyimpan...' : 'Simpan' }}
             </button>
@@ -352,52 +352,52 @@
     <!-- ─── Modal Buat Opname ───────────────────────────────────────────── -->
     <div v-if="showOpname" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
-        <h2 class="text-lg font-bold text-gray-900 mb-1">Buat Stock Opname</h2>
-        <p class="text-xs text-gray-500 mb-4">Full count menghitung seluruh stok gudang. Cycle count hanya produk yang dipilih.</p>
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Buat Stock Opname</h2>
+        <p class="text-xs text-slate-500 mb-4">Full count menghitung seluruh stok gudang. Cycle count hanya produk yang dipilih.</p>
         <form @submit.prevent="submitOpname" class="space-y-3">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Gudang *</label>
-              <select v-model="opnameForm.warehouse_id" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Gudang *</label>
+              <select v-model="opnameForm.warehouse_id" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
                 <option value="">Pilih gudang</option>
                 <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Tanggal *</label>
-              <input v-model="opnameForm.scheduled_date" type="date" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+              <input v-model="opnameForm.scheduled_date" type="date" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Tipe Opname *</label>
-            <select v-model="opnameForm.type" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe Opname *</label>
+            <select v-model="opnameForm.type" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               <option value="FULL">Full Count</option>
               <option value="CYCLE">Cycle Count</option>
             </select>
           </div>
           <div v-if="opnameForm.type === 'FULL'">
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori Produk (opsional)</label>
-            <select v-model="opnameForm.category_id" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Produk (opsional)</label>
+            <select v-model="opnameForm.category_id" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               <option value="">Semua kategori</option>
               <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
             </select>
-            <p class="text-[11px] text-gray-400 mt-1">
+            <p class="text-[11px] text-slate-400 mt-1">
               Produk di luar kategori tetap dihitung bila masih punya stok di gudang ini.
             </p>
           </div>
           <div v-if="opnameForm.type === 'CYCLE'">
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Produk yang dihitung *</label>
-            <div class="max-h-44 overflow-y-auto border border-gray-200 rounded-xl p-2 space-y-1">
-              <label v-for="p in products" :key="p.id" class="flex items-center gap-2 text-sm px-2 py-1 rounded hover:bg-gray-50 cursor-pointer">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Produk yang dihitung *</label>
+            <div class="max-h-44 overflow-y-auto border border-slate-200 rounded-xl p-2 space-y-1">
+              <label v-for="p in products" :key="p.id" class="flex items-center gap-2 text-sm px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
                 <input v-model="opnameForm.product_ids" type="checkbox" :value="p.id" class="w-4 h-4 rounded text-blue-600" />
                 <span>{{ p.name }}</span>
-                <span class="text-[11px] text-gray-400 font-mono ml-auto">{{ p.sku }}</span>
+                <span class="text-[11px] text-slate-400 font-mono ml-auto">{{ p.sku }}</span>
               </label>
-              <p v-if="!products.length" class="text-xs text-gray-400 p-2">Belum ada produk.</p>
+              <p v-if="!products.length" class="text-xs text-slate-400 p-2">Belum ada produk.</p>
             </div>
           </div>
           <div class="flex gap-3 pt-2">
-            <button type="button" @click="showOpname = false" class="flex-1 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
+            <button type="button" @click="showOpname = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
             <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50">
               {{ saving ? 'Membuat...' : 'Buat Opname' }}
             </button>
@@ -409,33 +409,33 @@
     <!-- ─── Modal Terima Transfer ───────────────────────────────────────── -->
     <div v-if="showReceive" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6">
-        <h2 class="text-lg font-bold text-gray-900 mb-1">Penerimaan Transfer</h2>
-        <p class="text-xs text-gray-500 mb-4">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Penerimaan Transfer</h2>
+        <p class="text-xs text-slate-500 mb-4">
           {{ receiveTarget?.transfer_number }} · {{ receiveTarget?.from_warehouse?.name }} → {{ receiveTarget?.to_warehouse?.name }}
         </p>
 
-        <div class="border border-gray-200 rounded-xl overflow-hidden mb-3">
+        <div class="border border-slate-200 rounded-xl overflow-hidden mb-3">
           <table class="w-full text-sm">
-            <thead class="bg-gray-50">
+            <thead class="bg-slate-50">
               <tr>
-                <th class="text-left px-3 py-2 text-xs font-semibold text-gray-500">Produk</th>
-                <th class="text-right px-3 py-2 text-xs font-semibold text-gray-500">Dikirim</th>
-                <th class="text-center px-3 py-2 text-xs font-semibold text-gray-500">Diterima</th>
-                <th class="text-left px-3 py-2 text-xs font-semibold text-gray-500">Alasan Selisih</th>
+                <th class="text-left px-3 py-2 text-xs font-semibold text-slate-500">Produk</th>
+                <th class="text-right px-3 py-2 text-xs font-semibold text-slate-500">Dikirim</th>
+                <th class="text-center px-3 py-2 text-xs font-semibold text-slate-500">Diterima</th>
+                <th class="text-left px-3 py-2 text-xs font-semibold text-slate-500">Alasan Selisih</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody class="divide-y divide-slate-100">
               <tr v-for="item in receiveItems" :key="item.id">
-                <td class="px-3 py-2 font-medium text-gray-800">
+                <td class="px-3 py-2 font-medium text-slate-800">
                   {{ item.product?.name }}
-                  <div v-if="item.variant" class="text-[11px] text-gray-400">{{ item.variant.variant_name }}</div>
+                  <div v-if="item.variant" class="text-[11px] text-slate-400">{{ item.variant.variant_name }}</div>
                 </td>
                 <td class="px-3 py-2 text-right font-semibold">{{ item.quantity_shipped }}</td>
                 <td class="px-3 py-2 text-center">
-                  <input v-model.number="item.quantity_received" type="number" step="0.001" min="0" :max="item.quantity_shipped" class="w-24 border border-gray-200 rounded-lg px-2 py-1 text-center font-bold" />
+                  <input v-model.number="item.quantity_received" type="number" step="0.001" min="0" :max="item.quantity_shipped" class="w-24 border border-slate-200 rounded-lg px-2 py-1 text-center font-bold" />
                 </td>
                 <td class="px-3 py-2">
-                  <input v-model="item.reason" type="text" placeholder="Opsional" class="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs" />
+                  <input v-model="item.reason" type="text" placeholder="Opsional" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" />
                 </td>
               </tr>
             </tbody>
@@ -443,12 +443,12 @@
         </div>
 
         <div class="mb-4">
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Catatan Penerimaan</label>
-          <textarea v-model="receiveNotes" rows="2" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none" placeholder="Kondisi barang, selisih, atau keterangan lain..."></textarea>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Penerimaan</label>
+          <textarea v-model="receiveNotes" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm resize-none" placeholder="Kondisi barang, selisih, atau keterangan lain..."></textarea>
         </div>
 
         <div class="flex gap-3">
-          <button type="button" @click="showReceive = false" class="flex-1 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
+          <button type="button" @click="showReceive = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
           <button type="button" @click="submitReceive" :disabled="saving" class="flex-1 py-2.5 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 disabled:opacity-50">
             {{ saving ? 'Menyimpan...' : 'Konfirmasi Penerimaan' }}
           </button>
@@ -603,7 +603,7 @@ function transferBadgeClass(t: any) {
   if (t.status === 'IN_TRANSIT') return 'bg-indigo-100 text-indigo-700'
   if (t.status === 'RECEIVED') return t.receiving_status === 'PARTIAL' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'
   if (t.status === 'REJECTED') return 'bg-rose-100 text-rose-700'
-  return 'bg-gray-100 text-gray-600'
+  return 'bg-slate-100 text-slate-600'
 }
 
 async function approveTransfer(t: any) {
@@ -723,12 +723,12 @@ function opnameStatusLabel(status: string) {
 }
 
 function opnameBadgeClass(status: string) {
-  if (status === 'DRAFT') return 'bg-gray-100 text-gray-600'
+  if (status === 'DRAFT') return 'bg-slate-100 text-slate-600'
   if (status === 'IN_PROGRESS') return 'bg-blue-100 text-blue-700'
   if (status === 'PENDING_APPROVAL') return 'bg-amber-100 text-amber-700'
   if (status === 'APPROVED') return 'bg-green-100 text-green-700'
   if (status === 'REJECTED') return 'bg-rose-100 text-rose-700'
-  return 'bg-gray-100 text-gray-600'
+  return 'bg-slate-100 text-slate-600'
 }
 
 const showOpname = ref(false)
@@ -843,8 +843,8 @@ const movementTypeClass = (type: string) => ({
   TRANSFER_OUT: 'bg-orange-100 text-orange-700',
   ADJUSTMENT: 'bg-purple-100 text-purple-700',
   OPNAME: 'bg-amber-100 text-amber-700',
-  WASTE: 'bg-gray-100 text-gray-700',
-}[type] ?? 'bg-gray-100 text-gray-600')
+  WASTE: 'bg-slate-100 text-slate-700',
+}[type] ?? 'bg-slate-100 text-slate-600')
 
 const formatDateTime = (d: string) => new Date(d).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })
 const formatDate = (d: string) => new Date(d).toLocaleDateString('id-ID', { dateStyle: 'medium' })

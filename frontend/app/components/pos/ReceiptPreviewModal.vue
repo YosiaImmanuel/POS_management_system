@@ -1,7 +1,7 @@
 <template>
   <!-- z-[60]: harus di atas modal Pesanan Aktif (z-50) yang membuka struk riwayat. -->
   <div v-if="show" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col my-auto border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col my-auto border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
       
       <!-- Top Action Bar (Screen Only) -->
       <div class="p-4 bg-slate-900 text-white flex items-center justify-between print:hidden">
@@ -21,50 +21,50 @@
       <!-- Thermal Receipt Canvas -->
       <div id="thermal-receipt" class="p-6 bg-amber-50/20 text-slate-800 font-mono text-xs leading-relaxed select-text">
         <!-- Store Brand Header -->
-        <div class="text-center pb-4 border-b border-dashed border-gray-300">
+        <div class="text-center pb-4 border-b border-dashed border-slate-300">
           <div class="font-extrabold text-base tracking-wide text-slate-900 uppercase">
             {{ receiptData?.outlet?.name || '-' }}
           </div>
-          <div class="text-[11px] text-gray-600 mt-1">
+          <div class="text-[11px] text-slate-600 mt-1">
             {{ receiptData?.outlet?.address || 'Jl. Jend. Sudirman Kav. 52, SCBD' }}
           </div>
-          <div class="text-[11px] text-gray-500">
+          <div class="text-[11px] text-slate-500">
             Telp: {{ receiptData?.outlet?.phone || '021-5551234' }}
           </div>
         </div>
 
         <!-- Meta Info -->
-        <div class="py-3 border-b border-dashed border-gray-300 space-y-1 text-[11px]">
+        <div class="py-3 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
           <div class="flex justify-between">
-            <span class="text-gray-500">No. Order</span>
+            <span class="text-slate-500">No. Order</span>
             <span class="font-bold text-slate-900">{{ receiptData?.order_number || '-' }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-gray-500">Waktu</span>
+            <span class="text-slate-500">Waktu</span>
             <span>{{ formatDate(receiptData?.created_at) }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-gray-500">Kasir / Reg</span>
+            <span class="text-slate-500">Kasir / Reg</span>
             <span>{{ receiptData?.cashier?.name || 'Kasir' }} (REG-01)</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-gray-500">Tipe Layanan</span>
+            <span class="text-slate-500">Tipe Layanan</span>
             <span class="font-semibold uppercase">{{ receiptData?.order_type || 'TAKE_AWAY' }}</span>
           </div>
           <div v-if="receiptData?.customer" class="flex justify-between">
-            <span class="text-gray-500">Pelanggan</span>
+            <span class="text-slate-500">Pelanggan</span>
             <span class="font-bold text-blue-700">{{ receiptData.customer.name }}</span>
           </div>
         </div>
 
         <!-- Items Table -->
-        <div class="py-3 border-b border-dashed border-gray-300 space-y-2">
+        <div class="py-3 border-b border-dashed border-slate-300 space-y-2">
           <div v-for="(item, idx) in receiptData?.items || []" :key="idx" class="space-y-0.5">
             <div class="flex justify-between font-bold text-slate-900">
               <span class="flex-1 pr-2 truncate">{{ item.product?.name || item.name || 'Produk' }}</span>
               <span class="shrink-0">{{ formatCurrency(item.total_price || (item.unit_price * item.quantity)) }}</span>
             </div>
-            <div class="text-[10px] text-gray-500 flex justify-between">
+            <div class="text-[10px] text-slate-500 flex justify-between">
               <span>{{ item.quantity }} x {{ formatCurrency(item.unit_price) }}</span>
               <span v-if="item.variant?.variant_name">({{ item.variant.variant_name }})</span>
             </div>
@@ -81,8 +81,8 @@
         </div>
 
         <!-- Totals Calculation -->
-        <div class="py-3 border-b border-dashed border-gray-300 space-y-1.5 text-[11px]">
-          <div class="flex justify-between text-gray-600">
+        <div class="py-3 border-b border-dashed border-slate-300 space-y-1.5 text-[11px]">
+          <div class="flex justify-between text-slate-600">
             <span>Subtotal</span>
             <span>{{ formatCurrency(receiptData?.subtotal || 0) }}</span>
           </div>
@@ -90,28 +90,28 @@
             <span>Diskon</span>
             <span>-{{ formatCurrency(receiptData.discount_amount) }}</span>
           </div>
-          <div v-if="receiptData?.tax_amount > 0" class="flex justify-between text-gray-600">
+          <div v-if="receiptData?.tax_amount > 0" class="flex justify-between text-slate-600">
             <span>PPN (11%)</span>
             <span>{{ formatCurrency(receiptData.tax_amount) }}</span>
           </div>
-          <div v-if="receiptData?.service_charge_amount > 0" class="flex justify-between text-gray-600">
+          <div v-if="receiptData?.service_charge_amount > 0" class="flex justify-between text-slate-600">
             <span>Service Charge</span>
             <span>{{ formatCurrency(receiptData.service_charge_amount) }}</span>
           </div>
-          <div v-if="receiptData?.rounding_amount" class="flex justify-between text-gray-400 text-[10px]">
+          <div v-if="receiptData?.rounding_amount" class="flex justify-between text-slate-400 text-[10px]">
             <span>Pembulatan</span>
             <span>{{ formatCurrency(receiptData.rounding_amount) }}</span>
           </div>
-          <div class="flex justify-between text-base font-extrabold text-slate-950 pt-2 border-t border-gray-200">
+          <div class="flex justify-between text-base font-extrabold text-slate-950 pt-2 border-t border-slate-200">
             <span>TOTAL</span>
             <span>{{ formatCurrency(receiptData?.total_amount || 0) }}</span>
           </div>
         </div>
 
         <!-- Payments Section -->
-        <div class="py-3 border-b border-dashed border-gray-300 space-y-1 text-[11px]">
+        <div class="py-3 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
           <div v-for="(p, pidx) in receiptData?.payments || []" :key="pidx" class="flex justify-between">
-            <span class="text-gray-600">{{ p.payment_method?.name || 'Pembayaran' }}</span>
+            <span class="text-slate-600">{{ p.payment_method?.name || 'Pembayaran' }}</span>
             <span class="font-bold">{{ formatCurrency(p.amount_paid) }}</span>
           </div>
           <div class="flex justify-between font-bold text-emerald-700 pt-1">
@@ -121,15 +121,15 @@
         </div>
 
         <!-- Footer Thank You Note -->
-        <div class="text-center pt-4 space-y-1 text-[10px] text-gray-500">
+        <div class="text-center pt-4 space-y-1 text-[10px] text-slate-500">
           <p class="font-bold text-slate-700">*** TERIMA KASIH ATAS KUNJUNGAN ANDA ***</p>
           <p>Kritik & Saran: info@nusantarabistro.com</p>
-          <p class="text-[9px] text-gray-400 font-sans mt-2">Powered by POS Restaurant System</p>
+          <p class="text-[9px] text-slate-400 font-sans mt-2">Powered by POS Restaurant System</p>
         </div>
       </div>
 
       <!-- Action Buttons (Screen Only) -->
-      <div class="p-4 bg-gray-50 border-t border-gray-100 flex gap-2.5 print:hidden">
+      <div class="p-4 bg-slate-50 border-t border-slate-100 flex gap-2.5 print:hidden">
         <button
           type="button"
           @click="printReceipt"
@@ -141,7 +141,7 @@
         <button
           type="button"
           @click="$emit('close')"
-          class="px-5 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-xl transition cursor-pointer"
+          class="px-5 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
         >
           Selesai
         </button>

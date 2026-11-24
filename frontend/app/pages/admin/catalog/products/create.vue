@@ -1,48 +1,48 @@
 <template>
   <div class="p-6 max-w-4xl">
     <div class="flex items-center gap-3 mb-6">
-      <NuxtLink to="/admin/catalog/products" class="text-gray-400 hover:text-gray-700 transition-colors">← Kembali</NuxtLink>
-      <h1 class="text-2xl font-bold text-gray-900">{{ isEdit ? 'Edit Produk' : 'Tambah Produk' }}</h1>
+      <NuxtLink to="/admin/catalog/products" class="text-slate-400 hover:text-slate-700 transition-colors">← Kembali</NuxtLink>
+      <h1 class="text-2xl font-bold text-slate-900">{{ isEdit ? 'Edit Produk' : 'Tambah Produk' }}</h1>
     </div>
 
     <form @submit.prevent="save" class="space-y-6">
       <!-- Basic Info -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <h2 class="font-semibold text-gray-800 mb-4">Informasi Utama</h2>
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <h2 class="font-semibold text-slate-800 mb-4">Informasi Utama</h2>
         <div class="grid grid-cols-2 gap-4">
           <div class="col-span-2">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Produk *</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Nama Produk *</label>
             <input v-model="form.name" type="text" required class="input-field" placeholder="Contoh: Nasi Goreng Spesial" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">SKU *</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">SKU *</label>
             <input v-model="form.sku" type="text" required class="input-field" placeholder="NGS-001" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Barcode</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Barcode</label>
             <input v-model="form.barcode" type="text" class="input-field" placeholder="8801234567890" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Brand *</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Brand *</label>
             <select v-model="form.brand_id" class="input-field">
               <option v-if="!brandScoped" value="">Katalog Bersama (semua brand)</option>
               <option v-for="b in brandOptions" :key="b.id" :value="b.id">
                 {{ b.name }} ({{ typeLabel(b.business_type) }})
               </option>
             </select>
-            <p v-if="brandScoped" class="text-xs text-gray-500 mt-1">
+            <p v-if="brandScoped" class="text-xs text-slate-500 mt-1">
               Produk hanya tampil di outlet brand ini.
             </p>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Kategori</label>
             <select v-model="form.category_id" class="input-field">
               <option value="">Tanpa Kategori</option>
               <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
             </select>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Tipe</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Tipe</label>
             <select v-model="form.type" class="input-field">
               <option value="STANDARD">Standard</option>
               <option value="VARIANT_PARENT">Memiliki Varian</option>
@@ -51,15 +51,15 @@
             </select>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Harga Jual (Rp) *</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Harga Jual (Rp) *</label>
             <input v-model.number="form.base_price" type="number" min="0" required class="input-field" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Harga Pokok (Rp)</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Harga Pokok (Rp)</label>
             <input v-model.number="form.base_cost" type="number" min="0" class="input-field" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Satuan</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Satuan</label>
             <select v-model="form.unit" class="input-field">
               <option value="PCS">PCS</option>
               <option value="KG">KG</option>
@@ -68,46 +68,46 @@
             </select>
           </div>
           <div class="col-span-2">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Deskripsi</label>
             <textarea v-model="form.description" rows="3" class="input-field resize-none" placeholder="Deskripsi singkat produk..."></textarea>
           </div>
           <div class="flex items-center gap-6">
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.is_track_stock" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
-              <span class="text-sm text-gray-700">Lacak Stok</span>
+              <span class="text-sm text-slate-700">Lacak Stok</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.tax_included" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
-              <span class="text-sm text-gray-700">Harga sudah include pajak</span>
+              <span class="text-sm text-slate-700">Harga sudah include pajak</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.is_active" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
-              <span class="text-sm text-gray-700">Aktif</span>
+              <span class="text-sm text-slate-700">Aktif</span>
             </label>
           </div>
         </div>
       </div>
 
       <!-- Harga per Outlet (khusus mode edit) -->
-      <div v-if="isEdit" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <h2 class="font-semibold text-gray-800 mb-1">Harga per Outlet</h2>
-        <p class="text-sm text-gray-500 mb-4">
+      <div v-if="isEdit" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <h2 class="font-semibold text-slate-800 mb-1">Harga per Outlet</h2>
+        <p class="text-sm text-slate-500 mb-4">
           Harga khusus meng-override harga master ({{ formatCurrency(form.base_price) }}) di outlet terkait.
           Kosongkan untuk mengikuti harga master.
         </p>
-        <div v-if="loadingOutlePrices" class="text-sm text-gray-400 py-3">Memuat data harga outlet...</div>
+        <div v-if="loadingOutlePrices" class="text-sm text-slate-400 py-3">Memuat data harga outlet...</div>
         <div v-else class="space-y-2">
           <div
             v-for="row in outletPrices"
             :key="row.outlet_id"
-            class="flex flex-wrap items-center gap-3 p-3 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors"
+            class="flex flex-wrap items-center gap-3 p-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
           >
             <div class="min-w-0 flex-1">
-              <div class="text-sm font-semibold text-gray-800 truncate">{{ row.outlet_name }}</div>
-              <div class="text-xs text-gray-400 font-mono">{{ row.outlet_code }}</div>
+              <div class="text-sm font-semibold text-slate-800 truncate">{{ row.outlet_name }}</div>
+              <div class="text-xs text-slate-400 font-mono">{{ row.outlet_code }}</div>
             </div>
             <div class="flex items-center gap-2">
-              <label class="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+              <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
                 <input
                   v-model="row.is_available"
                   type="checkbox"
@@ -121,7 +121,7 @@
                 type="number"
                 min="0"
                 :placeholder="formatCurrency(row.base_price)"
-                class="w-40 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                class="w-40 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
               />
               <button
                 type="button"
@@ -143,16 +143,16 @@
       </div>
 
       <!-- Ketersediaan per Outlet (hanya mode buat) -->
-      <div v-if="!isEdit" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <h2 class="font-semibold text-gray-800 mb-1">Ketersediaan per Outlet</h2>
-        <p class="text-sm text-gray-500 mb-4">
+      <div v-if="!isEdit" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <h2 class="font-semibold text-slate-800 mb-1">Ketersediaan per Outlet</h2>
+        <p class="text-sm text-slate-500 mb-4">
           Hilangkan centang untuk outlet yang tidak menjual produk ini. Semua outlet tercentang secara default.
         </p>
         <div class="space-y-2">
           <label
             v-for="row in outletAvailability"
             :key="row.outlet_id"
-            class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+            class="flex items-center gap-2 p-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
           >
             <input
               v-model="row.is_available"
@@ -160,25 +160,25 @@
               class="w-4 h-4 rounded text-blue-600"
             />
             <div class="min-w-0">
-              <div class="text-sm font-semibold text-gray-800 truncate">{{ row.outlet_name }}</div>
-              <div class="text-xs" :class="row.is_available ? 'text-gray-400' : 'text-amber-600 font-semibold'">
+              <div class="text-sm font-semibold text-slate-800 truncate">{{ row.outlet_name }}</div>
+              <div class="text-xs" :class="row.is_available ? 'text-slate-400' : 'text-amber-600 font-semibold'">
                 {{ row.is_available ? 'Tersedia' : 'Tidak dijual di outlet ini' }}
               </div>
             </div>
           </label>
-          <p v-if="!outletAvailability.length" class="text-sm text-gray-400">Belum ada outlet.</p>
+          <p v-if="!outletAvailability.length" class="text-sm text-slate-400">Belum ada outlet.</p>
         </div>
       </div>
 
       <!-- Modifier Groups: hanya untuk F&B / HYBRID. -->
-      <div v-if="showModifiers" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <h2 class="font-semibold text-gray-800 mb-4">Modifier Groups</h2>
-        <p class="text-sm text-gray-500 mb-4">Pilih grup modifier yang berlaku untuk produk ini (topping, level pedas, dll.)</p>
+      <div v-if="showModifiers" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <h2 class="font-semibold text-slate-800 mb-4">Modifier Groups</h2>
+        <p class="text-sm text-slate-500 mb-4">Pilih grup modifier yang berlaku untuk produk ini (topping, level pedas, dll.)</p>
         <div class="grid grid-cols-2 gap-2">
           <label
             v-for="group in modifierGroups"
             :key="group.id"
-            class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors"
+            class="flex items-center gap-2 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors"
           >
             <input
               type="checkbox"
@@ -187,8 +187,8 @@
               class="w-4 h-4 text-blue-600 rounded"
             />
             <div>
-              <div class="text-sm font-medium text-gray-800">{{ group.name }}</div>
-              <div class="text-xs text-gray-400">{{ group.options?.length ?? 0 }} opsi</div>
+              <div class="text-sm font-medium text-slate-800">{{ group.name }}</div>
+              <div class="text-xs text-slate-400">{{ group.options?.length ?? 0 }} opsi</div>
             </div>
           </label>
         </div>
@@ -197,7 +197,7 @@
       <div v-if="error" class="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{{ error }}</div>
 
       <div class="flex gap-3">
-        <NuxtLink to="/admin/catalog/products" class="px-6 py-3 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+        <NuxtLink to="/admin/catalog/products" class="px-6 py-3 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
           Batal
         </NuxtLink>
         <button type="submit" :disabled="saving" class="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors">
@@ -422,6 +422,6 @@ async function save() {
 
 <style scoped>
 .input-field {
-  @apply w-full border border-gray-200 rounded-xl px-4 py-2.5 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400;
+  @apply w-full border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400;
 }
 </style>

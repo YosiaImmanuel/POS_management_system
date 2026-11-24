@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-screen bg-gray-100 overflow-hidden select-none">
+  <div class="flex flex-col h-screen bg-slate-100 overflow-hidden select-none">
     <!-- ─── Offline Banner Indicator ───────────────────────────────────────── -->
     <OfflineStatusBar />
 
@@ -9,7 +9,7 @@
       <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
 
         <!-- Top Bar -->
-        <div class="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
+        <div class="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-3">
           <!-- Button Toggle Sidebar Kasir (Drawer) -->
           <button
             type="button"
@@ -26,11 +26,11 @@
               v-model="search"
               type="text"
               placeholder="Cari produk atau scan barcode..."
-              class="w-full bg-gray-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              class="w-full bg-slate-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
           </div>
 
-          <div class="flex items-center gap-2 text-sm text-gray-600 bg-gray-100 px-3 py-2 rounded-xl shrink-0">
+          <div class="flex items-center gap-2 text-sm text-slate-600 bg-slate-100 px-3 py-2 rounded-xl shrink-0">
             <span class="w-2 h-2 rounded-full" :class="shiftStore.currentShift ? 'bg-emerald-500' : 'bg-rose-500'"></span>
             <span class="font-medium text-xs">{{ shiftStore.currentShift ? `Shift #${shiftStore.currentShift.id}` : 'Shift Belum Dibuka' }}</span>
           </div>
@@ -45,18 +45,18 @@
           <button
             v-else
             @click="showCloseShift = true"
-            class="px-4 py-2 bg-gray-200 text-gray-700 text-xs font-bold rounded-xl hover:bg-gray-300 transition-colors shrink-0 cursor-pointer"
+            class="px-4 py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-300 transition-colors shrink-0 cursor-pointer"
           >
             Tutup Shift
           </button>
         </div>
 
         <!-- Category Tabs -->
-        <div class="bg-white border-b border-gray-200 flex gap-1 px-4 py-2 overflow-x-auto scrollbar-hide">
+        <div class="bg-white border-b border-slate-200 flex gap-1 px-4 py-2 overflow-x-auto scrollbar-hide">
           <button
             @click="selectedCategory = null"
             class="flex-shrink-0 px-4 py-1.5 rounded-xl text-xs font-bold transition-colors"
-            :class="selectedCategory === null ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+            :class="selectedCategory === null ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
           >
             Semua
           </button>
@@ -65,7 +65,7 @@
             :key="cat.id"
             @click="selectedCategory = cat.id"
             class="flex-shrink-0 px-4 py-1.5 rounded-xl text-xs font-bold transition-colors"
-            :class="selectedCategory === cat.id ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+            :class="selectedCategory === cat.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
           >
             {{ cat.name }}
           </button>
@@ -83,7 +83,7 @@
               :key="product.id"
               :disabled="isOutOfStock(product)"
               @click="openModifierModal(product)"
-              class="bg-white rounded-2xl p-3 text-left shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0 border border-gray-100 flex flex-col cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:shadow-xs disabled:hover:translate-y-0"
+              class="bg-white rounded-2xl p-3 text-left shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0 border border-slate-100 flex flex-col cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:shadow-xs disabled:hover:translate-y-0"
             >
               <div class="relative aspect-square bg-slate-50 rounded-xl mb-2.5 overflow-hidden flex items-center justify-center">
                 <div
@@ -102,15 +102,15 @@
                   🍽️
                 </div>
               </div>
-              <div class="font-bold text-gray-900 text-sm leading-snug line-clamp-1 mb-1">{{ product.name }}</div>
+              <div class="font-bold text-slate-900 text-sm leading-snug line-clamp-1 mb-1">{{ product.name }}</div>
               <div class="font-extrabold text-blue-600 text-sm mt-auto">{{ formatCurrency(product.price) }}</div>
-              <div v-if="product.variants?.length" class="text-[10px] text-gray-400 mt-0.5">
+              <div v-if="product.variants?.length" class="text-[10px] text-slate-400 mt-0.5">
                 {{ product.variants.length }} varian pilihan
               </div>
             </button>
           </div>
 
-          <div v-if="!loadingCatalog && filteredProducts.length === 0" class="flex flex-col items-center justify-center h-64 text-gray-400">
+          <div v-if="!loadingCatalog && filteredProducts.length === 0" class="flex flex-col items-center justify-center h-64 text-slate-400">
             <div class="text-4xl mb-2">🔍</div>
             <div class="text-sm font-medium">Produk tidak ditemukan</div>
           </div>
@@ -118,14 +118,14 @@
       </div>
 
       <!-- ─── Right: Cart Panel ──────────────────────────────────────────────── -->
-      <div class="w-96 bg-white border-l border-gray-200 flex flex-col">
+      <div class="w-96 bg-white border-l border-slate-200 flex flex-col">
 
         <!-- Cart Header -->
-        <div class="px-5 py-3.5 border-b border-gray-200">
+        <div class="px-5 py-3.5 border-b border-slate-200">
           <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="font-extrabold text-gray-900 text-base">Keranjang</h2>
-            <p class="text-[11px] text-gray-500">{{ cart.itemCount }} item belanja</p>
+            <h2 class="font-extrabold text-slate-900 text-base">Keranjang</h2>
+            <p class="text-[11px] text-slate-500">{{ cart.itemCount }} item belanja</p>
             <p v-if="appendOrderId" class="text-[11px] font-bold text-emerald-600">
               + Tambah ke {{ appendOrderLabel || `order #${appendOrderId}` }}
             </p>
@@ -160,7 +160,7 @@
               class="flex flex-col items-center gap-0.5 rounded-xl border-2 px-1 py-2 transition"
               :class="cart.orderType === type.value
                 ? 'border-blue-500 bg-blue-50 text-blue-700'
-                : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50'"
+                : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'"
               :disabled="Boolean(appendOrderId)"
               @click="selectOrderType(type.value)"
             >
@@ -174,11 +174,11 @@
         </div>
 
         <!-- Customer Row -->
-        <div class="px-5 py-2 bg-blue-50/50 border-b border-gray-100 flex items-center justify-between text-xs">
+        <div class="px-5 py-2 bg-blue-50/50 border-b border-slate-100 flex items-center justify-between text-xs">
           <div class="flex items-center gap-1.5 truncate">
             <span class="text-blue-600 font-bold">👤</span>
-            <span v-if="cart.customerName" class="font-bold text-gray-900 truncate">{{ cart.customerName }}</span>
-            <span v-else class="text-gray-400">Pelanggan Umum (Anonim)</span>
+            <span v-if="cart.customerName" class="font-bold text-slate-900 truncate">{{ cart.customerName }}</span>
+            <span v-else class="text-slate-400">Pelanggan Umum (Anonim)</span>
           </div>
           <button
             type="button"
@@ -191,21 +191,21 @@
 
         <!-- Cart Items -->
         <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-          <div v-if="cart.items.length === 0" class="flex flex-col items-center justify-center h-full text-gray-400">
+          <div v-if="cart.items.length === 0" class="flex flex-col items-center justify-center h-full text-slate-400">
             <div class="text-4xl mb-2">🛒</div>
-            <div class="text-sm font-semibold text-gray-600">Keranjang kosong</div>
-            <div class="text-xs text-gray-400 mt-0.5">Pilih produk di katalog untuk transaksi</div>
+            <div class="text-sm font-semibold text-slate-600">Keranjang kosong</div>
+            <div class="text-xs text-slate-400 mt-0.5">Pilih produk di katalog untuk transaksi</div>
           </div>
 
           <div
             v-for="(item, idx) in cart.items"
             :key="idx"
-            class="bg-gray-50 rounded-xl p-3 border border-gray-100"
+            class="bg-slate-50 rounded-xl p-3 border border-slate-100"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="flex-1 min-w-0">
-                <div class="font-bold text-gray-900 text-sm truncate">{{ item.name }}</div>
-                <div v-if="item.variant_id" class="text-xs text-gray-500 font-medium">{{ item.variant_name }}</div>
+                <div class="font-bold text-slate-900 text-sm truncate">{{ item.name }}</div>
+                <div v-if="item.variant_id" class="text-xs text-slate-500 font-medium">{{ item.variant_name }}</div>
                 <div v-if="item.modifiers.length" class="text-xs text-blue-600 mt-0.5">
                   + {{ item.modifiers.map(m => m.name).join(', ') }}
                 </div>
@@ -217,22 +217,22 @@
                   ⚠ Melebihi stok — tersedia {{ item.stock_available }}
                 </div>
               </div>
-              <button @click="cart.removeItem(idx)" class="text-gray-300 hover:text-rose-500 transition-colors flex-shrink-0 cursor-pointer">✕</button>
+              <button @click="cart.removeItem(idx)" class="text-slate-300 hover:text-rose-500 transition-colors flex-shrink-0 cursor-pointer">✕</button>
             </div>
 
             <div class="flex items-center justify-between mt-2.5">
-              <div class="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white">
+              <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
                 <button
                   @click="cart.updateQuantity(idx, item.quantity - 1)"
-                  class="px-2.5 py-1 text-gray-600 hover:bg-gray-100 transition-colors font-bold cursor-pointer"
+                  class="px-2.5 py-1 text-slate-600 hover:bg-slate-100 transition-colors font-bold cursor-pointer"
                 >−</button>
-                <span class="px-2.5 text-xs font-extrabold text-gray-900">{{ item.quantity }}</span>
+                <span class="px-2.5 text-xs font-extrabold text-slate-900">{{ item.quantity }}</span>
                 <button
                   @click="cart.updateQuantity(idx, item.quantity + 1)"
-                  class="px-2.5 py-1 text-gray-600 hover:bg-gray-100 transition-colors font-bold cursor-pointer"
+                  class="px-2.5 py-1 text-slate-600 hover:bg-slate-100 transition-colors font-bold cursor-pointer"
                 >+</button>
               </div>
-              <div class="font-extrabold text-gray-900 text-sm">
+              <div class="font-extrabold text-slate-900 text-sm">
                 {{ formatCurrency((item.unit_price + item.modifiers.reduce((s,m) => s+m.price, 0)) * item.quantity) }}
               </div>
             </div>
@@ -240,25 +240,25 @@
         </div>
 
         <!-- Order Summary & Payment -->
-        <div class="border-t border-gray-200 px-5 py-4 bg-white">
+        <div class="border-t border-slate-200 px-5 py-4 bg-white">
           <div class="space-y-1.5 text-xs mb-4">
-            <div class="flex justify-between text-gray-600">
+            <div class="flex justify-between text-slate-600">
               <span>Subtotal</span>
               <span class="font-semibold">{{ formatCurrency(cart.subtotal) }}</span>
             </div>
-            <div v-if="cart.taxAmount > 0" class="flex justify-between text-gray-600">
+            <div v-if="cart.taxAmount > 0" class="flex justify-between text-slate-600">
               <span>PPN ({{ (cart.taxRate * 100).toFixed(0) }}%)</span>
               <span>{{ formatCurrency(cart.taxAmount) }}</span>
             </div>
-            <div v-if="cart.serviceCharge > 0" class="flex justify-between text-gray-600">
+            <div v-if="cart.serviceCharge > 0" class="flex justify-between text-slate-600">
               <span>Service Charge</span>
               <span>{{ formatCurrency(cart.serviceCharge) }}</span>
             </div>
-            <div v-if="cart.roundingAmount !== 0" class="flex justify-between text-gray-400 text-[11px]">
+            <div v-if="cart.roundingAmount !== 0" class="flex justify-between text-slate-400 text-[11px]">
               <span>Pembulatan</span>
               <span>{{ formatCurrency(cart.roundingAmount) }}</span>
             </div>
-            <div class="flex justify-between font-extrabold text-gray-900 text-base pt-2 border-t border-gray-200">
+            <div class="flex justify-between font-extrabold text-slate-900 text-base pt-2 border-t border-slate-200">
               <span>Total Tagihan</span>
               <span class="text-blue-600">{{ formatCurrency(cart.totalAmount) }}</span>
             </div>

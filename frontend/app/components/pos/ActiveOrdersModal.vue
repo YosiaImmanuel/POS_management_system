@@ -2,30 +2,30 @@
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
       <!-- Header -->
-      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">🧾</div>
           <div>
-            <h3 class="font-bold text-gray-900 text-base">Pesanan Aktif</h3>
-            <p class="text-xs text-gray-500">Pecah tagihan (split bill) atau batalkan pesanan (void)</p>
+            <h3 class="font-bold text-slate-900 text-base">Pesanan Aktif</h3>
+            <p class="text-xs text-slate-500">Pecah tagihan (split bill) atau batalkan pesanan (void)</p>
           </div>
         </div>
         <button
           type="button"
           @click="$emit('close')"
-          class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200/50 transition cursor-pointer"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
           ✕
         </button>
       </div>
 
       <!-- Tabs: Aktif / Riwayat (Refund) -->
-      <div class="px-4 pt-3 flex gap-2 border-b border-gray-100">
+      <div class="px-4 pt-3 flex gap-2 border-b border-slate-100">
         <button
           type="button"
           @click="switchMode('active')"
           class="px-3 py-2 rounded-t-lg text-xs font-bold transition cursor-pointer"
-          :class="mode === 'active' ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'"
+          :class="mode === 'active' ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-slate-500 hover:text-slate-700'"
         >
           🧾 Pesanan Aktif
         </button>
@@ -33,7 +33,7 @@
           type="button"
           @click="switchMode('history')"
           class="px-3 py-2 rounded-t-lg text-xs font-bold transition cursor-pointer"
-          :class="mode === 'history' ? 'bg-rose-50 text-rose-700 border-b-2 border-rose-600' : 'text-gray-500 hover:text-gray-700'"
+          :class="mode === 'history' ? 'bg-rose-50 text-rose-700 border-b-2 border-rose-600' : 'text-slate-500 hover:text-slate-700'"
         >
           ↩️ Riwayat Lunas (Refund)
         </button>
@@ -47,7 +47,7 @@
             v-model="historySearch"
             type="text"
             placeholder="Cari no. order / no. HP / nama pelanggan..."
-            class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
+            class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
             @keyup.enter="loadHistory()"
           />
           <button
@@ -58,31 +58,31 @@
         </div>
 
         <template v-if="mode === 'active'">
-        <div v-if="loading" class="py-10 text-center text-sm text-gray-400">Memuat pesanan aktif...</div>
+        <div v-if="loading" class="py-10 text-center text-sm text-slate-400">Memuat pesanan aktif...</div>
 
         <div v-else-if="orders.length === 0" class="py-10 text-center">
           <div class="text-4xl mb-2">📭</div>
-          <div class="text-sm font-semibold text-gray-500">Tidak ada pesanan aktif</div>
-          <div class="text-xs text-gray-400 mt-1">Semua pesanan sudah lunas atau dibatalkan</div>
+          <div class="text-sm font-semibold text-slate-500">Tidak ada pesanan aktif</div>
+          <div class="text-xs text-slate-400 mt-1">Semua pesanan sudah lunas atau dibatalkan</div>
         </div>
 
         <div
           v-for="order in orders"
           :key="order.id"
-          class="border border-gray-200 rounded-xl p-4"
+          class="border border-slate-200 rounded-xl p-4"
           v-show="mode === 'active'"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-extrabold text-gray-900 text-sm">{{ order.order_number }}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{{ order.order_type }}</span>
+                <span class="font-extrabold text-slate-900 text-sm">{{ order.order_number }}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{{ order.order_type }}</span>
                 <span
                   v-if="order.table_identifier"
                   class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600"
                 >Meja {{ order.table_identifier }}</span>
               </div>
-              <div class="text-xs text-gray-500 mt-1">
+              <div class="text-xs text-slate-500 mt-1">
                 {{ activeItems(order).length }} item · Kasir: {{ order.cashier?.name ?? '-' }} · {{ formatTime(order.created_at) }}
               </div>
             </div>
@@ -141,10 +141,10 @@
                     :value="item.id"
                     class="h-3.5 w-3.5 accent-rose-600"
                   >
-                  <span class="font-bold text-gray-800 truncate">{{ item.product?.name ?? 'Produk #' + item.product_id }}</span>
+                  <span class="font-bold text-slate-800 truncate">{{ item.product?.name ?? 'Produk #' + item.product_id }}</span>
                   <span v-if="item.notes" class="text-amber-600 italic truncate">📝 {{ item.notes }}</span>
                 </label>
-                <span class="font-extrabold text-gray-700 shrink-0">{{ item.quantity }}x</span>
+                <span class="font-extrabold text-slate-700 shrink-0">{{ item.quantity }}x</span>
               </div>
             </div>
             <label class="block text-xs font-bold text-rose-700 mb-1.5">Alasan pembatalan item (wajib)</label>
@@ -158,7 +158,7 @@
               <button
                 type="button"
                 @click="itemVoidingId = null; itemVoidIds = []"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-200/60 transition cursor-pointer"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
               >
                 Batal
               </button>
@@ -187,7 +187,7 @@
               <button
                 type="button"
                 @click="voidingId = null"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-200/60 transition cursor-pointer"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
               >
                 Batal
               </button>
@@ -206,29 +206,29 @@
 
         <!-- ── Mode: Riwayat Lunas (Refund) ── -->
         <template v-else>
-          <div v-if="loadingHistory" class="py-10 text-center text-sm text-gray-400">Memuat riwayat...</div>
+          <div v-if="loadingHistory" class="py-10 text-center text-sm text-slate-400">Memuat riwayat...</div>
 
           <div v-else-if="historyOrders.length === 0" class="py-10 text-center">
             <div class="text-4xl mb-2">🔍</div>
-            <div class="text-sm font-semibold text-gray-500">Tidak ada transaksi lunas ditemukan</div>
-            <div class="text-xs text-gray-400 mt-1">Cari dengan nomor order atau nomor HP pelanggan</div>
+            <div class="text-sm font-semibold text-slate-500">Tidak ada transaksi lunas ditemukan</div>
+            <div class="text-xs text-slate-400 mt-1">Cari dengan nomor order atau nomor HP pelanggan</div>
           </div>
 
           <div
             v-for="order in historyOrders"
             :key="order.id"
-            class="border border-gray-200 rounded-xl p-4"
+            class="border border-slate-200 rounded-xl p-4"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-extrabold text-gray-900 text-sm">{{ order.order_number }}</span>
+                  <span class="font-extrabold text-slate-900 text-sm">{{ order.order_number }}</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600">LUNAS</span>
-                  <span v-if="order.customer" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{{ order.customer.name }}</span>
+                  <span v-if="order.customer" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{{ order.customer.name }}</span>
                 </div>
-                <div class="text-xs text-gray-500 mt-1">{{ formatTime(order.transaction_time || order.created_at) }}</div>
+                <div class="text-xs text-slate-500 mt-1">{{ formatTime(order.transaction_time || order.created_at) }}</div>
               </div>
-              <div class="font-extrabold text-gray-800 text-sm shrink-0">{{ formatCurrency(order.total_amount) }}</div>
+              <div class="font-extrabold text-slate-800 text-sm shrink-0">{{ formatCurrency(order.total_amount) }}</div>
             </div>
 
             <!-- Payment rows -->
@@ -236,10 +236,10 @@
               <div
                 v-for="payment in order.payments"
                 :key="payment.id"
-                class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 text-xs"
+                class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2 text-xs"
               >
                 <div class="min-w-0">
-                  <span class="font-bold text-gray-700">{{ payment.payment_method?.name ?? 'Pembayaran' }}</span>
+                  <span class="font-bold text-slate-700">{{ payment.payment_method?.name ?? 'Pembayaran' }}</span>
                   <span
                     v-if="paymentRefundable(payment) <= 0"
                     class="ml-2 text-[10px] font-bold text-rose-500"
@@ -250,7 +250,7 @@
                   >sisa refund {{ formatCurrency(paymentRefundable(payment)) }}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                  <span class="font-extrabold text-gray-800">{{ formatCurrency(payment.amount_paid) }}</span>
+                  <span class="font-extrabold text-slate-800">{{ formatCurrency(payment.amount_paid) }}</span>
                   <button
                     type="button"
                     :disabled="paymentRefundable(payment) <= 0"
@@ -307,7 +307,7 @@
                   <button
                     type="button"
                     @click="refundTarget = null"
-                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-200/60 transition cursor-pointer"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
                   >Batal</button>
                   <button
                     type="button"

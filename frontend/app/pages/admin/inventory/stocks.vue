@@ -9,49 +9,49 @@
 
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900">Matriks Saldo Stok Produk & Bahan</h1>
-        <p class="text-gray-500 text-sm mt-1">Status ketersediaan stok fisik, alokasi reserved, dan batas minimum</p>
+        <h1 class="text-2xl font-bold text-slate-900">Matriks Saldo Stok Produk & Bahan</h1>
+        <p class="text-slate-500 text-sm mt-1">Status ketersediaan stok fisik, alokasi reserved, dan batas minimum</p>
       </div>
     </div>
 
     <!-- Filters -->
     <div class="flex gap-3 mb-5">
-      <select v-model="filter.warehouse_id" @change="fetchStocks" class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
+      <select v-model="filter.warehouse_id" @change="fetchStocks" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
         <option value="">Semua Gudang / Storage</option>
         <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
       </select>
-      <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer bg-white border border-gray-200 px-4 py-2 rounded-xl">
+      <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer bg-white border border-slate-200 px-4 py-2 rounded-xl">
         <input v-model="filter.low_stock" type="checkbox" @change="fetchStocks" class="w-4 h-4 rounded text-orange-500" />
         <span>Hanya Peringatan Stok Menipis</span>
       </label>
     </div>
 
     <!-- Table -->
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <table class="w-full">
-        <thead class="bg-gray-50 border-b border-gray-100">
+        <thead class="bg-slate-50 border-b border-slate-100">
           <tr>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Produk</th>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Gudang</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Stok Fisik</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Tersedia</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Min. Alert</th>
-            <th class="text-center px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Status</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Produk</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Gudang</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Stok Fisik</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Tersedia</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Min. Alert</th>
+            <th class="text-center px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Status</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-50">
-          <tr v-for="stock in stocks" :key="stock.id" class="hover:bg-gray-50 transition-colors">
+        <tbody class="divide-y divide-slate-50">
+          <tr v-for="stock in stocks" :key="stock.id" class="hover:bg-slate-50 transition-colors">
             <td class="px-6 py-4">
-              <div class="font-bold text-gray-900">{{ stock.product?.name }}</div>
-              <div v-if="stock.variant" class="text-xs text-gray-400 font-mono">{{ stock.variant.variant_name }}</div>
-              <div class="text-xs text-gray-400 font-mono">SKU: {{ stock.product?.sku }}</div>
+              <div class="font-bold text-slate-900">{{ stock.product?.name }}</div>
+              <div v-if="stock.variant" class="text-xs text-slate-400 font-mono">{{ stock.variant.variant_name }}</div>
+              <div class="text-xs text-slate-400 font-mono">SKU: {{ stock.product?.sku }}</div>
             </td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ stock.warehouse?.name }}</td>
-            <td class="px-6 py-4 text-right font-extrabold text-gray-900">{{ stock.quantity }}</td>
-            <td class="px-6 py-4 text-right text-gray-700 font-medium">
+            <td class="px-6 py-4 text-sm text-slate-600">{{ stock.warehouse?.name }}</td>
+            <td class="px-6 py-4 text-right font-extrabold text-slate-900">{{ stock.quantity }}</td>
+            <td class="px-6 py-4 text-right text-slate-700 font-medium">
               {{ (stock.quantity - (stock.reserved_quantity || 0)).toFixed(0) }}
             </td>
-            <td class="px-6 py-4 text-right text-gray-400 text-sm">{{ stock.min_stock_alert }}</td>
+            <td class="px-6 py-4 text-right text-slate-400 text-sm">{{ stock.min_stock_alert }}</td>
             <td class="px-6 py-4 text-center">
               <span
                 v-if="stock.quantity <= stock.min_stock_alert"
@@ -69,7 +69,7 @@
             </td>
           </tr>
           <tr v-if="stocks.length === 0">
-            <td colspan="6" class="px-6 py-12 text-center text-gray-400">
+            <td colspan="6" class="px-6 py-12 text-center text-slate-400">
               <div class="text-4xl mb-2">📦</div>
               <div>Belum ada data stok produk</div>
             </td>

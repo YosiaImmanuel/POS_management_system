@@ -3,10 +3,10 @@
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-6">
         <div>
-          <h2 class="text-xl font-bold text-gray-800">Proses Pembayaran</h2>
-          <p class="text-xs text-gray-500">Bisa satu metode atau dipecah beberapa metode (split payment)</p>
+          <h2 class="text-xl font-bold text-slate-800">Proses Pembayaran</h2>
+          <p class="text-xs text-slate-500">Bisa satu metode atau dipecah beberapa metode (split payment)</p>
         </div>
-        <button @click="$emit('close')" class="text-gray-400 hover:text-gray-700 text-2xl cursor-pointer">✕</button>
+        <button @click="$emit('close')" class="text-slate-400 hover:text-slate-700 text-2xl cursor-pointer">✕</button>
       </div>
 
       <!-- Order total & sisa -->
@@ -23,26 +23,26 @@
         <div
           v-for="(p, idx) in payments"
           :key="idx"
-          class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5"
+          class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5"
         >
           <div class="flex items-center gap-2 min-w-0">
-            <span class="font-bold text-sm text-gray-800">{{ p.method_name }}</span>
-            <span v-if="p.reference_no" class="text-xs text-gray-500 truncate">Ref: {{ p.reference_no }}</span>
+            <span class="font-bold text-sm text-slate-800">{{ p.method_name }}</span>
+            <span v-if="p.reference_no" class="text-xs text-slate-500 truncate">Ref: {{ p.reference_no }}</span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-extrabold text-sm text-blue-600">{{ formatCurrency(p.amount) }}</span>
             <button
               type="button"
               @click="removePayment(idx)"
-              class="text-gray-300 hover:text-rose-500 transition cursor-pointer"
+              class="text-slate-300 hover:text-rose-500 transition cursor-pointer"
             >✕</button>
           </div>
         </div>
       </div>
 
       <!-- Add new payment line -->
-      <div class="border-2 border-dashed border-gray-200 rounded-2xl p-4 mb-4">
-        <h3 class="font-semibold text-gray-700 mb-3 text-sm">
+      <div class="border-2 border-dashed border-slate-200 rounded-2xl p-4 mb-4">
+        <h3 class="font-semibold text-slate-700 mb-3 text-sm">
           {{ payments.length ? '+ Tambah Pembayaran Berikutnya' : 'Metode Pembayaran' }}
         </h3>
 
@@ -54,7 +54,7 @@
             class="py-3 px-2 border-2 rounded-xl font-medium transition-colors text-sm cursor-pointer"
             :class="selectedMethod?.id === method.id
               ? 'border-blue-500 bg-blue-50 text-blue-700'
-              : 'border-gray-200 text-gray-700 hover:border-blue-300'"
+              : 'border-slate-200 text-slate-700 hover:border-blue-300'"
           >
             {{ method.name }}
           </button>
@@ -63,12 +63,12 @@
         <!-- Cash Input with quick amounts -->
         <template v-if="selectedMethod?.is_cash">
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-2">Uang Diterima (Rp)</label>
+            <label class="block text-sm font-medium text-slate-700 mb-2">Uang Diterima (Rp)</label>
             <input
               v-model.number="cashReceived"
               type="number"
               min="0"
-              class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-2xl font-bold text-gray-800 focus:border-blue-500 focus:outline-none"
+              class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -78,7 +78,7 @@
               v-for="amt in quickCashAmounts"
               :key="amt"
               @click="cashReceived = amt"
-              class="py-2 border-2 border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:border-blue-400 hover:bg-blue-50 transition-colors cursor-pointer"
+              class="py-2 border-2 border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:border-blue-400 hover:bg-blue-50 transition-colors cursor-pointer"
             >
               {{ amt >= 1000 ? (amt / 1000) + 'rb' : amt }}
             </button>
@@ -96,7 +96,7 @@
               type="button"
               v-if="remaining < totalAmount"
               @click="cashReceived = roundUpToThousands(totalAmount)"
-              class="py-2 border-2 border-gray-200 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              class="py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Bayar Sisa + Sisa Sebelumnya
             </button>
@@ -111,13 +111,13 @@
         <!-- Non-cash reference number -->
         <template v-if="selectedMethod && !selectedMethod.is_cash">
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-sm font-medium text-slate-700 mb-2">
               {{ selectedMethod.requires_trace_number ? 'No. Referensi / Trace Number *' : 'No. Referensi (opsional)' }}
             </label>
             <input
               v-model="referenceNo"
               type="text"
-              class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:border-blue-500 focus:outline-none"
+              class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:border-blue-500 focus:outline-none"
               placeholder="Masukkan nomor referensi..."
             />
           </div>
@@ -145,7 +145,7 @@
         <span v-else>✓ Konfirmasi Bayar {{ formatCurrency(totalAmount) }}</span>
       </button>
 
-      <p v-if="payments.length === 0" class="text-center text-xs text-gray-400 mt-2">
+      <p v-if="payments.length === 0" class="text-center text-xs text-slate-400 mt-2">
         Pilih metode & tambahkan pembayaran terlebih dahulu
       </p>
       <p v-else-if="remaining > 0.009" class="text-center text-xs text-amber-600 font-semibold mt-2">

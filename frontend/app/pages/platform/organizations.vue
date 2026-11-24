@@ -202,7 +202,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100">
+  <div class="min-h-screen bg-white">
     <!-- Top bar -->
     <header class="bg-slate-900 text-white">
       <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">

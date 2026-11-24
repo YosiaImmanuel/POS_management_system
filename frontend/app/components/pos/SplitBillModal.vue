@@ -1,32 +1,32 @@
 <template>
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
       <!-- Header -->
-      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center font-bold text-sm">
             ✂️
           </div>
           <div>
-            <h3 class="font-bold text-gray-900 text-base">Pecah Tagihan (Split Bill)</h3>
-            <p class="text-xs text-gray-500">Pindahkan item pesanan ke tagihan (order) baru</p>
+            <h3 class="font-bold text-slate-900 text-base">Pecah Tagihan (Split Bill)</h3>
+            <p class="text-xs text-slate-500">Pindahkan item pesanan ke tagihan (order) baru</p>
           </div>
         </div>
         <button
           type="button"
           @click="$emit('close')"
-          class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200/50 transition cursor-pointer"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
           ✕
         </button>
       </div>
 
       <div class="p-5 flex-1 overflow-y-auto space-y-4">
-        <p class="text-xs text-gray-500">
+        <p class="text-xs text-slate-500">
           Pilih item-item yang ingin dipisahkan ke dalam bill/tagihan baru:
         </p>
 
-        <div class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-gray-50/50">
+        <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-slate-50/50">
           <label
             v-for="item in orderItems"
             :key="item.id"
@@ -40,13 +40,13 @@
                 class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500"
               />
               <div>
-                <div class="font-bold text-gray-900 text-sm">{{ item.product?.name || item.name }}</div>
-                <div class="text-xs text-gray-500">
+                <div class="font-bold text-slate-900 text-sm">{{ item.product?.name || item.name }}</div>
+                <div class="text-xs text-slate-500">
                   {{ item.quantity }} x {{ formatCurrency(item.unit_price) }}
                 </div>
               </div>
             </div>
-            <span class="font-bold text-sm text-gray-800">
+            <span class="font-bold text-sm text-slate-800">
               {{ formatCurrency(item.total_price || (item.unit_price * item.quantity)) }}
             </span>
           </label>
@@ -58,11 +58,11 @@
       </div>
 
       <!-- Actions -->
-      <div class="p-4 border-t border-gray-100 bg-gray-50 flex gap-2.5">
+      <div class="p-4 border-t border-slate-100 bg-slate-50 flex gap-2.5">
         <button
           type="button"
           @click="$emit('close')"
-          class="flex-1 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-xl transition"
+          class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl transition"
         >
           Batal
         </button>

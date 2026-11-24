@@ -6,5 +6,5 @@ onMounted(() => navigateTo('/admin/inventory?tab=transfers'))
 </script>
 
 <template>
-  <div class="p-6 text-sm text-gray-400">Mengalihkan ke daftar transfer...</div>
+  <div class="p-6 text-sm text-slate-400">Mengalihkan ke daftar transfer...</div>
 </template>

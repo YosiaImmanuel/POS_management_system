@@ -6,18 +6,18 @@
           <span class="text-red-600 text-xl">🔒</span>
         </div>
         <div>
-          <h2 class="font-bold text-gray-800">Otorisasi Supervisor</h2>
-          <p class="text-sm text-gray-500">{{ actionLabel }}</p>
+          <h2 class="font-bold text-slate-800">Otorisasi Supervisor</h2>
+          <p class="text-sm text-slate-500">{{ actionLabel }}</p>
         </div>
       </div>
 
-      <p class="text-xs text-gray-500 mb-3">
+      <p class="text-xs text-slate-500 mb-3">
         Masukkan PIN 6 digit atasan (Store Manager / Superadmin) yang berwenang.
         Sistem akan mencari otomatis pemilik PIN tersebut.
       </p>
 
       <div class="mb-4">
-        <label class="block text-sm font-medium text-gray-700 mb-2">PIN Supervisor</label>
+        <label class="block text-sm font-medium text-slate-700 mb-2">PIN Supervisor</label>
         <input
           ref="pinInput"
           v-model="pin"
@@ -25,7 +25,7 @@
           inputmode="numeric"
           maxlength="6"
           autocomplete="off"
-          class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 font-mono text-2xl tracking-[0.5em] text-center focus:border-red-400 focus:outline-none"
+          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 font-mono text-2xl tracking-[0.5em] text-center focus:border-red-400 focus:outline-none"
           placeholder="••••••"
           @keyup.enter="verify"
         />
@@ -39,7 +39,7 @@
         <button
           type="button"
           @click="$emit('close')"
-          class="flex-1 py-3 border-2 border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+          class="flex-1 py-3 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
         >
           Batal
         </button>

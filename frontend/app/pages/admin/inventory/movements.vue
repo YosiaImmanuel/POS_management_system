@@ -9,30 +9,30 @@
 
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900">Kartu Stok & Audit Mutasi</h1>
-        <p class="text-gray-500 text-sm mt-1">Audit log historis seluruh pengurangan (penjualan/waste) dan penambahan stok</p>
+        <h1 class="text-2xl font-bold text-slate-900">Kartu Stok & Audit Mutasi</h1>
+        <p class="text-slate-500 text-sm mt-1">Audit log historis seluruh pengurangan (penjualan/waste) dan penambahan stok</p>
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <table class="w-full">
-        <thead class="bg-gray-50 border-b border-gray-100">
+        <thead class="bg-slate-50 border-b border-slate-100">
           <tr>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Waktu</th>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Produk</th>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Gudang</th>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Tipe Mutasi</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Perubahan</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Sebelum</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Sesudah</th>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase">Catatan</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Waktu</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Produk</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Gudang</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Tipe Mutasi</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Perubahan</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Sebelum</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Sesudah</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Catatan</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-50 text-sm">
-          <tr v-for="move in movements" :key="move.id" class="hover:bg-gray-50 transition-colors">
-            <td class="px-6 py-3.5 text-gray-500 text-xs">{{ formatDate(move.created_at) }}</td>
-            <td class="px-6 py-3.5 font-bold text-gray-900">{{ move.product?.name }}</td>
-            <td class="px-6 py-3.5 text-gray-600">{{ move.warehouse?.name }}</td>
+        <tbody class="divide-y divide-slate-50 text-sm">
+          <tr v-for="move in movements" :key="move.id" class="hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-3.5 text-slate-500 text-xs">{{ formatDate(move.created_at) }}</td>
+            <td class="px-6 py-3.5 font-bold text-slate-900">{{ move.product?.name }}</td>
+            <td class="px-6 py-3.5 text-slate-600">{{ move.warehouse?.name }}</td>
             <td class="px-6 py-3.5">
               <span class="text-xs px-2.5 py-1 rounded-full font-bold" :class="movementTypeClass(move.type)">
                 {{ move.type }}
@@ -41,12 +41,12 @@
             <td class="px-6 py-3.5 text-right font-extrabold" :class="move.quantity_change >= 0 ? 'text-emerald-600' : 'text-rose-600'">
               {{ move.quantity_change >= 0 ? '+' : '' }}{{ move.quantity_change }}
             </td>
-            <td class="px-6 py-3.5 text-right text-gray-500">{{ move.quantity_before }}</td>
-            <td class="px-6 py-3.5 text-right text-gray-800 font-bold">{{ move.quantity_after }}</td>
-            <td class="px-6 py-3.5 text-gray-500 text-xs truncate max-w-xs">{{ move.notes || '—' }}</td>
+            <td class="px-6 py-3.5 text-right text-slate-500">{{ move.quantity_before }}</td>
+            <td class="px-6 py-3.5 text-right text-slate-800 font-bold">{{ move.quantity_after }}</td>
+            <td class="px-6 py-3.5 text-slate-500 text-xs truncate max-w-xs">{{ move.notes || '—' }}</td>
           </tr>
           <tr v-if="movements.length === 0">
-            <td colspan="8" class="px-6 py-12 text-center text-gray-400">
+            <td colspan="8" class="px-6 py-12 text-center text-slate-400">
               <div class="text-4xl mb-2">📋</div>
               <div>Belum ada mutasi stok tercatat</div>
             </td>
@@ -79,8 +79,8 @@ const movementTypeClass = (type: string) => ({
   TRANSFER_OUT: 'bg-orange-100 text-orange-700',
   ADJUSTMENT: 'bg-purple-100 text-purple-700',
   OPNAME: 'bg-amber-100 text-amber-700',
-  WASTE: 'bg-gray-100 text-gray-700',
-}[type] ?? 'bg-gray-100 text-gray-600')
+  WASTE: 'bg-slate-100 text-slate-700',
+}[type] ?? 'bg-slate-100 text-slate-600')
 
 const formatDate = (d: string) => new Date(d).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })
 
