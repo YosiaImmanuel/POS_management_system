@@ -90,7 +90,7 @@ const formatCurrency = (amount: number) => {
           :value="reportData.summary.net_sales"
           icon="sales"
           color="blue"
-          subtitle="Total penerimaan setelah diskon"
+          subtitle="Omzet setelah diskon, sebelum pajak & service"
         />
         <MetricCard
           title="Omzet Bruto"
@@ -116,8 +116,8 @@ const formatCurrency = (amount: number) => {
         />
       </div>
 
-      <!-- Secondary Metrics: Discount, Tax & Service Charge -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <!-- Secondary Metrics: Discount, Tax, Service Charge & Total Revenue -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200/90 flex items-center justify-between">
           <div>
             <span class="text-xs font-semibold text-slate-500 uppercase block">Total Diskon</span>
@@ -138,6 +138,13 @@ const formatCurrency = (amount: number) => {
             <span class="text-lg font-black text-slate-800">{{ formatCurrency(reportData.summary.total_service_charge) }}</span>
           </div>
           <span class="text-xs font-bold px-2 py-1 bg-slate-100 text-slate-700 rounded-lg">Service</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-500 uppercase block">Total Penerimaan</span>
+            <span class="text-lg font-black text-emerald-600">{{ formatCurrency(reportData.summary.total_revenue) }}</span>
+          </div>
+          <span class="text-xs font-bold px-2 py-1 bg-emerald-100 text-emerald-700 rounded-lg">Ditagihkan</span>
         </div>
       </div>
 
@@ -162,7 +169,7 @@ const formatCurrency = (amount: number) => {
                 <span class="font-bold text-xs text-slate-800">{{ item.order_type.replace('_', ' ') }}</span>
               </div>
               <div class="text-right">
-                <div class="font-black text-xs text-slate-900">{{ formatCurrency(item.total_amount) }}</div>
+                <div class="font-black text-xs text-slate-900">{{ formatCurrency(item.net_sales) }}</div>
                 <div class="text-[11px] text-slate-500">{{ item.count }} transaksi</div>
               </div>
             </div>
@@ -186,7 +193,7 @@ const formatCurrency = (amount: number) => {
                 <div class="text-[11px] text-slate-500">{{ outlet.total_orders }} pesanan selesai</div>
               </div>
               <div class="text-right">
-                <div class="font-black text-xs text-blue-600">{{ formatCurrency(outlet.total_revenue) }}</div>
+                <div class="font-black text-xs text-blue-600">{{ formatCurrency(outlet.net_sales) }}</div>
               </div>
             </div>
           </div>

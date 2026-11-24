@@ -379,12 +379,17 @@ Route::prefix('v1')->group(function () {
                 ->middleware(CheckUserPermission::class . ':report:view_sales');
             Route::get('/payments', [ReportController::class, 'payments'])
                 ->middleware(CheckUserPermission::class . ':report:view_sales');
+            // Laporan staf adalah data penjualan → cukup report:view_sales.
             Route::get('/staff', [ReportController::class, 'staff'])
-                ->middleware(CheckUserPermission::class . ':report:view_sales,inventory:view');
+                ->middleware(CheckUserPermission::class . ':report:view_sales');
+            // Valuasi stok adalah data inventori → wajib inventory:view,
+            // bukan report:view_sales (mencegah akses lewat permission laporan lain).
             Route::get('/inventory', [ReportController::class, 'inventory'])
-                ->middleware(CheckUserPermission::class . ':report:view_sales,inventory:view');
+                ->middleware(CheckUserPermission::class . ':inventory:view');
             Route::get('/financial', [ReportController::class, 'financial'])
                 ->middleware(CheckUserPermission::class . ':report:view_financial');
+            // Exception report memang lintas fungsi: finance (view_financial) atau
+            // manajer penjualan (view_sales) — OR di sini disengaja.
             Route::get('/exceptions', [ReportController::class, 'exceptions'])
                 ->middleware(CheckUserPermission::class . ':report:view_financial,report:view_sales');
             Route::get('/export', [ReportController::class, 'export'])

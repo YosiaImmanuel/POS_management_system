@@ -18,6 +18,7 @@ use App\Models\StockOpname;
 use App\Models\StockOpnameItem;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\RoleScope;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -25,55 +26,75 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ReportService
 {
     /**
+     * Permission minimum per tipe ekspor. Harus sejalan dengan middleware route
+     * GET /reports/* agar ekspor tidak pernah lebih luas dari halaman asalnya.
+     */
+    public const EXPORT_PERMISSIONS = [
+        'sales'      => ['report:view_sales'],
+        'products'   => ['report:view_sales'],
+        'payments'   => ['report:view_sales'],
+        'staff'      => ['report:view_sales'],
+        'inventory'  => ['inventory:view'],
+        'financial'  => ['report:view_financial'],
+        'exceptions' => ['report:view_financial', 'report:view_sales'],
+    ];
+
+    /** Tipe laporan yang boleh diekspor. */
+    public function isExportable(string $type): bool
+    {
+        return array_key_exists($type, self::EXPORT_PERMISSIONS);
+    }
+
+    /** Apakah user berhak mengekspor tipe laporan tersebut (logika OR). */
+    public function canExport(User $user, string $type): bool
+    {
+        foreach (self::EXPORT_PERMISSIONS[$type] ?? [] as $permission) {
+            if ($user->hasPermission($permission)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Resolve the allowed outlet IDs based on user permissions and requested filters (BRU-12).
+     *
+     * Aturan role → outlet didelegasikan ke RoleScope agar tidak ada dua sumber
+     * kebenaran yang bisa menyimpang saat role baru ditambahkan.
      */
     public function resolveScope(User $user, array $filters = []): array
     {
         $orgId = $user->organization_id;
 
-        // Base query for outlets in user's organization
         $outletQuery = Outlet::query();
         if ($orgId !== null) {
             $outletQuery->where('organization_id', $orgId);
         }
 
-        // Apply Role Scope
-        if ($user->hasRole(['SUPERADMIN_HQ', 'FINANCE_HEAD', 'AUDITOR']) || $user->isPlatformAdmin()) {
-            // Can access all outlets within the organization
+        // null = org-wide (HQ/Finance/Auditor) atau platform admin.
+        $readableOutletIds = $user->isPlatformAdmin() ? null : RoleScope::readableOutletIds($user);
+
+        if ($readableOutletIds === null) {
+            // Org-wide: filter dimensi tetap dihormati.
             if (!empty($filters['brand_id'])) {
                 $outletQuery->where('brand_id', $filters['brand_id']);
             }
             if (!empty($filters['region_id'])) {
                 $outletQuery->where('region_id', $filters['region_id']);
             }
-        } elseif ($user->hasRole('BRAND_MANAGER')) {
-            $allowedBrandIds = $user->brands()->pluck('brands.id')->toArray();
-            $outletQuery->whereIn('brand_id', $allowedBrandIds);
-            if (!empty($filters['brand_id']) && in_array((int)$filters['brand_id'], $allowedBrandIds, true)) {
-                $outletQuery->where('brand_id', $filters['brand_id']);
-            }
-        } elseif ($user->hasRole('AREA_MANAGER')) {
-            $allowedRegionIds = $user->regions()->pluck('regions.id')->toArray();
-            $outletQuery->whereIn('region_id', $allowedRegionIds);
-            if (!empty($filters['region_id']) && in_array((int)$filters['region_id'], $allowedRegionIds, true)) {
-                $outletQuery->where('region_id', $filters['region_id']);
-            }
         } else {
-            // Store Manager and other roles
-            $allowedOutletIds = $user->outlets()->pluck('outlets.id')->toArray();
-            $outletQuery->whereIn('id', $allowedOutletIds);
+            // Brand/region/outlet-scoped: batas sudah ditentukan RoleScope.
+            $outletQuery->whereIn('id', $readableOutletIds);
         }
 
         $allowedOutletIds = $outletQuery->pluck('id')->toArray();
 
-        // If specific outlet is requested, check if it's within allowed outlets
+        // Outlet yang diminta harus berada dalam scope; jika tidak, kembalikan
+        // daftar kosong (lapis kedua setelah CheckActiveOutlet).
         if (!empty($filters['outlet_id'])) {
             $reqOutletId = (int) $filters['outlet_id'];
-            if (in_array($reqOutletId, $allowedOutletIds, true)) {
-                $targetOutletIds = [$reqOutletId];
-            } else {
-                $targetOutletIds = []; // Forbidden / out of scope
-            }
+            $targetOutletIds = in_array($reqOutletId, $allowedOutletIds, true) ? [$reqOutletId] : [];
         } else {
             $targetOutletIds = $allowedOutletIds;
         }
@@ -126,25 +147,37 @@ class ReportService
             DB::raw('COALESCE(SUM(orders.discount_amount), 0) as total_discount'),
             DB::raw('COALESCE(SUM(orders.tax_amount), 0) as total_tax'),
             DB::raw('COALESCE(SUM(orders.service_charge_amount), 0) as total_service_charge'),
-            DB::raw('COALESCE(SUM(orders.total_amount), 0) as net_sales'),
-            DB::raw('COALESCE(AVG(orders.total_amount), 0) as average_order_value'),
+            // Net Sales = omzet bruto - diskon (sebelum pajak & service charge).
+            DB::raw('COALESCE(SUM(orders.subtotal - orders.discount_amount), 0) as net_sales'),
+            // Total penerimaan yang benar-benar ditagihkan (termasuk pajak, service, pembulatan).
+            DB::raw('COALESCE(SUM(orders.total_amount), 0) as total_revenue'),
+            DB::raw('COALESCE(AVG(orders.subtotal - orders.discount_amount), 0) as average_order_value'),
         ])->first();
 
-        // Gross Profit from order items
-        $grossProfitData = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
-            ->whereIn('orders.outlet_id', $outletIds)
-            ->where('orders.status', 'COMPLETED')
-            ->whereBetween(DB::raw('COALESCE(orders.transaction_time, orders.created_at)'), [$startDate, $endDate])
-            ->where('order_items.status', 'ACTIVE')
-            ->select([
-                DB::raw('COALESCE(SUM(order_items.total_price), 0) as total_revenue'),
-                DB::raw('COALESCE(SUM(order_items.cost_price * order_items.quantity), 0) as total_cogs'),
-            ])->first();
+        // HPP, laba kotor, dan margin adalah data finansial (report:view_financial).
+        // Pemegang report:view_sales tidak boleh menerimanya sama sekali.
+        $canViewFinancial = $user->hasPermission('report:view_financial');
 
-        $cogs = (float) ($grossProfitData->total_cogs ?? 0);
-        $revenueFromItems = (float) ($grossProfitData->total_revenue ?? 0);
-        $grossProfit = $revenueFromItems - $cogs;
-        $grossMarginPercent = $revenueFromItems > 0 ? round(($grossProfit / $revenueFromItems) * 100, 2) : 0;
+        $cogs = 0.0;
+        $grossProfit = null;
+        $grossMarginPercent = null;
+
+        if ($canViewFinancial) {
+            $grossProfitData = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
+                ->whereIn('orders.outlet_id', $outletIds)
+                ->where('orders.status', 'COMPLETED')
+                ->whereBetween(DB::raw('COALESCE(orders.transaction_time, orders.created_at)'), [$startDate, $endDate])
+                ->where('order_items.status', 'ACTIVE')
+                ->select([
+                    DB::raw('COALESCE(SUM(order_items.total_price), 0) as total_revenue'),
+                    DB::raw('COALESCE(SUM(order_items.cost_price * order_items.quantity), 0) as total_cogs'),
+                ])->first();
+
+            $cogs = (float) ($grossProfitData->total_cogs ?? 0);
+            $revenueFromItems = (float) ($grossProfitData->total_revenue ?? 0);
+            $grossProfit = $revenueFromItems - $cogs;
+            $grossMarginPercent = $revenueFromItems > 0 ? round(($grossProfit / $revenueFromItems) * 100, 2) : 0;
+        }
 
         // Customer count
         $customerCount = Order::whereIn('outlet_id', $outletIds)
@@ -167,6 +200,7 @@ class ReportService
         }
 
         return [
+            'can_view_financial' => $canViewFinancial,
             'period' => [
                 'start_date' => $startDate->toDateString(),
                 'end_date'   => $endDate->toDateString(),
@@ -178,8 +212,9 @@ class ReportService
                 'total_tax'            => (float) ($metrics->total_tax ?? 0),
                 'total_service_charge' => (float) ($metrics->total_service_charge ?? 0),
                 'net_sales'            => (float) ($metrics->net_sales ?? 0),
+                'total_revenue'        => (float) ($metrics->total_revenue ?? 0),
                 'average_order_value'  => round((float) ($metrics->average_order_value ?? 0), 2),
-                'total_cogs'           => $cogs,
+                'total_cogs'           => $canViewFinancial ? $cogs : null,
                 'gross_profit'         => $grossProfit,
                 'gross_margin_percent' => $grossMarginPercent,
                 'total_customers'      => $customerCount,
@@ -218,8 +253,11 @@ class ReportService
                 DB::raw('COALESCE(SUM(orders.discount_amount), 0) as total_discount'),
                 DB::raw('COALESCE(SUM(orders.tax_amount), 0) as total_tax'),
                 DB::raw('COALESCE(SUM(orders.service_charge_amount), 0) as total_service_charge'),
+                // Net Sales = omzet bruto - diskon (sebelum pajak & service charge).
+                DB::raw('COALESCE(SUM(orders.subtotal - orders.discount_amount), 0) as net_sales'),
+                // Total penerimaan yang ditagihkan (termasuk pajak, service, pembulatan).
                 DB::raw('COALESCE(SUM(orders.total_amount), 0) as total_revenue'),
-                DB::raw('COALESCE(AVG(orders.total_amount), 0) as average_order_value'),
+                DB::raw('COALESCE(AVG(orders.subtotal - orders.discount_amount), 0) as average_order_value'),
             ])->first();
 
         // Breakdown by Order Type
@@ -227,6 +265,7 @@ class ReportService
             ->select([
                 'orders.order_type',
                 DB::raw('COUNT(*) as count'),
+                DB::raw('COALESCE(SUM(orders.subtotal - orders.discount_amount), 0) as net_sales'),
                 DB::raw('COALESCE(SUM(orders.total_amount), 0) as total_amount'),
             ])
             ->groupBy('orders.order_type')
@@ -239,10 +278,11 @@ class ReportService
                 'outlets.id as outlet_id',
                 'outlets.name as outlet_name',
                 DB::raw('COUNT(orders.id) as total_orders'),
+                DB::raw('COALESCE(SUM(orders.subtotal - orders.discount_amount), 0) as net_sales'),
                 DB::raw('COALESCE(SUM(orders.total_amount), 0) as total_revenue'),
             ])
             ->groupBy('outlets.id', 'outlets.name')
-            ->orderByDesc('total_revenue')
+            ->orderByDesc('net_sales')
             ->get();
 
         $driver = DB::connection()->getDriverName();
@@ -259,7 +299,8 @@ class ReportService
                 DB::raw('COUNT(*) as total_orders'),
                 DB::raw('COALESCE(SUM(orders.subtotal), 0) as gross_sales'),
                 DB::raw('COALESCE(SUM(orders.discount_amount), 0) as discount_amount'),
-                DB::raw('COALESCE(SUM(orders.total_amount), 0) as net_sales'),
+                DB::raw('COALESCE(SUM(orders.subtotal - orders.discount_amount), 0) as net_sales'),
+                DB::raw('COALESCE(SUM(orders.total_amount), 0) as total_revenue'),
             ])
             ->groupBy(DB::raw($dateExpr))
             ->orderBy(DB::raw($dateExpr), 'ASC')
@@ -293,7 +334,8 @@ class ReportService
                 'total_discount'       => (float) ($summary->total_discount ?? 0),
                 'total_tax'            => (float) ($summary->total_tax ?? 0),
                 'total_service_charge' => (float) ($summary->total_service_charge ?? 0),
-                'net_sales'            => (float) ($summary->total_revenue ?? 0),
+                'net_sales'            => (float) ($summary->net_sales ?? 0),
+                'total_revenue'        => (float) ($summary->total_revenue ?? 0),
                 'average_order_value'  => round((float) ($summary->average_order_value ?? 0), 2),
             ],
             'order_type_breakdown' => $orderTypeBreakdown,
@@ -314,6 +356,9 @@ class ReportService
 
         $categoryId = !empty($filters['category_id']) ? (int) $filters['category_id'] : null;
 
+        // HPP & margin hanya untuk pemegang report:view_financial.
+        $canViewFinancial = $user->hasPermission('report:view_financial');
+
         $itemsQuery = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
             ->join('products', 'order_items.product_id', '=', 'products.id')
             ->leftJoin('categories', 'products.category_id', '=', 'categories.id')
@@ -327,35 +372,45 @@ class ReportService
         }
 
         // Product Best Sellers & Profitability
+        $select = [
+            'products.id as product_id',
+            'products.name as product_name',
+            'products.sku as product_sku',
+            'categories.name as category_name',
+            DB::raw('SUM(order_items.quantity) as total_quantity_sold'),
+            DB::raw('SUM(order_items.total_price) as total_revenue'),
+        ];
+
+        if ($canViewFinancial) {
+            $select[] = DB::raw('SUM(order_items.cost_price * order_items.quantity) as total_cost');
+            $select[] = DB::raw('SUM(order_items.total_price - (order_items.cost_price * order_items.quantity)) as gross_profit');
+        }
+
         $products = (clone $itemsQuery)
-            ->select([
-                'products.id as product_id',
-                'products.name as product_name',
-                'products.sku as product_sku',
-                'categories.name as category_name',
-                DB::raw('SUM(order_items.quantity) as total_quantity_sold'),
-                DB::raw('SUM(order_items.total_price) as total_revenue'),
-                DB::raw('SUM(order_items.cost_price * order_items.quantity) as total_cost'),
-                DB::raw('SUM(order_items.total_price - (order_items.cost_price * order_items.quantity)) as gross_profit'),
-            ])
+            ->select($select)
             ->groupBy('products.id', 'products.name', 'products.sku', 'categories.name')
             ->orderByDesc('total_revenue')
             ->get()
-            ->map(function ($item) {
+            ->map(function ($item) use ($canViewFinancial) {
                 $revenue = (float) $item->total_revenue;
-                $profit  = (float) $item->gross_profit;
-                $marginPercent = $revenue > 0 ? round(($profit / $revenue) * 100, 2) : 0;
-                return [
+
+                $row = [
                     'product_id'          => $item->product_id,
                     'product_name'        => $item->product_name,
                     'product_sku'         => $item->product_sku,
                     'category_name'       => $item->category_name ?? 'Tanpa Kategori',
                     'total_quantity_sold' => (int) $item->total_quantity_sold,
                     'total_revenue'       => $revenue,
-                    'total_cost'          => (float) $item->total_cost,
-                    'gross_profit'        => $profit,
-                    'margin_percent'      => $marginPercent,
                 ];
+
+                if ($canViewFinancial) {
+                    $profit = (float) $item->gross_profit;
+                    $row['total_cost']     = (float) $item->total_cost;
+                    $row['gross_profit']   = $profit;
+                    $row['margin_percent'] = $revenue > 0 ? round(($profit / $revenue) * 100, 2) : 0;
+                }
+
+                return $row;
             });
 
         // Category breakdown
@@ -373,6 +428,7 @@ class ReportService
         $totalQuantityAll = $products->sum('total_quantity_sold');
 
         return [
+            'can_view_financial' => $canViewFinancial,
             'period' => [
                 'start_date' => $startDate->toDateString(),
                 'end_date'   => $endDate->toDateString(),
@@ -381,7 +437,7 @@ class ReportService
                 'total_products_sold' => $products->count(),
                 'total_quantity'      => $totalQuantityAll,
                 'total_revenue'       => $totalRevenueAll,
-                'total_gross_profit'  => $products->sum('gross_profit'),
+                'total_gross_profit'  => $canViewFinancial ? $products->sum('gross_profit') : null,
             ],
             'products'   => $products,
             'categories' => $categories,
@@ -684,6 +740,7 @@ class ReportService
             DB::raw('COUNT(*) as total_orders'),
             DB::raw('COALESCE(SUM(subtotal), 0) as gross_sales'),
             DB::raw('COALESCE(SUM(discount_amount), 0) as total_discount'),
+            // Definisi kanonik Net Sales: omzet bruto - diskon (sebelum pajak & service).
             DB::raw('COALESCE(SUM(subtotal - discount_amount), 0) as net_sales'),
             DB::raw('COALESCE(SUM(tax_amount), 0) as total_tax'),
             DB::raw('COALESCE(SUM(service_charge_amount), 0) as total_service_charge'),
@@ -919,18 +976,30 @@ class ReportService
 
                 case 'products':
                     $data = $this->getProductReport($user, $filters);
-                    fputcsv($handle, ['SKU', 'Nama Produk', 'Kategori', 'Qty Terjual', 'Total Omzet (Rp)', 'Total HPP (Rp)', 'Laba Kotor (Rp)', 'Margin (%)']);
+                    // HPP & margin adalah data finansial (report:view_financial).
+                    // Pemegang report:view_sales hanya menerima performa penjualan.
+                    $canViewFinancial = $user->hasPermission('report:view_financial');
+                    $header = ['SKU', 'Nama Produk', 'Kategori', 'Qty Terjual', 'Total Omzet (Rp)'];
+                    if ($canViewFinancial) {
+                        $header = array_merge($header, ['Total HPP (Rp)', 'Laba Kotor (Rp)', 'Margin (%)']);
+                    }
+                    fputcsv($handle, $header);
                     foreach ($data['products'] as $p) {
-                        fputcsv($handle, [
+                        $row = [
                             $p['product_sku'],
                             $p['product_name'],
                             $p['category_name'],
                             $p['total_quantity_sold'],
                             number_format($p['total_revenue'], 2, '.', ''),
-                            number_format($p['total_cost'], 2, '.', ''),
-                            number_format($p['gross_profit'], 2, '.', ''),
-                            $p['margin_percent'] . '%',
-                        ]);
+                        ];
+                        if ($canViewFinancial) {
+                            $row = array_merge($row, [
+                                number_format($p['total_cost'], 2, '.', ''),
+                                number_format($p['gross_profit'], 2, '.', ''),
+                                $p['margin_percent'] . '%',
+                            ]);
+                        }
+                        fputcsv($handle, $row);
                     }
                     break;
 

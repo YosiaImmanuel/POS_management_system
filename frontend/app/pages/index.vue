@@ -25,7 +25,9 @@ const fetchDashboardSummary = async () => {
 }
 
 // Section hanya tampil bila minimal satu kartu laporan boleh diakses.
-const showReportsSection = computed(() => can('report:view_sales') || can('report:view_financial'))
+const showReportsSection = computed(
+  () => can('report:view_sales') || can('report:view_financial') || can('inventory:view'),
+)
 
 onMounted(async () => {
   await fetchMe()
@@ -110,9 +112,10 @@ onMounted(async () => {
           :value="dashboardMetrics.metrics?.net_sales"
           icon="sales"
           color="blue"
-          subtitle="Penerimaan penjualan bersih"
+          subtitle="Setelah diskon, sebelum pajak & service"
         />
         <MetricCard
+          v-if="can('report:view_financial')"
           title="Estimasi Laba Kotor"
           :value="dashboardMetrics.metrics?.gross_profit"
           icon="profit"
@@ -120,6 +123,15 @@ onMounted(async () => {
           :badge="`${dashboardMetrics.metrics?.gross_margin_percent}%`"
           badge-type="positive"
           subtitle="Margin setelah potongan HPP"
+        />
+        <MetricCard
+          v-else
+          title="Total Pelanggan"
+          :value="dashboardMetrics.metrics?.total_customers"
+          :is-currency="false"
+          icon="customers"
+          color="emerald"
+          subtitle="Pelanggan unik pada periode ini"
         />
         <MetricCard
           title="Total Transaksi"

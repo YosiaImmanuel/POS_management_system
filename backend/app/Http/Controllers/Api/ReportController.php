@@ -137,12 +137,32 @@ class ReportController extends Controller
 
     /**
      * GET /api/v1/reports/export
+     *
+     * Permission dicek per tipe laporan sebelum stream dibuat, supaya pemegang
+     * report:export tanpa report:view_financial tidak bisa mengunduh HPP/margin
+     * lewat ?type=financial atau ?type=products.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): JsonResponse|StreamedResponse
     {
         $user = Auth::user();
-        $type = $request->query('type', 'sales');
+        $type = (string) $request->query('type', 'sales');
         $filters = $request->only(['start_date', 'end_date', 'outlet_id', 'brand_id', 'region_id', 'category_id']);
+
+        if (! $this->reportService->isExportable($type)) {
+            return response()->json([
+                'success'    => false,
+                'message'    => 'Tipe laporan tidak dikenal.',
+                'error_code' => 'INVALID_REPORT_TYPE',
+            ], 422);
+        }
+
+        if (! $this->reportService->canExport($user, $type)) {
+            return response()->json([
+                'success'    => false,
+                'message'    => 'Anda tidak memiliki hak akses untuk mengekspor laporan ini.',
+                'error_code' => 'FORBIDDEN',
+            ], 403);
+        }
 
         return $this->reportService->exportCsv($user, $type, $filters);
     }

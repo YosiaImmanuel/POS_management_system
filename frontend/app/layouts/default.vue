@@ -118,7 +118,7 @@ const navGroups: NavGroup[] = [
       { name: 'Penjualan Produk', to: '/admin/reports/products', permission: 'report:view_sales' },
       { name: 'Metode Pembayaran', to: '/admin/reports/payments', permission: 'report:view_sales' },
       { name: 'Performa Kasir & Staf', to: '/admin/reports/staff', permission: 'report:view_sales' },
-      { name: 'Valuasi Stok & Opname', to: '/admin/reports/inventory', permission: ['report:view_sales', 'inventory:view'] },
+      { name: 'Valuasi Stok & Opname', to: '/admin/reports/inventory', permission: 'inventory:view' },
       { name: 'Finansial & Laba Kotor', to: '/admin/reports/financial', permission: 'report:view_financial' },
       { name: 'Audit & Exception', to: '/admin/reports/exceptions', permission: ['report:view_financial', 'report:view_sales'] },
     ],

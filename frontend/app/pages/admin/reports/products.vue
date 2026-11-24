@@ -2,7 +2,10 @@
 import ReportFilterBar from '~/components/reports/ReportFilterBar.vue'
 import MetricCard from '~/components/reports/MetricCard.vue'
 
-const { apiBase, token } = useAuth()
+const { apiBase, token, can } = useAuth()
+
+// HPP, laba kotor, dan margin hanya untuk pemegang report:view_financial.
+const canViewFinancial = computed(() => can('report:view_financial'))
 
 const isLoading = ref(true)
 const reportData = ref<any>(null)
@@ -57,7 +60,11 @@ const formatCurrency = (amount: number) => {
           <span class="text-xs font-semibold text-slate-600">Laporan & Analitik</span>
         </div>
         <h1 class="text-2xl font-black text-slate-900 tracking-tight">Laporan Produk & Menu</h1>
-        <p class="text-sm text-slate-500 mt-0.5">Analisis produk terlaris, kontribusi kategori, dan margin profitabilitas</p>
+        <p class="text-sm text-slate-500 mt-0.5">
+          {{ canViewFinancial
+            ? 'Analisis produk terlaris, kontribusi kategori, dan margin profitabilitas'
+            : 'Analisis produk terlaris dan kontribusi kategori' }}
+        </p>
       </div>
     </div>
 
@@ -101,11 +108,21 @@ const formatCurrency = (amount: number) => {
           subtitle="Unit produk terlayani"
         />
         <MetricCard
+          v-if="canViewFinancial"
           title="Estimasi Laba Kotor"
           :value="reportData.summary.total_gross_profit"
           icon="profit"
           color="emerald"
           subtitle="Omzet dikurangi HPP (Cost)"
+        />
+        <MetricCard
+          v-else
+          title="Kategori Terjual"
+          :value="reportData.categories.length"
+          :is-currency="false"
+          icon="catalog"
+          color="emerald"
+          subtitle="Kategori dengan penjualan"
         />
         <MetricCard
           title="Varian Produk Terjual"
@@ -144,7 +161,9 @@ const formatCurrency = (amount: number) => {
 
       <!-- Tabel Daftar Produk (Best Sellers & Margin) -->
       <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs overflow-hidden">
-        <h2 class="text-base font-bold text-slate-900 mb-4">Peringkat Penjualan Produk & Estimasi Margin</h2>
+        <h2 class="text-base font-bold text-slate-900 mb-4">
+          {{ canViewFinancial ? 'Peringkat Penjualan Produk & Estimasi Margin' : 'Peringkat Penjualan Produk' }}
+        </h2>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -154,14 +173,14 @@ const formatCurrency = (amount: number) => {
                 <th class="py-3 px-4">Kategori</th>
                 <th class="py-3 px-4 text-center">Qty Terjual</th>
                 <th class="py-3 px-4 text-right">Total Omzet</th>
-                <th class="py-3 px-4 text-right">Total HPP</th>
-                <th class="py-3 px-4 text-right">Laba Kotor</th>
-                <th class="py-3 px-4 text-center">Margin</th>
+                <th v-if="canViewFinancial" class="py-3 px-4 text-right">Total HPP</th>
+                <th v-if="canViewFinancial" class="py-3 px-4 text-right">Laba Kotor</th>
+                <th v-if="canViewFinancial" class="py-3 px-4 text-center">Margin</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-if="reportData.products.length === 0">
-                <td colspan="8" class="py-8 text-center text-slate-400">Tidak ada produk terjual pada rentang tanggal ini.</td>
+                <td :colspan="canViewFinancial ? 8 : 5" class="py-8 text-center text-slate-400">Tidak ada produk terjual pada rentang tanggal ini.</td>
               </tr>
               <tr
                 v-for="(p, index) in reportData.products"
@@ -176,9 +195,9 @@ const formatCurrency = (amount: number) => {
                 <td class="py-3 px-4 text-slate-600 font-medium">{{ p.category_name }}</td>
                 <td class="py-3 px-4 text-center font-black text-slate-800">{{ p.total_quantity_sold }}</td>
                 <td class="py-3 px-4 text-right font-black text-blue-600">{{ formatCurrency(p.total_revenue) }}</td>
-                <td class="py-3 px-4 text-right text-slate-500">{{ formatCurrency(p.total_cost) }}</td>
-                <td class="py-3 px-4 text-right font-bold text-emerald-600">{{ formatCurrency(p.gross_profit) }}</td>
-                <td class="py-3 px-4 text-center">
+                <td v-if="canViewFinancial" class="py-3 px-4 text-right text-slate-500">{{ formatCurrency(p.total_cost) }}</td>
+                <td v-if="canViewFinancial" class="py-3 px-4 text-right font-bold text-emerald-600">{{ formatCurrency(p.gross_profit) }}</td>
+                <td v-if="canViewFinancial" class="py-3 px-4 text-center">
                   <span
                     class="px-2 py-0.5 rounded-full text-[11px] font-bold"
                     :class="p.margin_percent >= 50 ? 'bg-emerald-100 text-emerald-700' : p.margin_percent >= 30 ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'"

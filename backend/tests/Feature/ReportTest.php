@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\Outlet;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
+use App\Models\Permission;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Register;
@@ -27,6 +28,7 @@ class ReportTest extends TestCase
 
     private Organization $org;
     private Outlet $outlet;
+    private Region $region;
     private User $superadmin;
     private User $storeManager;
     private User $cashier;
@@ -56,7 +58,7 @@ class ReportTest extends TestCase
             'is_active'       => true,
         ]);
 
-        $region = Region::create([
+        $this->region = Region::create([
             'organization_id' => $this->org->id,
             'name'            => 'Jakarta',
             'code'            => 'JKT',
@@ -65,7 +67,7 @@ class ReportTest extends TestCase
         $this->outlet = Outlet::create([
             'organization_id' => $this->org->id,
             'brand_id'        => $brand->id,
-            'region_id'       => $region->id,
+            'region_id'       => $this->region->id,
             'code'            => 'OUT-01',
             'name'            => 'Outlet Jakarta Pusat',
             'status'          => 'ACTIVE',
@@ -294,5 +296,223 @@ class ReportTest extends TestCase
         $res = $this->get('/api/v1/reports/export?type=sales', $this->authHeaders($this->superadminToken));
         $res->assertStatus(200);
         $res->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
+
+    public function test_store_manager_cannot_export_financial_report(): void
+    {
+        $res = $this->get('/api/v1/reports/export?type=financial', $this->authHeaders($this->storeManagerToken, $this->outlet));
+
+        $res->assertStatus(403);
+        $res->assertJsonPath('error_code', 'FORBIDDEN');
+    }
+
+    public function test_finance_head_can_export_financial_report(): void
+    {
+        $res = $this->get('/api/v1/reports/export?type=financial', $this->authHeaders($this->financeHeadToken));
+
+        $res->assertStatus(200);
+        $this->assertStringContainsString('Laba Kotor (Gross Profit)', $res->streamedContent());
+    }
+
+    public function test_product_export_hides_cost_and_margin_for_sales_only_user(): void
+    {
+        $res = $this->get('/api/v1/reports/export?type=products', $this->authHeaders($this->storeManagerToken, $this->outlet));
+
+        $res->assertStatus(200);
+        $csv = $res->streamedContent();
+
+        $this->assertStringContainsString('Total Omzet', $csv);
+        $this->assertStringNotContainsString('HPP', $csv);
+        $this->assertStringNotContainsString('Margin', $csv);
+    }
+
+    public function test_superadmin_product_export_includes_cost_and_margin(): void
+    {
+        $res = $this->get('/api/v1/reports/export?type=products', $this->authHeaders($this->superadminToken));
+
+        $res->assertStatus(200);
+        $csv = $res->streamedContent();
+
+        $this->assertStringContainsString('Total HPP', $csv);
+        $this->assertStringContainsString('Margin', $csv);
+    }
+
+    public function test_export_rejects_unknown_report_type(): void
+    {
+        $res = $this->get('/api/v1/reports/export?type=rahasia', $this->authHeaders($this->superadminToken));
+
+        $res->assertStatus(422);
+        $res->assertJsonPath('error_code', 'INVALID_REPORT_TYPE');
+    }
+
+    public function test_dashboard_hides_financial_metrics_for_sales_only_user(): void
+    {
+        $res = $this->getJson('/api/v1/reports/dashboard-summary', $this->authHeaders($this->storeManagerToken, $this->outlet));
+
+        $res->assertStatus(200);
+        $res->assertJsonPath('data.can_view_financial', false);
+        $res->assertJsonPath('data.metrics.gross_profit', null);
+        $res->assertJsonPath('data.metrics.total_cogs', null);
+        $res->assertJsonPath('data.metrics.gross_margin_percent', null);
+    }
+
+    public function test_dashboard_shows_financial_metrics_for_finance_head(): void
+    {
+        $res = $this->getJson('/api/v1/reports/dashboard-summary', $this->authHeaders($this->financeHeadToken));
+
+        $res->assertStatus(200);
+        $res->assertJsonPath('data.can_view_financial', true);
+        $this->assertNotNull($res->json('data.metrics.gross_profit'));
+    }
+
+    public function test_product_report_hides_cost_and_margin_for_sales_only_user(): void
+    {
+        $res = $this->getJson('/api/v1/reports/products', $this->authHeaders($this->storeManagerToken, $this->outlet));
+
+        $res->assertStatus(200);
+        $res->assertJsonPath('data.can_view_financial', false);
+        $res->assertJsonPath('data.summary.total_gross_profit', null);
+
+        $product = $res->json('data.products.0');
+        $this->assertArrayNotHasKey('total_cost', $product);
+        $this->assertArrayNotHasKey('gross_profit', $product);
+        $this->assertArrayNotHasKey('margin_percent', $product);
+    }
+
+    public function test_product_report_shows_cost_and_margin_for_finance_head(): void
+    {
+        $res = $this->getJson('/api/v1/reports/products', $this->authHeaders($this->financeHeadToken));
+
+        $res->assertStatus(200);
+        $res->assertJsonPath('data.can_view_financial', true);
+
+        $product = $res->json('data.products.0');
+        $this->assertArrayHasKey('total_cost', $product);
+        $this->assertArrayHasKey('gross_profit', $product);
+        $this->assertArrayHasKey('margin_percent', $product);
+    }
+
+    private function createAreaManagerToken(): string
+    {
+        $user = User::create([
+            'organization_id' => $this->org->id,
+            'name'            => 'Area Manager',
+            'email'           => 'area.manager@rpt.test',
+            'password'        => bcrypt('password123'),
+            'status'          => 'ACTIVE',
+        ]);
+
+        $user->roles()->attach(Role::where('name', 'AREA_MANAGER')->value('id'));
+        $user->regions()->attach($this->region->id);
+
+        return $user->createToken('test-token')->plainTextToken;
+    }
+
+    public function test_area_manager_can_access_staff_report_but_not_inventory(): void
+    {
+        $token = $this->createAreaManagerToken();
+
+        $this->getJson('/api/v1/reports/staff', $this->authHeaders($token))
+            ->assertStatus(200);
+
+        $this->getJson('/api/v1/reports/inventory', $this->authHeaders($token))
+            ->assertStatus(403);
+    }
+
+    public function test_auditor_can_access_inventory_report(): void
+    {
+        $token = $this->createTokenFor('AUDITOR', 'auditor@rpt.test');
+
+        $this->getJson('/api/v1/reports/inventory', $this->authHeaders($token))
+            ->assertStatus(200);
+    }
+
+    public function test_inventory_export_requires_inventory_permission(): void
+    {
+        $token = $this->createAreaManagerToken();
+
+        $this->get('/api/v1/reports/export?type=inventory', $this->authHeaders($token))
+            ->assertStatus(403);
+
+        $this->get('/api/v1/reports/export?type=staff', $this->authHeaders($token))
+            ->assertStatus(200);
+    }
+
+    public function test_inventory_view_alone_does_not_grant_staff_report(): void
+    {
+        $role = Role::create([
+            'organization_id' => null,
+            'name'            => 'INVENTORY_ONLY',
+            'guard_name'      => 'web',
+            'description'     => 'Role uji: hanya inventory:view',
+            'is_system_role'  => false,
+        ]);
+        $role->permissions()->attach(Permission::where('name', 'inventory:view')->value('id'));
+
+        $user = User::create([
+            'organization_id' => $this->org->id,
+            'name'            => 'Inventory Only',
+            'email'           => 'inventory.only@rpt.test',
+            'password'        => bcrypt('password123'),
+            'status'          => 'ACTIVE',
+        ]);
+        $user->roles()->attach($role->id);
+        $user->outlets()->attach($this->outlet->id, ['is_primary' => true]);
+
+        $token = $user->createToken('test-token')->plainTextToken;
+
+        $this->getJson('/api/v1/reports/inventory', $this->authHeaders($token))
+            ->assertStatus(200);
+
+        $this->getJson('/api/v1/reports/staff', $this->authHeaders($token))
+            ->assertStatus(403);
+    }
+
+    public function test_net_sales_uses_same_definition_across_dashboard_sales_and_financial(): void
+    {
+        $base = Order::first();
+
+        // Order kedua dengan diskon: subtotal 20.000 - diskon 5.000 = net 15.000.
+        Order::create([
+            'organization_id'       => $this->org->id,
+            'outlet_id'             => $this->outlet->id,
+            'register_id'           => $base->register_id,
+            'shift_id'              => $base->shift_id,
+            'order_number'          => 'ORD-2026-0002',
+            'idempotency_key'       => 'test-idem-0002',
+            'order_type'            => 'TAKE_AWAY',
+            'subtotal'              => 20000,
+            'discount_amount'       => 5000,
+            'tax_amount'            => 2000,
+            'service_charge_amount' => 0,
+            'total_amount'          => 17000,
+            'status'                => 'COMPLETED',
+            'cashier_id'            => $this->cashier->id,
+            'created_at'            => now(),
+        ]);
+
+        // Total: bruto 70.000, diskon 5.000, net 65.000, ditagihkan 74.500.
+        $sales = $this->getJson('/api/v1/reports/sales', $this->authHeaders($this->superadminToken))->json('data');
+        $dashboard = $this->getJson('/api/v1/reports/dashboard-summary', $this->authHeaders($this->superadminToken))->json('data.metrics');
+        $financial = $this->getJson('/api/v1/reports/financial', $this->authHeaders($this->financeHeadToken))->json('data.financial_summary');
+
+        $this->assertEqualsWithDelta(70000, $sales['summary']['gross_sales'], 0.01);
+        $this->assertEqualsWithDelta(5000, $sales['summary']['total_discount'], 0.01);
+        $this->assertEqualsWithDelta(65000, $sales['summary']['net_sales'], 0.01);
+        $this->assertEqualsWithDelta(74500, $sales['summary']['total_revenue'], 0.01);
+        $this->assertEqualsWithDelta(32500, $sales['summary']['average_order_value'], 0.01);
+
+        // Net Sales harus sama di ketiga laporan.
+        $this->assertEqualsWithDelta($sales['summary']['net_sales'], $dashboard['net_sales'], 0.01);
+        $this->assertEqualsWithDelta($sales['summary']['net_sales'], $financial['net_sales'], 0.01);
+
+        // Breakdown dan tren harian memakai basis yang sama.
+        $this->assertEqualsWithDelta(65000, $sales['daily_trend'][0]['net_sales'], 0.01);
+        $this->assertEqualsWithDelta(65000, $sales['outlet_breakdown'][0]['net_sales'], 0.01);
+        $this->assertEqualsWithDelta(
+            65000,
+            array_sum(array_column($sales['order_type_breakdown'], 'net_sales')),
+            0.01,
+        );
     }
 }
