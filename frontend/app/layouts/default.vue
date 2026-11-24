@@ -110,6 +110,20 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    id: 'reports',
+    title: 'Laporan & Analitik',
+    icon: 'reports',
+    items: [
+      { name: 'Ringkasan Penjualan', to: '/admin/reports/sales', permission: 'report:view_sales' },
+      { name: 'Penjualan Produk', to: '/admin/reports/products', permission: 'report:view_sales' },
+      { name: 'Metode Pembayaran', to: '/admin/reports/payments', permission: 'report:view_sales' },
+      { name: 'Performa Kasir & Staf', to: '/admin/reports/staff', permission: 'report:view_sales' },
+      { name: 'Valuasi Stok & Opname', to: '/admin/reports/inventory', permission: ['report:view_sales', 'inventory:view'] },
+      { name: 'Finansial & Laba Kotor', to: '/admin/reports/financial', permission: 'report:view_financial' },
+      { name: 'Audit & Exception', to: '/admin/reports/exceptions', permission: ['report:view_financial', 'report:view_sales'] },
+    ],
+  },
+  {
     id: 'organization',
     title: 'Kelola Organisasi',
     icon: 'organization',
@@ -376,6 +390,10 @@ const handleLogout = async () => {
                   <!-- Inventori / Stok -->
                   <svg v-else-if="group.icon === 'inventory'" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                  </svg>
+                  <!-- Laporan & Analitik -->
+                  <svg v-else-if="group.icon === 'reports'" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                   </svg>
                   <!-- Organisasi -->
                   <svg v-else-if="group.icon === 'organization'" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

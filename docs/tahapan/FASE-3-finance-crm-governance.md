@@ -89,30 +89,36 @@ flowchart TD
 *Visualisasi performa penjualan tingkat kantor pusat (HQ) dan cabang (Store), tren penjualan jam sibuk, metrik laba kotor, dan ekspor laporan tabular.*
 
 #### Checklist Backend (Laravel)
-- [ ] **Reporting Services & Query Optimization**:
-  - [ ] `SalesAnalyticsService`: Agregasi penjualan kotor (*Gross Sales*), diskon, pajak, *Net Sales*, dan estimasi Laba Kotor (*Gross Profit*).
-  - [ ] Query Hourly Sales Heatmap (tren penjualan per jam untuk analisis jam sibuk operasional).
-  - [ ] Query Product Mix / ABC Analysis (mengidentifikasi menu terlaris / Top 10 Best Sellers).
-  - [ ] Penegakan aturan `BRU-12`: Parameter outlet wajib divalidasi dengan cakupan hak akses pengguna login (Store Manager hanya dapat mengakses data cabangnya sendiri).
-  - [ ] Background Job untuk Ekspor File Besar: Streaming data ekspor ke CSV/Excel tanpa membebani memori server (*Laravel Excel / Spatie Simple Excel*).
-- [ ] **API Endpoints**:
-  - [ ] `GET /api/v1/reports/dashboard-summary` (KPI cards: Omzet Hari Ini, Jumlah Transaksi, Rata-rata Keranjang/Basket Size, Laba Kotor).
-  - [ ] `GET /api/v1/reports/sales-trend` (grafik penjualan berdasarkan rentang tanggal/jam).
-  - [ ] `GET /api/v1/reports/sales-by-outlet` (perbandingan performa antar cabang untuk HQ).
-  - [ ] `GET /api/v1/reports/sales-by-product` (laporan kuantitas dan kontribusi pendapatan per menu).
-  - [ ] `GET /api/v1/reports/sales-by-payment-method` (rekap penerimaan Cash, QRIS, EDC, dll.).
-  - [ ] `GET /api/v1/reports/staff-performance` (produktivitas kasir/pelayan, total penjualan, total void per kasir).
-  - [ ] `POST /api/v1/reports/export` (trigger download laporan berformat Excel / CSV / PDF).
+- [x] **Reporting Services & Query Optimization**:
+  - [x] `ReportService`: Agregasi penjualan kotor (*Gross Sales*), diskon, pajak, *Net Sales*, dan estimasi Laba Kotor (*Gross Profit*).
+  - [x] Query Hourly Sales Heatmap (tren penjualan per jam untuk analisis jam sibuk operasional).
+  - [x] Query Product Mix / ABC Analysis (mengidentifikasi menu terlaris / Top 10 Best Sellers).
+  - [x] Penegakan aturan `BRU-12`: Parameter outlet wajib divalidasi dengan cakupan hak akses pengguna login (Store Manager hanya dapat mengakses data cabangnya sendiri).
+  - [x] Streamed CSV Export: Streaming data ekspor ke CSV langsung tanpa membebani memori server.
+- [x] **API Endpoints**:
+  - [x] `GET /api/v1/reports/dashboard-summary` (KPI cards: Omzet Hari Ini, Jumlah Transaksi, Rata-rata Keranjang/Basket Size, Laba Kotor).
+  - [x] `GET /api/v1/reports/sales` (ringkasan omzet, diskon, tax, tren harian dan per jam).
+  - [x] `GET /api/v1/reports/products` (laporan kuantitas dan kontribusi pendapatan per menu/kategori).
+  - [x] `GET /api/v1/reports/payments` (rekap penerimaan Cash, QRIS, EDC, refund, dll.).
+  - [x] `GET /api/v1/reports/staff` (produktivitas kasir, total penjualan, total void, rekap selisih shift).
+  - [x] `GET /api/v1/reports/inventory` (valuasi aset stok gudang dan akurasi opname KPI-04).
+  - [x] `GET /api/v1/reports/financial` (ringkasan P&L operasional: HPP, laba kotor, PB1, service charge, cash in/out).
+  - [x] `GET /api/v1/reports/exceptions` (rekap pembatalan void item, void order, refund, approval supervisor).
+  - [x] `GET /api/v1/reports/export` (unduh berkas laporan CSV).
 
 #### Checklist Frontend (Nuxt.js)
-- [ ] **Halaman Web (Backoffice Analytics)**:
-  - [ ] `pages/admin/dashboard/index.vue`: Dashboard eksekutif utama dengan grafik interaktif (Chart.js / ApexCharts).
-  - [ ] `pages/admin/reports/sales.vue`: Laporan detail penjualan dengan multi-filter (Rentang Tanggal, Cabang, Kasir, Kategori).
-  - [ ] `pages/admin/reports/inventory-valuation.vue`: Laporan nilai valuasi stok aset di gudang.
-  - [ ] `pages/admin/reports/exceptions.vue`: Laporan investigasi anomali (audit void, refund, selisih kas opname).
-- [ ] **Komponen UI**:
-  - [ ] `DateRangePicker.vue`: Pemilih rentang tanggal cepat (Hari Ini, Kemarin, 7 Hari Terakhir, Bulan Ini, Custom).
-  - [ ] `ExportDataButton.vue`: Tombol ekspor data yang aman dengan indikator status proses unduh.
+- [x] **Halaman Web (Backoffice Analytics)**:
+  - [x] `pages/index.vue`: Dashboard eksekutif utama dengan KPI cards metrik live dari laporan.
+  - [x] `pages/admin/reports/sales.vue`: Laporan detail penjualan dengan multi-filter (Rentang Tanggal, Cabang).
+  - [x] `pages/admin/reports/products.vue`: Laporan performa menu & margin profitabilitas.
+  - [x] `pages/admin/reports/payments.vue`: Laporan penerimaan kas/non-kas & histori refund.
+  - [x] `pages/admin/reports/staff.vue`: Laporan performa kasir & rekapitulasi shift X/Z report.
+  - [x] `pages/admin/reports/inventory.vue`: Laporan nilai valuasi stok aset di gudang & akurasi opname (KPI-04).
+  - [x] `pages/admin/reports/financial.vue`: Laporan laba kotor, HPP, dan arus kas kasir.
+  - [x] `pages/admin/reports/exceptions.vue`: Laporan investigasi anomali (audit void, refund, selisih kas opname).
+- [x] **Komponen UI**:
+  - [x] `ReportFilterBar.vue`: Pemilih rentang tanggal cepat (Hari Ini, Kemarin, 7 Hari Terakhir, Bulan Ini, Custom Date) dan filter scope outlet.
+  - [x] `MetricCard.vue`: Kartu metrik KPI responsif dengan format Rupiah dan badge indikator.
 
 ---
 

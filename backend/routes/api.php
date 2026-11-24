@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\PaymentMethodController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PurchasingController;
 use App\Http\Controllers\Api\RecipeController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RetailController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
@@ -366,6 +367,28 @@ Route::prefix('v1')->group(function () {
             Route::delete('/stations/{id}', [KdsController::class, 'destroyStation'])->middleware(CheckUserPermission::class . ':fnb:manage_kds');
             Route::get('/stations/{id}/tickets', [KdsController::class, 'tickets'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
             Route::patch('/tickets/{id}/status', [KdsController::class, 'updateTicketStatus'])->middleware(CheckUserPermission::class . ':fnb:operate_kds');
+        });
+
+        // ─── FASE 3: Reporting & Analytics Dashboard (FRD-10) ────────────────
+        Route::prefix('reports')->group(function () {
+            Route::get('/dashboard-summary', [ReportController::class, 'dashboardSummary'])
+                ->middleware(CheckUserPermission::class . ':report:view_sales');
+            Route::get('/sales', [ReportController::class, 'sales'])
+                ->middleware(CheckUserPermission::class . ':report:view_sales');
+            Route::get('/products', [ReportController::class, 'products'])
+                ->middleware(CheckUserPermission::class . ':report:view_sales');
+            Route::get('/payments', [ReportController::class, 'payments'])
+                ->middleware(CheckUserPermission::class . ':report:view_sales');
+            Route::get('/staff', [ReportController::class, 'staff'])
+                ->middleware(CheckUserPermission::class . ':report:view_sales,inventory:view');
+            Route::get('/inventory', [ReportController::class, 'inventory'])
+                ->middleware(CheckUserPermission::class . ':report:view_sales,inventory:view');
+            Route::get('/financial', [ReportController::class, 'financial'])
+                ->middleware(CheckUserPermission::class . ':report:view_financial');
+            Route::get('/exceptions', [ReportController::class, 'exceptions'])
+                ->middleware(CheckUserPermission::class . ':report:view_financial,report:view_sales');
+            Route::get('/export', [ReportController::class, 'export'])
+                ->middleware(CheckUserPermission::class . ':report:export');
         });
     });
 });
