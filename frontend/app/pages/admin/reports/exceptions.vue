@@ -49,13 +49,9 @@ const formatCurrency = (amount: number) => {
 
 <template>
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
-    <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Laporan Audit & Anomali (Exceptions)</h1>
-    </div>
-
-    <!-- Filter Bar Component -->
+    <!-- Judul + filter laporan -->
     <ReportFilterBar
+      title="Laporan Audit & Anomali (Exceptions)"
       report-type="exceptions"
       @filter-change="handleFilterChange"
     />
