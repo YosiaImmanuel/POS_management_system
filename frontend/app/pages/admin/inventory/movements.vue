@@ -1,7 +1,7 @@
 <template>
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Kartu Stok & Audit Mutasi</h1>
+      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Kartu Stok & Audit Mutasi</h1>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">

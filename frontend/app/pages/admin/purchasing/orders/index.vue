@@ -145,7 +145,7 @@ onMounted(async () => {
 <template>
   <div class="min-h-screen bg-white">
     <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Purchase Orders</h1>
+      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Purchase Orders</h1>
       <div class="flex items-center gap-3">
         <select v-model="statusFilter" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white" @change="load">
           <option value="">Semua Status</option>

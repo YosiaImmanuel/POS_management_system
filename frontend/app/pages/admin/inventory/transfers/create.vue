@@ -1,7 +1,7 @@
 <template>
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
     <div class="mb-6">
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Buat Permintaan Transfer Stok</h1>
+      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Buat Permintaan Transfer Stok</h1>
     </div>
 
     <form @submit.prevent="submitTransfer" class="space-y-6">

@@ -228,7 +228,7 @@ onMounted(() => {
     <main class="max-w-6xl mx-auto px-6 py-8">
       <div class="flex items-center justify-between mb-6">
         <div>
-          <h1 class="text-xl font-bold text-slate-900">Organisasi Tenant</h1>
+          <h1 class="text-xl font-semibold text-slate-900">Organisasi Tenant</h1>
           <p class="text-sm text-slate-500 mt-1">
             Daftarkan perusahaan baru beserta akun superadmin pertamanya.
           </p>

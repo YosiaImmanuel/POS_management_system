@@ -89,7 +89,7 @@ const handleLogin = async () => {
       <!-- Brand -->
       <div class="relative">
         <p class="text-xl lg:text-2xl font-bold tracking-tight">
-          Genzys <span class="text-teal-200">POS</span>
+          GenZys<span class="text-teal-200">POS</span>
         </p>
         <p class="hidden lg:block text-xs text-teal-100/80 mt-1">
           Platform Manajemen Restoran &amp; Kasir

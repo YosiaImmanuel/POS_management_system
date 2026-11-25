@@ -109,7 +109,7 @@ onMounted(load)
 <template>
   <div class="min-h-screen bg-white">
     <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6">
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
         Terima Barang <span v-if="po" class="text-blue-600">{{ po.po_number }}</span>
       </h1>
     </header>

@@ -9,7 +9,7 @@
       <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <div class="flex items-center gap-3">
-            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{{ opname.opname_number }}</h1>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">{{ opname.opname_number }}</h1>
             <span class="text-xs px-3 py-1 rounded-full font-bold" :class="statusClass(opname.status)">
               {{ statusLabel(opname.status) }}
             </span>

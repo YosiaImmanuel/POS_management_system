@@ -268,23 +268,22 @@ const handleLogout = async () => {
         :class="isCollapsed ? 'justify-center' : 'justify-between'"
       >
         <div class="flex items-center gap-3 min-w-0">
-          <!-- Logo Mark (General Modern Badge) -->
+          <!-- Logo: saat sidebar tertutup, klik untuk membuka kembali -->
           <button
+            v-if="isCollapsed"
             type="button"
-            @click="isCollapsed = !isCollapsed"
-            class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25 shrink-0 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
-            :title="isCollapsed ? 'Buka Sidebar' : 'Tutup Sidebar'"
+            @click="isCollapsed = false"
+            class="h-10 w-10 flex items-center justify-center rounded-lg shrink-0 hover:bg-slate-200/70 active:scale-95 transition cursor-pointer"
+            title="Buka Sidebar"
           >
-            <!-- Sleek General Spark / Starburst Icon -->
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-            </svg>
+            <img src="/logo.png" alt="Logo" class="h-8 w-8 object-contain" />
           </button>
+          <img v-else src="/logo.png" alt="Logo" class="h-8 w-8 object-contain shrink-0" />
 
-          <!-- Nama Aplikasi & Outlet (Hanya saat terbuka) -->
+          <!-- Brand aplikasi + outlet aktif (Hanya saat terbuka) -->
           <div v-if="!isCollapsed" class="min-w-0">
             <div class="font-extrabold text-sm text-slate-900 tracking-tight leading-tight truncate">
-              {{ user?.organization?.name || 'POS System' }}
+              GenZys<span class="text-teal-600">POS</span>
             </div>
             <div v-if="user?.active_outlet?.name" class="text-[11px] text-blue-600 font-semibold truncate">
               {{ user.active_outlet.name }}

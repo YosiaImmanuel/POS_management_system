@@ -91,7 +91,7 @@ onMounted(load)
 <template>
   <div class="min-h-screen bg-white">
     <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Suppliers</h1>
+      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Suppliers</h1>
       <button
         v-if="can('purchasing:manage')"
         class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
