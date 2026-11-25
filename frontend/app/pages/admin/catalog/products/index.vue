@@ -1,51 +1,173 @@
 <template>
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Katalog Produk</h1>
-      <NuxtLink
-        v-if="can('product:create')"
-        to="/admin/catalog/products/create"
-        class="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
-      >
-        + Tambah Produk
-      </NuxtLink>
-    </div>
+    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight mb-4">Katalog Produk</h1>
 
-    <!-- Filters -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6 flex flex-wrap gap-3">
-      <input
-        v-model="search"
-        @input="debouncedFetch"
-        type="text"
-        placeholder="Cari nama, SKU, barcode..."
-        class="flex-1 min-w-48 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-      />
-      <select
-        v-model="filterCategory"
-        @change="fetchProducts"
-        class="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none"
-      >
-        <option value="">Semua Kategori</option>
-        <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-      </select>
-      <select
-        v-if="brandOptions.length > 0"
-        v-model="filterBrand"
-        @change="fetchProducts"
-        class="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none"
-      >
-        <option value="">Semua Brand</option>
-        <option v-for="b in brandOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
-      </select>
-      <select
-        v-model="filterStatus"
-        @change="fetchProducts"
-        class="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none"
-      >
-        <option value="">Semua Status</option>
-        <option value="true">Aktif</option>
-        <option value="false">Nonaktif</option>
-      </select>
+    <!-- Toolbar: filter di kiri, pencarian + aksi di kanan (di luar border tabel) -->
+    <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Kategori -->
+        <div class="relative" @click.stop>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition max-w-[16rem]"
+            @click="togglePanel('category')"
+          >
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a2 2 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+            <span class="truncate">{{ categoryLabel }}</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            v-if="openPanel === 'category'"
+            class="absolute left-0 mt-2 w-56 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+          >
+            <button
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="!filterCategory ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              @click="selectCategory('')"
+            >
+              Semua Kategori
+              <svg v-if="!filterCategory" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+            <button
+              v-for="cat in categories"
+              :key="cat.id"
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="filterCategory === String(cat.id) ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              @click="selectCategory(cat.id)"
+            >
+              <span class="truncate text-left">{{ cat.name }}</span>
+              <svg v-if="filterCategory === String(cat.id)" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Brand (hanya jika user punya brand) -->
+        <div v-if="brandOptions.length > 0" class="relative" @click.stop>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition max-w-[16rem]"
+            @click="togglePanel('brand')"
+          >
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7H4a1 1 0 00-1 1v10a1 1 0 001 1h16a1 1 0 001-1V8a1 1 0 00-1-1zM8 7V5a1 1 0 011-1h6a1 1 0 011 1v2" />
+            </svg>
+            <span class="truncate">{{ brandLabel }}</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            v-if="openPanel === 'brand'"
+            class="absolute left-0 mt-2 w-56 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+          >
+            <button
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="!filterBrand ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              @click="selectBrand('')"
+            >
+              Semua Brand
+              <svg v-if="!filterBrand" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+            <button
+              v-for="b in brandOptions"
+              :key="b.id"
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="filterBrand === String(b.id) ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              @click="selectBrand(b.id)"
+            >
+              <span class="truncate text-left">{{ b.name }}</span>
+              <svg v-if="filterBrand === String(b.id)" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Status -->
+        <div class="relative" @click.stop>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
+            @click="togglePanel('status')"
+          >
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M12 21a9 9 0 100-18 9 9 0 000 18z" />
+            </svg>
+            {{ statusLabel }}
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            v-if="openPanel === 'status'"
+            class="absolute left-0 mt-2 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+          >
+            <button
+              v-for="opt in statusOptions"
+              :key="opt.value"
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="filterStatus === opt.value ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              @click="selectStatus(opt.value)"
+            >
+              {{ opt.label }}
+              <svg v-if="filterStatus === opt.value" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 w-full lg:w-auto lg:ml-auto">
+        <div class="relative flex-1 lg:flex-none lg:w-64">
+          <svg
+            class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+          </svg>
+          <input
+            v-model="search"
+            @input="debouncedFetch"
+            type="search"
+            placeholder="Cari nama, SKU, barcode..."
+            class="w-full pl-9 pr-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
+
+        <NuxtLink
+          v-if="can('product:create')"
+          to="/admin/catalog/products/create"
+          class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+          </svg>
+          Tambah Produk
+        </NuxtLink>
+      </div>
     </div>
 
     <!-- Table -->
@@ -191,6 +313,53 @@ const filterCategory = ref('')
 const filterStatus = ref('')
 const pagination = ref({ current_page: 1, last_page: 1, total: 0 })
 
+// Panel dropdown toolbar: satu panel terbuka dalam satu waktu.
+const openPanel = ref<'category' | 'brand' | 'status' | null>(null)
+const togglePanel = (panel: 'category' | 'brand' | 'status') => {
+  openPanel.value = openPanel.value === panel ? null : panel
+}
+const closePanels = () => {
+  openPanel.value = null
+}
+
+const statusOptions = [
+  { value: '', label: 'Semua Status' },
+  { value: 'true', label: 'Aktif' },
+  { value: 'false', label: 'Nonaktif' },
+]
+
+const categoryLabel = computed(() => {
+  if (!filterCategory.value) return 'Semua Kategori'
+  return categories.value.find((cat) => String(cat.id) === filterCategory.value)?.name ?? 'Semua Kategori'
+})
+
+const brandLabel = computed(() => {
+  if (!filterBrand.value) return 'Semua Brand'
+  return brandOptions.value.find((b) => String(b.id) === filterBrand.value)?.name ?? 'Semua Brand'
+})
+
+const statusLabel = computed(
+  () => statusOptions.find((opt) => opt.value === filterStatus.value)?.label ?? 'Semua Status',
+)
+
+const selectCategory = (id: number | '') => {
+  filterCategory.value = id === '' ? '' : String(id)
+  closePanels()
+  fetchProducts()
+}
+
+const selectBrand = (id: number | '') => {
+  filterBrand.value = id === '' ? '' : String(id)
+  closePanels()
+  fetchProducts()
+}
+
+const selectStatus = (value: string) => {
+  filterStatus.value = value
+  closePanels()
+  fetchProducts()
+}
+
 let searchTimeout: ReturnType<typeof setTimeout>
 const debouncedFetch = () => {
   clearTimeout(searchTimeout)
@@ -247,8 +416,13 @@ const formatCurrency = (v: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v)
 
 onMounted(() => {
+  document.addEventListener('click', closePanels)
   fetchProducts()
   loadCategories()
   loadBrands()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closePanels)
 })
 </script>
