@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Selalu sisakan ruang scrollbar: konten tidak bergeser saat tinggi halaman berubah
+   (mis. pindah tab dengan tabel yang lebih panjang). */
+html {
+  scrollbar-gutter: stable;
+}
+
 .touch-press {
   user-select: none;
   -webkit-user-select: none;

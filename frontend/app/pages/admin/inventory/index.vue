@@ -1,19 +1,300 @@
 <template>
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Manajemen Inventori & Stok</h1>
-    </div>
+    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight mb-4">Manajemen Inventori & Stok</h1>
 
-    <div class="flex flex-wrap gap-2 mb-6">
-      <button
-        v-for="tab in tabs"
-        :key="tab.key"
-        @click="activeTab = tab.key"
-        class="px-4 py-2 rounded-xl text-sm font-medium transition-colors"
-        :class="activeTab === tab.key ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'"
-      >
-        {{ tab.label }}
-      </button>
+    <!-- Tab (tanpa border saat tidak aktif) + filter & aksi sejajar di kanan -->
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-5">
+      <div class="flex flex-wrap items-center gap-1">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          @click="activeTab = tab.key"
+          class="px-3.5 py-2 rounded-lg text-sm transition-colors"
+          :class="activeTab === tab.key
+            ? 'bg-slate-200 text-slate-900 font-semibold'
+            : 'text-slate-500 font-medium hover:bg-slate-100 hover:text-slate-800'"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Posisi Stok -->
+        <template v-if="activeTab === 'stocks'">
+          <!-- Search: ikon saja, klik untuk mengetik -->
+          <div class="flex items-center">
+            <button
+              v-if="!stockSearchOpen"
+              type="button"
+              aria-label="Cari produk"
+              class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+              @click.stop="openStockSearch"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+              </svg>
+            </button>
+            <div v-else class="relative w-56" @click.stop>
+              <svg
+                class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+              </svg>
+              <input
+                ref="stockSearchInput"
+                v-model="stockFilter.search"
+                @input="debouncedStockSearch"
+                @keydown.esc="closeToolbarPanels"
+                type="search"
+                placeholder="Cari produk..."
+                class="w-full pl-9 pr-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+          </div>
+
+          <!-- Filter (stok menipis): ikon saja, tanpa border -->
+          <div class="relative" @click.stop>
+            <button
+              type="button"
+              aria-label="Filter"
+              class="relative p-2 rounded-lg transition"
+              :class="stockFilter.low_stock
+                ? 'text-blue-600 bg-blue-50'
+                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'"
+              @click="toggleStockFilter"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4" />
+              </svg>
+              <span
+                v-if="stockFilter.low_stock"
+                class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-blue-600"
+              />
+            </button>
+
+            <div
+              v-if="stockFilterOpen"
+              class="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg p-3 z-30"
+            >
+              <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <input
+                  v-model="stockFilter.low_stock"
+                  type="checkbox"
+                  class="w-4 h-4 rounded text-blue-600"
+                  @change="fetchStocks(1)"
+                />
+                Hanya stok menipis
+              </label>
+            </div>
+          </div>
+
+          <!-- Gudang -->
+          <div class="relative" @click.stop>
+            <button
+              type="button"
+              class="inline-flex items-center justify-between gap-2 w-44 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
+              @click="toggleDropdown('stock-warehouse')"
+            >
+              <span class="truncate">{{ stockWarehouseLabel }}</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div
+              v-if="openDropdown === 'stock-warehouse'"
+              class="absolute right-0 mt-2 w-56 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+            >
+              <button
+                type="button"
+                class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+                :class="!stockFilter.warehouse_id ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                @click="selectStockWarehouse('')"
+              >
+                Semua Gudang
+                <svg v-if="!stockFilter.warehouse_id" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+              <button
+                v-for="w in warehouses"
+                :key="w.id"
+                type="button"
+                class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+                :class="stockFilter.warehouse_id === String(w.id) ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                @click="selectStockWarehouse(w.id)"
+              >
+                <span class="truncate text-left">{{ w.name }}</span>
+                <svg v-if="stockFilter.warehouse_id === String(w.id)" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button
+            v-if="can('inventory:adjust')"
+            @click="openAdjust"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+          >
+            + Penyesuaian Stok
+          </button>
+        </template>
+
+        <!-- Kartu Stok -->
+        <template v-else-if="activeTab === 'movements'">
+          <!-- Search: ikon saja, klik untuk mengetik -->
+          <div class="flex items-center">
+            <button
+              v-if="!movementSearchOpen"
+              type="button"
+              aria-label="Cari produk"
+              class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+              @click.stop="openMovementSearch"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+              </svg>
+            </button>
+            <div v-else class="relative w-56" @click.stop>
+              <svg
+                class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+              </svg>
+              <input
+                ref="movementSearchInput"
+                v-model="movementFilter.search"
+                @input="debouncedMovementSearch"
+                @keydown.esc="closeToolbarPanels"
+                type="search"
+                placeholder="Cari produk..."
+                class="w-full pl-9 pr-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+          </div>
+
+          <!-- Gudang -->
+          <div class="relative" @click.stop>
+            <button
+              type="button"
+              class="inline-flex items-center justify-between gap-2 w-44 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
+              @click="toggleDropdown('movement-warehouse')"
+            >
+              <span class="truncate">{{ movementWarehouseLabel }}</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div
+              v-if="openDropdown === 'movement-warehouse'"
+              class="absolute right-0 mt-2 w-56 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+            >
+              <button
+                type="button"
+                class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+                :class="!movementFilter.warehouse_id ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                @click="selectMovementWarehouse('')"
+              >
+                Semua Gudang
+                <svg v-if="!movementFilter.warehouse_id" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+              <button
+                v-for="w in warehouses"
+                :key="w.id"
+                type="button"
+                class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+                :class="movementFilter.warehouse_id === String(w.id) ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                @click="selectMovementWarehouse(w.id)"
+              >
+                <span class="truncate text-left">{{ w.name }}</span>
+                <svg v-if="movementFilter.warehouse_id === String(w.id)" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tipe pergerakan -->
+          <div class="relative" @click.stop>
+            <button
+              type="button"
+              class="inline-flex items-center justify-between gap-2 w-40 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
+              @click="toggleDropdown('movement-type')"
+            >
+              <span class="truncate">{{ movementTypeLabel }}</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div
+              v-if="openDropdown === 'movement-type'"
+              class="absolute right-0 mt-2 w-44 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+            >
+              <button
+                type="button"
+                class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+                :class="!movementFilter.type ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                @click="selectMovementType('')"
+              >
+                Semua Tipe
+                <svg v-if="!movementFilter.type" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+              <button
+                v-for="type in movementTypes"
+                :key="type"
+                type="button"
+                class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+                :class="movementFilter.type === type ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                @click="selectMovementType(type)"
+              >
+                {{ type }}
+                <svg v-if="movementFilter.type === type" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <!-- Transfer -->
+        <template v-else-if="activeTab === 'transfers'">
+          <NuxtLink
+            v-if="can('inventory:transfer')"
+            to="/admin/inventory/transfers/create"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+          >
+            + Buat Transfer
+          </NuxtLink>
+        </template>
+
+        <!-- Opname -->
+        <template v-else>
+          <button
+            v-if="can('inventory:opname')"
+            @click="openOpname"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+          >
+            + Buat Opname
+          </button>
+        </template>
+      </div>
     </div>
 
     <div v-if="success" class="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-medium text-emerald-700">
@@ -25,31 +306,6 @@
 
     <!-- ─── Posisi Stok ─────────────────────────────────────────────────── -->
     <div v-if="activeTab === 'stocks'">
-      <div class="flex flex-wrap items-center gap-3 mb-4">
-        <input
-          v-model="stockFilter.search"
-          @input="debouncedStockSearch"
-          type="text"
-          placeholder="Cari nama atau SKU produk..."
-          class="w-64 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-        />
-        <select v-model="stockFilter.warehouse_id" @change="fetchStocks(1)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm">
-          <option value="">Semua Gudang</option>
-          <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-        </select>
-        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-          <input v-model="stockFilter.low_stock" type="checkbox" @change="fetchStocks(1)" class="w-4 h-4 rounded text-orange-500" />
-          Hanya Stok Menipis
-        </label>
-        <button
-          v-if="can('inventory:adjust')"
-          @click="openAdjust"
-          class="ml-auto px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
-        >
-          + Penyesuaian Stok
-        </button>
-      </div>
-
       <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <table class="w-full">
           <thead class="bg-slate-50 border-b border-slate-100">
@@ -99,24 +355,6 @@
 
     <!-- ─── Kartu Stok ──────────────────────────────────────────────────── -->
     <div v-if="activeTab === 'movements'">
-      <div class="flex flex-wrap items-center gap-3 mb-4">
-        <input
-          v-model="movementFilter.search"
-          @input="debouncedMovementSearch"
-          type="text"
-          placeholder="Cari nama atau SKU produk..."
-          class="w-64 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-        />
-        <select v-model="movementFilter.warehouse_id" @change="fetchMovements(1)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm">
-          <option value="">Semua Gudang</option>
-          <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-        </select>
-        <select v-model="movementFilter.type" @change="fetchMovements(1)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm">
-          <option value="">Semua Tipe</option>
-          <option v-for="type in movementTypes" :key="type" :value="type">{{ type }}</option>
-        </select>
-      </div>
-
       <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <table class="w-full">
           <thead class="bg-slate-50 border-b border-slate-100">
@@ -170,16 +408,6 @@
 
     <!-- ─── Transfer ────────────────────────────────────────────────────── -->
     <div v-if="activeTab === 'transfers'">
-      <div class="flex justify-end mb-4">
-        <NuxtLink
-          v-if="can('inventory:transfer')"
-          to="/admin/inventory/transfers/create"
-          class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
-        >
-          + Buat Transfer
-        </NuxtLink>
-      </div>
-
       <div class="space-y-3">
         <div v-for="t in transfers" :key="t.id" class="bg-white rounded-2xl border border-slate-100 p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
@@ -247,16 +475,6 @@
 
     <!-- ─── Opname ──────────────────────────────────────────────────────── -->
     <div v-if="activeTab === 'opnames'">
-      <div class="flex justify-end mb-4">
-        <button
-          v-if="can('inventory:opname')"
-          @click="openOpname"
-          class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
-        >
-          + Buat Opname
-        </button>
-      </div>
-
       <div class="space-y-3">
         <div v-for="o in opnames" :key="o.id" class="bg-white rounded-2xl border border-slate-100 p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -449,7 +667,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 
 definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Inventori - Admin' })
@@ -497,6 +715,53 @@ const stockPage = ref(1)
 const stockMeta = ref({ current_page: 1, last_page: 1, total: 0 })
 let stockSearchTimer: ReturnType<typeof setTimeout> | undefined
 
+// Panel filter "stok menipis" + search yang mengembang dari ikon.
+const stockFilterOpen = ref(false)
+const toggleStockFilter = () => {
+  stockFilterOpen.value = !stockFilterOpen.value
+}
+
+const stockSearchOpen = ref(false)
+const stockSearchInput = ref<HTMLInputElement | null>(null)
+const openStockSearch = async () => {
+  stockSearchOpen.value = true
+  await nextTick()
+  stockSearchInput.value?.focus()
+}
+
+const movementSearchOpen = ref(false)
+const movementSearchInput = ref<HTMLInputElement | null>(null)
+const openMovementSearch = async () => {
+  movementSearchOpen.value = true
+  await nextTick()
+  movementSearchInput.value?.focus()
+}
+
+// Dropdown toolbar (gudang & tipe): satu panel terbuka dalam satu waktu.
+const openDropdown = ref<string | null>(null)
+const toggleDropdown = (key: string) => {
+  openDropdown.value = openDropdown.value === key ? null : key
+}
+
+// Klik di luar menutup panel; search hanya mengempis lagi bila kosong.
+const closeToolbarPanels = () => {
+  stockFilterOpen.value = false
+  openDropdown.value = null
+  if (!stockFilter.search) stockSearchOpen.value = false
+  if (!movementFilter.search) movementSearchOpen.value = false
+}
+
+const stockWarehouseLabel = computed(() => {
+  if (!stockFilter.value.warehouse_id) return 'Semua Gudang'
+  return warehouses.value.find((w) => String(w.id) === stockFilter.value.warehouse_id)?.name ?? 'Semua Gudang'
+})
+
+const selectStockWarehouse = (id: number | '') => {
+  stockFilter.value.warehouse_id = id === '' ? '' : String(id)
+  openDropdown.value = null
+  fetchStocks(1)
+}
+
 const debouncedStockSearch = () => {
   clearTimeout(stockSearchTimer)
   stockSearchTimer = setTimeout(() => fetchStocks(1), 400)
@@ -531,6 +796,25 @@ const movementMeta = ref({ current_page: 1, last_page: 1, total: 0 })
 let movementSearchTimer: ReturnType<typeof setTimeout> | undefined
 
 const movementTypes = ['SALE', 'RETURN', 'PURCHASE', 'TRANSFER_IN', 'TRANSFER_OUT', 'ADJUSTMENT', 'OPNAME', 'WASTE']
+
+const movementWarehouseLabel = computed(() => {
+  if (!movementFilter.value.warehouse_id) return 'Semua Gudang'
+  return warehouses.value.find((w) => String(w.id) === movementFilter.value.warehouse_id)?.name ?? 'Semua Gudang'
+})
+
+const movementTypeLabel = computed(() => movementFilter.value.type || 'Semua Tipe')
+
+const selectMovementWarehouse = (id: number | '') => {
+  movementFilter.value.warehouse_id = id === '' ? '' : String(id)
+  openDropdown.value = null
+  fetchMovements(1)
+}
+
+const selectMovementType = (type: string) => {
+  movementFilter.value.type = type
+  openDropdown.value = null
+  fetchMovements(1)
+}
 
 const debouncedMovementSearch = () => {
   clearTimeout(movementSearchTimer)
@@ -841,13 +1125,21 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString('id-ID', { date
 
 // ─── Lifecycle ─────────────────────────────────────────────────────────────
 watch(activeTab, (tab) => {
+  closeToolbarPanels()
+  stockSearchOpen.value = false
+  movementSearchOpen.value = false
   if (tab === 'stocks') fetchStocks(stockPage.value)
   if (tab === 'movements') fetchMovements(movementPage.value)
   if (tab === 'transfers') fetchTransfers(transferPage.value)
   if (tab === 'opnames') fetchOpnames(opnamePage.value)
 })
 
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeToolbarPanels)
+})
+
 onMounted(async () => {
+  document.addEventListener('click', closeToolbarPanels)
   try {
     const [wRes, pRes, cRes] = await Promise.all([
       $api('/warehouses'),

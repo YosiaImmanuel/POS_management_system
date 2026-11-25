@@ -1,6 +1,4 @@
 <script setup lang="ts">
-definePageMeta({ layout: false })
-
 const { token, apiBase } = useAuth()
 
 interface PaymentMethod {
@@ -125,81 +123,79 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
-    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Kelola Metode Pembayaran</h1>
-        <button
-          class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-          :disabled="remainingTypes.length === 0"
-          @click="openAddModal"
-        >
-          + Tambah Metode
-        </button>
-      </div>
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Kelola Metode Pembayaran</h1>
+      <button
+        class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        :disabled="remainingTypes.length === 0"
+        @click="openAddModal"
+      >
+        + Tambah Metode
+      </button>
+    </div>
 
-      <div v-if="errorMessage" class="mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
-        {{ errorMessage }}
-      </div>
+    <div v-if="errorMessage" class="mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+      {{ errorMessage }}
+    </div>
 
-      <div class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat data...</div>
-        <div v-else-if="methods.length === 0" class="px-6 py-12 text-center text-sm text-slate-400">
-          Belum ada metode pembayaran. Klik "Tambah Metode" untuk mengonfigurasi.
-        </div>
-        <table v-else class="w-full text-sm text-left">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th class="px-6 py-3.5 font-semibold">Metode</th>
-              <th class="px-6 py-3.5 font-semibold">Tipe</th>
-              <th class="px-6 py-3.5 font-semibold text-center">Kas</th>
-              <th class="px-6 py-3.5 font-semibold text-center">No. Trace</th>
-              <th class="px-6 py-3.5 font-semibold text-center">Status</th>
-              <th class="px-6 py-3.5 font-semibold text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            <tr v-for="method in methods" :key="method.id" class="hover:bg-slate-50/70">
-              <td class="px-6 py-4 font-semibold text-slate-900">{{ method.name }}</td>
-              <td class="px-6 py-4 text-slate-600">{{ TYPE_LABELS[method.type] || method.type }}</td>
-              <td class="px-6 py-4 text-center">{{ method.is_cash ? 'Ya' : '-' }}</td>
-              <td class="px-6 py-4 text-center">{{ method.requires_trace_number ? 'Wajib' : '-' }}</td>
-              <td class="px-6 py-4 text-center">
-                <span
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
-                  :class="method.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
-                >
-                  <span class="w-1.5 h-1.5 rounded-full" :class="method.is_active ? 'bg-emerald-500' : 'bg-slate-400'" />
-                  {{ method.is_active ? 'Aktif' : 'Nonaktif' }}
-                </span>
-              </td>
-              <td class="px-6 py-4 text-right whitespace-nowrap">
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md mr-1.5 transition"
-                  :class="method.is_active
-                    ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'"
-                  @click="toggleActive(method)"
-                >
-                  {{ method.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                </button>
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 transition"
-                  @click="deleteMethod(method)"
-                >
-                  Hapus
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+    <div class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat data...</div>
+      <div v-else-if="methods.length === 0" class="px-6 py-12 text-center text-sm text-slate-400">
+        Belum ada metode pembayaran. Klik "Tambah Metode" untuk mengonfigurasi.
       </div>
+      <table v-else class="w-full text-sm text-left">
+        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-6 py-3.5 font-semibold">Metode</th>
+            <th class="px-6 py-3.5 font-semibold">Tipe</th>
+            <th class="px-6 py-3.5 font-semibold text-center">Kas</th>
+            <th class="px-6 py-3.5 font-semibold text-center">No. Trace</th>
+            <th class="px-6 py-3.5 font-semibold text-center">Status</th>
+            <th class="px-6 py-3.5 font-semibold text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr v-for="method in methods" :key="method.id" class="hover:bg-slate-50/70">
+            <td class="px-6 py-4 font-semibold text-slate-900">{{ method.name }}</td>
+            <td class="px-6 py-4 text-slate-600">{{ TYPE_LABELS[method.type] || method.type }}</td>
+            <td class="px-6 py-4 text-center">{{ method.is_cash ? 'Ya' : '-' }}</td>
+            <td class="px-6 py-4 text-center">{{ method.requires_trace_number ? 'Wajib' : '-' }}</td>
+            <td class="px-6 py-4 text-center">
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                :class="method.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" :class="method.is_active ? 'bg-emerald-500' : 'bg-slate-400'" />
+                {{ method.is_active ? 'Aktif' : 'Nonaktif' }}
+              </span>
+            </td>
+            <td class="px-6 py-4 text-right whitespace-nowrap">
+              <button
+                class="text-xs font-semibold px-3 py-1.5 rounded-md mr-1.5 transition"
+                :class="method.is_active
+                  ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'"
+                @click="toggleActive(method)"
+              >
+                {{ method.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+              </button>
+              <button
+                class="text-xs font-semibold px-3 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 transition"
+                @click="deleteMethod(method)"
+              >
+                Hapus
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-      <p class="mt-4 text-xs text-slate-400">
-        Daftar tipe mengikuti Payment Method State pada PRD-07 (BR-POS-16 s.d. BR-POS-20):
-        Cash, QRIS, Card, E-wallet, Bank Transfer, Voucher, Gift Card. Satu tipe hanya dikonfigurasi sekali.
-      </p>
-    </main>
+    <p class="mt-4 text-xs text-slate-400">
+      Daftar tipe mengikuti Payment Method State pada PRD-07 (BR-POS-16 s.d. BR-POS-20):
+      Cash, QRIS, Card, E-wallet, Bank Transfer, Voucher, Gift Card. Satu tipe hanya dikonfigurasi sekali.
+    </p>
 
     <!-- Modal tambah metode -->
     <div
