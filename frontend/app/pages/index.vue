@@ -95,27 +95,6 @@ const formatDateTime = (iso: string | null) => {
   return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }
 
-const formatTime = (iso: string | null) => {
-  if (!iso) return '—'
-  return new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
-}
-
-const freshnessStyle = computed(() => {
-  const freshness = summary.value?.freshness
-  if (!freshness) return 'bg-slate-100 text-slate-600'
-  if (freshness.is_delayed) return 'bg-amber-50 text-amber-700'
-  if (!freshness.has_transaction_today) return 'bg-slate-100 text-slate-600'
-  return 'bg-emerald-50 text-emerald-700'
-})
-
-const freshnessDot = computed(() => {
-  const freshness = summary.value?.freshness
-  if (!freshness) return 'bg-slate-400'
-  if (freshness.is_delayed) return 'bg-amber-500'
-  if (!freshness.has_transaction_today) return 'bg-slate-400'
-  return 'bg-emerald-500'
-})
-
 onMounted(async () => {
   await fetchMe()
   if (!user.value) {
@@ -132,22 +111,7 @@ onMounted(async () => {
 
 <template>
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
-
-      <div v-if="summary" class="flex flex-wrap items-center gap-2 text-xs">
-        <span
-          class="inline-flex items-center gap-1.5 font-semibold px-2.5 py-1 rounded-full"
-          :class="freshnessStyle"
-        >
-          <span class="w-1.5 h-1.5 rounded-full" :class="freshnessDot" />
-          {{ summary.freshness.status_label }}
-        </span>
-        <span class="text-slate-400">
-          Terakhir diperbarui {{ formatTime(summary.freshness.last_updated_at) }}
-        </span>
-      </div>
-    </div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-6">Dashboard</h1>
 
     <!-- Dashboard hanya untuk pemegang akses laporan. -->
     <div

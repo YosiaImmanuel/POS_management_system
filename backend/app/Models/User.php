@@ -35,6 +35,18 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    /**
+     * pin_hash disembunyikan, jadi API hanya mengekspos status ada/tidaknya PIN.
+     */
+    protected $appends = ['has_pin'];
+
+    protected function hasPin(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::get(
+            fn () => ! empty($this->getRawOriginal('pin_hash')),
+        );
+    }
+
     protected function casts(): array
     {
         return [
