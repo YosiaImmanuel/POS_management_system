@@ -9,72 +9,76 @@
       <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
 
         <!-- Top Bar -->
-        <div class="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-3">
+        <div class="bg-white px-4 pt-3 pb-1 flex items-center gap-3">
           <!-- Button Toggle Sidebar Kasir (Drawer) -->
-          <button
-            type="button"
-            @click="isPosDrawerOpen = true"
-            class="flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition shrink-0 cursor-pointer"
-            title="Buka Menu Kasir & Navigasi"
-          >
-            <span class="text-base leading-none">☰</span>
-            <span class="hidden sm:inline">Menu Kasir</span>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              @click="isPosDrawerOpen = true"
+              class="flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-teal-600 hover:text-teal-700 active:scale-95 transition cursor-pointer"
+              title="Menu Kasir"
+            >
+              <svg
+                class="w-6 h-6"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+              >
+                <path d="M4 6h16" />
+                <path d="M4 12h16" />
+                <path d="M4 18h16" />
+              </svg>
+            </button>
+            <div class="text-xl lg:text-2xl font-extrabold tracking-tight text-slate-900 leading-tight whitespace-nowrap">
+              GenZys<span class="text-teal-600">POS</span>
+            </div>
+          </div>
+        </div>
 
-          <div class="flex-1">
+        <!-- Category Tabs + Search -->
+        <div class="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-3">
+          <div class="flex-1 min-w-0 overflow-x-auto scrollbar-hide">
+            <div class="inline-flex items-center gap-1 bg-slate-100 rounded-xl p-1.5">
+              <button
+                @click="selectedCategory = null"
+                class="flex-shrink-0 px-5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                :class="selectedCategory === null ? 'bg-teal-600 text-white shadow-sm' : 'text-slate-600 hover:bg-teal-50 hover:text-teal-700'"
+              >
+                Semua
+              </button>
+              <button
+                v-for="cat in catalog"
+                :key="cat.id"
+                @click="selectedCategory = cat.id"
+                class="flex-shrink-0 px-5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                :class="selectedCategory === cat.id ? 'bg-teal-600 text-white shadow-sm' : 'text-slate-600 hover:bg-teal-50 hover:text-teal-700'"
+              >
+                {{ cat.name }}
+              </button>
+            </div>
+          </div>
+
+          <div class="relative w-56 sm:w-72 xl:w-96 shrink-0">
+            <svg
+              class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
             <input
               v-model="search"
               type="text"
               placeholder="Cari produk atau scan barcode..."
-              class="w-full bg-slate-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              class="w-full bg-slate-100 rounded-xl pl-9 pr-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-400"
             />
           </div>
-
-          <div class="flex items-center gap-2 text-sm text-slate-600 bg-slate-100 px-3 py-2 rounded-xl shrink-0">
-            <span class="w-2 h-2 rounded-full" :class="shiftStore.currentShift ? 'bg-emerald-500' : 'bg-rose-500'"></span>
-            <span class="font-medium text-xs">{{ shiftStore.currentShift ? `Shift #${shiftStore.currentShift.id}` : 'Shift Belum Dibuka' }}</span>
-          </div>
-
-          <button
-            v-if="!shiftStore.currentShift"
-            @click="showOpenShift = true"
-            class="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-colors shrink-0 cursor-pointer"
-          >
-            Buka Shift
-          </button>
-          <button
-            v-else
-            @click="showCloseShift = true"
-            class="px-4 py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-300 transition-colors shrink-0 cursor-pointer"
-          >
-            Tutup Shift
-          </button>
-        </div>
-
-        <!-- Category Tabs -->
-        <div class="bg-white border-b border-slate-200 flex gap-1 px-4 py-2 overflow-x-auto scrollbar-hide">
-          <button
-            @click="selectedCategory = null"
-            class="flex-shrink-0 px-4 py-1.5 rounded-xl text-xs font-bold transition-colors"
-            :class="selectedCategory === null ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-          >
-            Semua
-          </button>
-          <button
-            v-for="cat in catalog"
-            :key="cat.id"
-            @click="selectedCategory = cat.id"
-            class="flex-shrink-0 px-4 py-1.5 rounded-xl text-xs font-bold transition-colors"
-            :class="selectedCategory === cat.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-          >
-            {{ cat.name }}
-          </button>
         </div>
 
         <!-- Product Grid -->
         <div class="flex-1 overflow-y-auto p-4">
           <div v-if="loadingCatalog" class="flex items-center justify-center h-full">
-            <div class="animate-spin w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+            <div class="animate-spin w-10 h-10 border-4 border-teal-500 border-t-transparent rounded-full"></div>
           </div>
 
           <div v-else class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5">
@@ -88,7 +92,7 @@
               <div class="relative aspect-square bg-slate-50 rounded-xl mb-2.5 overflow-hidden flex items-center justify-center">
                 <div
                   v-if="isOutOfStock(product)"
-                  class="absolute inset-0 bg-black/55 text-white text-xs font-extrabold flex items-center justify-center tracking-wide"
+                  class="absolute inset-0 bg-black/55 text-white text-xs font-semibold flex items-center justify-center tracking-wide"
                 >
                   STOK HABIS
                 </div>
@@ -102,8 +106,8 @@
                   🍽️
                 </div>
               </div>
-              <div class="font-bold text-slate-900 text-sm leading-snug line-clamp-1 mb-1">{{ product.name }}</div>
-              <div class="font-extrabold text-blue-600 text-sm mt-auto">{{ formatCurrency(product.price) }}</div>
+              <div class="font-medium text-slate-900 text-sm leading-snug line-clamp-1 mb-1">{{ product.name }}</div>
+              <div class="font-semibold text-teal-600 text-sm mt-auto">{{ formatCurrency(product.price) }}</div>
               <div v-if="product.variants?.length" class="text-[10px] text-slate-400 mt-0.5">
                 {{ product.variants.length }} varian pilihan
               </div>
@@ -124,9 +128,9 @@
         <div class="px-5 py-3.5 border-b border-slate-200">
           <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="font-extrabold text-slate-900 text-base">Keranjang</h2>
+            <h2 class="font-semibold text-slate-900 text-base">Keranjang</h2>
             <p class="text-[11px] text-slate-500">{{ cart.itemCount }} item belanja</p>
-            <p v-if="appendOrderId" class="text-[11px] font-bold text-emerald-600">
+            <p v-if="appendOrderId" class="text-[11px] font-medium text-emerald-600">
               + Tambah ke {{ appendOrderLabel || `order #${appendOrderId}` }}
             </p>
           </div>
@@ -134,7 +138,7 @@
             <button
               type="button"
               @click="showHoldModal = true"
-              class="text-xs text-amber-600 hover:text-amber-800 px-2 py-1.5 hover:bg-amber-50 rounded-lg transition-colors font-bold flex items-center gap-1 cursor-pointer"
+              class="text-xs text-amber-600 hover:text-amber-800 px-2 py-1.5 hover:bg-amber-50 rounded-lg transition-colors font-medium flex items-center gap-1 cursor-pointer"
               title="Tahan atau Buka Pesanan Tertahan"
             >
               <span>⏸️</span>
@@ -159,14 +163,14 @@
               type="button"
               class="flex flex-col items-center gap-0.5 rounded-xl border-2 px-1 py-2 transition"
               :class="cart.orderType === type.value
-                ? 'border-blue-500 bg-blue-50 text-blue-700'
+                ? 'border-teal-500 bg-teal-50 text-teal-700'
                 : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'"
               :disabled="Boolean(appendOrderId)"
               @click="selectOrderType(type.value)"
             >
               <span class="text-lg leading-none">{{ type.icon }}</span>
-              <span class="text-[11px] font-bold">{{ type.label }}</span>
-              <span v-if="type.value === 'DINE_IN' && cart.diningTableId" class="text-[10px] font-semibold text-blue-600">
+              <span class="text-[11px] font-medium">{{ type.label }}</span>
+              <span v-if="type.value === 'DINE_IN' && cart.diningTableId" class="text-[10px] font-semibold text-teal-600">
                 Meja {{ cart.tableIdentifier || cart.diningTableId }}
               </span>
             </button>
@@ -174,16 +178,16 @@
         </div>
 
         <!-- Customer Row -->
-        <div class="px-5 py-2 bg-blue-50/50 border-b border-slate-100 flex items-center justify-between text-xs">
+        <div class="px-5 py-2 bg-teal-50/50 border-b border-slate-100 flex items-center justify-between text-xs">
           <div class="flex items-center gap-1.5 truncate">
-            <span class="text-blue-600 font-bold">👤</span>
-            <span v-if="cart.customerName" class="font-bold text-slate-900 truncate">{{ cart.customerName }}</span>
+            <span class="text-teal-600 font-medium">👤</span>
+            <span v-if="cart.customerName" class="font-medium text-slate-900 truncate">{{ cart.customerName }}</span>
             <span v-else class="text-slate-400">Pelanggan Umum (Anonim)</span>
           </div>
           <button
             type="button"
             @click="showCustomerLookup = true"
-            class="text-blue-600 hover:text-blue-800 font-bold text-xs shrink-0 ml-2 cursor-pointer hover:underline"
+            class="text-teal-600 hover:text-teal-800 font-medium text-xs shrink-0 ml-2 cursor-pointer hover:underline"
           >
             {{ cart.customerName ? 'Ganti' : '+ Pelanggan' }}
           </button>
@@ -204,15 +208,15 @@
           >
             <div class="flex items-start justify-between gap-2">
               <div class="flex-1 min-w-0">
-                <div class="font-bold text-slate-900 text-sm truncate">{{ item.name }}</div>
+                <div class="font-medium text-slate-900 text-sm truncate">{{ item.name }}</div>
                 <div v-if="item.variant_id" class="text-xs text-slate-500 font-medium">{{ item.variant_name }}</div>
-                <div v-if="item.modifiers.length" class="text-xs text-blue-600 mt-0.5">
+                <div v-if="item.modifiers.length" class="text-xs text-teal-600 mt-0.5">
                   + {{ item.modifiers.map(m => m.name).join(', ') }}
                 </div>
                 <div v-if="item.notes" class="text-xs text-amber-600 italic mt-0.5">📝 {{ item.notes }}</div>
                 <div
                   v-if="item.stock_available != null && Number(item.quantity) > Number(item.stock_available)"
-                  class="text-[11px] text-rose-600 font-bold mt-0.5"
+                  class="text-[11px] text-rose-600 font-medium mt-0.5"
                 >
                   ⚠ Melebihi stok — tersedia {{ item.stock_available }}
                 </div>
@@ -224,15 +228,15 @@
               <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
                 <button
                   @click="cart.updateQuantity(idx, item.quantity - 1)"
-                  class="px-2.5 py-1 text-slate-600 hover:bg-slate-100 transition-colors font-bold cursor-pointer"
+                  class="px-2.5 py-1 text-slate-600 hover:bg-slate-100 transition-colors font-medium cursor-pointer"
                 >−</button>
-                <span class="px-2.5 text-xs font-extrabold text-slate-900">{{ item.quantity }}</span>
+                <span class="px-2.5 text-xs font-semibold text-slate-900">{{ item.quantity }}</span>
                 <button
                   @click="cart.updateQuantity(idx, item.quantity + 1)"
-                  class="px-2.5 py-1 text-slate-600 hover:bg-slate-100 transition-colors font-bold cursor-pointer"
+                  class="px-2.5 py-1 text-slate-600 hover:bg-slate-100 transition-colors font-medium cursor-pointer"
                 >+</button>
               </div>
-              <div class="font-extrabold text-slate-900 text-sm">
+              <div class="font-semibold text-slate-900 text-sm">
                 {{ formatCurrency((item.unit_price + item.modifiers.reduce((s,m) => s+m.price, 0)) * item.quantity) }}
               </div>
             </div>
@@ -258,31 +262,31 @@
               <span>Pembulatan</span>
               <span>{{ formatCurrency(cart.roundingAmount) }}</span>
             </div>
-            <div class="flex justify-between font-extrabold text-slate-900 text-base pt-2 border-t border-slate-200">
+            <div class="flex justify-between font-semibold text-slate-900 text-base pt-2 border-t border-slate-200">
               <span>Total Tagihan</span>
-              <span class="text-blue-600">{{ formatCurrency(cart.totalAmount) }}</span>
+              <span class="text-teal-600">{{ formatCurrency(cart.totalAmount) }}</span>
             </div>
           </div>
 
           <button
             @click="submitOrder"
             :disabled="cart.items.length === 0 || !shiftStore.currentShift || submitting || needsTable"
-            class="w-full py-3.5 bg-blue-600 text-white rounded-2xl font-extrabold text-base hover:bg-blue-700 disabled:opacity-40 transition-colors shadow-xs cursor-pointer"
+            class="w-full py-3.5 bg-teal-600 text-white rounded-2xl font-semibold text-base hover:bg-teal-700 disabled:opacity-40 transition-colors shadow-xs cursor-pointer"
           >
             <span v-if="submitting">Memproses...</span>
             <span v-else>{{ !cart.orderType ? 'Pilih tipe pesanan' : needsTable ? 'Pilih meja dulu' : cart.diningTableId ? 'Kirim ke dapur' : `Bayar ${formatCurrency(cart.totalAmount)}` }}</span>
           </button>
 
-          <div v-if="!cart.orderType && cart.items.length" class="text-center text-xs text-amber-600 font-bold mt-2">
+          <div v-if="!cart.orderType && cart.items.length" class="text-center text-xs text-amber-600 font-medium mt-2">
             Pilih tipe pesanan (Dine In / Take Away / Delivery) sebelum menyimpan.
           </div>
 
-          <div v-if="needsTable" class="text-center text-xs text-rose-500 font-bold mt-2">
+          <div v-if="needsTable" class="text-center text-xs text-rose-500 font-medium mt-2">
             Tipe Dine In wajib memilih meja.
             <button type="button" class="underline hover:text-rose-700" @click="showTablePicker = true">Pilih meja</button>
           </div>
 
-          <div v-if="!shiftStore.currentShift" class="text-center text-xs text-rose-500 font-bold mt-2">
+          <div v-if="!shiftStore.currentShift" class="text-center text-xs text-rose-500 font-medium mt-2">
             Buka shift terlebih dahulu untuk memulai transaksi.
           </div>
         </div>
@@ -429,11 +433,11 @@
       <!-- Drawer Header -->
       <div class="p-5 border-b border-slate-800 flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-blue-600 flex items-center justify-center text-xl font-bold text-white shadow-md shadow-blue-500/20">
+          <div class="w-10 h-10 rounded-2xl bg-teal-600 flex items-center justify-center text-xl font-medium text-white shadow-md shadow-teal-500/20">
             ⚡
           </div>
           <div>
-            <h3 class="font-extrabold text-sm text-white">Menu Kasir POS</h3>
+            <h3 class="font-semibold text-sm text-white">Menu Kasir POS</h3>
             <p class="text-xs text-slate-400">{{ terminal?.device_name || 'Terminal Kasir' }}</p>
           </div>
         </div>
@@ -450,32 +454,32 @@
       <div class="p-4 mx-4 mt-4 bg-slate-800/70 rounded-2xl border border-slate-700/60">
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs text-slate-400">Kasir Bertugas</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">ONLINE</span>
+          <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">ONLINE</span>
         </div>
-        <div class="font-bold text-sm text-white">{{ user?.name || 'Kasir' }}</div>
+        <div class="font-medium text-sm text-white">{{ user?.name || 'Kasir' }}</div>
         <div class="text-xs text-slate-400 mt-0.5">Outlet: <span class="text-slate-200">{{ user?.active_outlet?.name || '-' }}</span></div>
-        <div class="text-xs text-slate-400">Register: <span class="font-mono text-blue-400 font-bold">REG-01</span></div>
+        <div class="text-xs text-slate-400">Register: <span class="font-mono text-teal-400 font-medium">REG-01</span></div>
       </div>
 
       <!-- Shift Quick Control -->
       <div class="p-4 mx-4 mt-3 bg-slate-800/40 rounded-2xl border border-slate-800">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-300">Status Shift</span>
-          <span class="text-xs font-bold" :class="shiftStore.currentShift ? 'text-emerald-400' : 'text-rose-400'">
+          <span class="text-xs font-medium text-slate-300">Status Shift</span>
+          <span class="text-xs font-medium" :class="shiftStore.currentShift ? 'text-emerald-400' : 'text-rose-400'">
             {{ shiftStore.currentShift ? `Shift #${shiftStore.currentShift.id}` : 'Shift Belum Dibuka' }}
           </span>
         </div>
         <button
           v-if="!shiftStore.currentShift"
           @click="showOpenShift = true; isPosDrawerOpen = false"
-          class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+          class="w-full py-2 bg-teal-600 hover:bg-teal-500 text-white text-xs font-medium rounded-xl transition cursor-pointer"
         >
           Buka Shift Sekarang
         </button>
         <button
           v-else
           @click="showCloseShift = true; isPosDrawerOpen = false"
-          class="w-full py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold rounded-xl transition cursor-pointer"
+          class="w-full py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium rounded-xl transition cursor-pointer"
         >
           Tutup Shift Kasir
         </button>
@@ -483,7 +487,7 @@
 
       <!-- Action Nav Links -->
       <div class="flex-1 overflow-y-auto px-4 py-4 space-y-2">
-        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1">Operasional Kasir</div>
+        <div class="text-[10px] font-medium uppercase tracking-wider text-slate-400 px-2 mb-1">Operasional Kasir</div>
 
         <!-- Cash In / Out -->
         <button
@@ -537,7 +541,7 @@
           <span>Retur / Tukar Barang</span>
         </NuxtLink>
 
-        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mt-4 mb-1">Aksi & Navigasi</div>
+        <div class="text-[10px] font-medium uppercase tracking-wider text-slate-400 px-2 mt-4 mb-1">Aksi & Navigasi</div>
 
         <!-- Lock / Switch Cashier PIN -->
         <NuxtLink
@@ -552,7 +556,7 @@
         <NuxtLink
           v-if="user?.roles?.includes('SUPERADMIN_HQ') || user?.roles?.includes('STORE_MANAGER')"
           to="/"
-          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-blue-400 hover:text-blue-300 hover:bg-slate-800 transition"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-teal-400 hover:text-teal-300 hover:bg-slate-800 transition"
         >
           <span>🏢</span>
           <span>Buka Dashboard Backoffice</span>
@@ -572,7 +576,7 @@
         <button
           type="button"
           @click="logout"
-          class="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white text-xs font-bold rounded-xl border border-rose-500/20 transition cursor-pointer"
+          class="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white text-xs font-medium rounded-xl border border-rose-500/20 transition cursor-pointer"
         >
           <span>🚪</span>
           <span>Keluar Sesi Kasir</span>

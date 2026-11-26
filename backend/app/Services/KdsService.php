@@ -164,7 +164,10 @@ class KdsService
 
         if ($status === 'PREPARING') {
             $updates['started_at'] = now();
-        } elseif ($status === 'READY') {
+        } elseif ($status === 'READY' || $status === 'SERVED') {
+            // completed_at juga diperbarui saat SERVED agar tiket yang baru
+            // disajikan hari ini tidak tersaring dari daftar "Selesai"
+            // (query riwayat memakai completed_at = hari ini).
             $updates['completed_at'] = now();
         }
 

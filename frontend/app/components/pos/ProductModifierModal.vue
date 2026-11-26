@@ -23,7 +23,7 @@
             v-for="option in group.options"
             :key="option.id"
             class="flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-colors"
-            :class="isSelected(group, option) ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-300'"
+            :class="isSelected(group, option) ? 'border-teal-500 bg-teal-50' : 'border-slate-200 hover:border-slate-300'"
           >
             <input
               v-if="group.max_selection === 1"
@@ -31,14 +31,14 @@
               :name="`group-${group.id}`"
               :checked="isSelected(group, option)"
               @change="selectOption(group, option)"
-              class="w-4 h-4 text-blue-600"
+              class="w-4 h-4 text-teal-600"
             />
             <input
               v-else
               type="checkbox"
               :checked="isSelected(group, option)"
               @change="toggleOption(group, option)"
-              class="w-4 h-4 text-blue-600 rounded"
+              class="w-4 h-4 text-teal-600 rounded"
             />
             <div class="flex-1">
               <span class="font-medium text-slate-800">{{ option.name }}</span>
@@ -56,7 +56,7 @@
         <input
           v-model="notes"
           type="text"
-          class="w-full border-2 border-slate-200 rounded-xl px-4 py-2 text-slate-800 focus:border-blue-500 focus:outline-none"
+          class="w-full border-2 border-slate-200 rounded-xl px-4 py-2 text-slate-800 focus:border-teal-500 focus:outline-none"
           placeholder="Tidak pedas, tanpa bawang, dll..."
         />
       </div>
@@ -87,7 +87,7 @@
         <button
           @click="addToCart"
           :disabled="!isValid"
-          class="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          class="flex-1 py-3 bg-teal-600 text-white rounded-xl font-bold hover:bg-teal-700 disabled:opacity-50 transition-colors"
         >
           Tambah ke Keranjang • {{ formatCurrency((safeBasePrice + modifierTotal) * qty) }}
         </button>

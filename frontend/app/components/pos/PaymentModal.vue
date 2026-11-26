@@ -10,7 +10,7 @@
       </div>
 
       <!-- Order total & sisa -->
-      <div class="bg-blue-600 text-white rounded-2xl p-5 mb-5 text-center">
+      <div class="bg-teal-600 text-white rounded-2xl p-5 mb-5 text-center">
         <div class="text-sm opacity-80 mb-1">Total Tagihan</div>
         <div class="text-5xl font-extrabold tracking-tight">{{ formatCurrency(totalAmount) }}</div>
         <div class="mt-2 text-sm font-semibold" :class="remaining > 0.009 ? 'text-amber-300' : 'text-emerald-300'">
@@ -30,7 +30,7 @@
             <span v-if="p.reference_no" class="text-xs text-slate-500 truncate">Ref: {{ p.reference_no }}</span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="font-extrabold text-sm text-blue-600">{{ formatCurrency(p.amount) }}</span>
+            <span class="font-extrabold text-sm text-teal-600">{{ formatCurrency(p.amount) }}</span>
             <button
               type="button"
               @click="removePayment(idx)"
@@ -53,8 +53,8 @@
             @click="selectMethod(method)"
             class="py-3 px-2 border-2 rounded-xl font-medium transition-colors text-sm cursor-pointer"
             :class="selectedMethod?.id === method.id
-              ? 'border-blue-500 bg-blue-50 text-blue-700'
-              : 'border-slate-200 text-slate-700 hover:border-blue-300'"
+              ? 'border-teal-500 bg-teal-50 text-teal-700'
+              : 'border-slate-200 text-slate-700 hover:border-teal-300'"
           >
             {{ method.name }}
           </button>
@@ -68,7 +68,7 @@
               v-model.number="cashReceived"
               type="number"
               min="0"
-              class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
+              class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-teal-500 focus:outline-none"
             />
           </div>
 
@@ -78,7 +78,7 @@
               v-for="amt in quickCashAmounts"
               :key="amt"
               @click="cashReceived = amt"
-              class="py-2 border-2 border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:border-blue-400 hover:bg-blue-50 transition-colors cursor-pointer"
+              class="py-2 border-2 border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:border-teal-400 hover:bg-teal-50 transition-colors cursor-pointer"
             >
               {{ amt >= 1000 ? (amt / 1000) + 'rb' : amt }}
             </button>
@@ -88,7 +88,7 @@
             <button
               type="button"
               @click="cashReceived = roundUpToThousands(remaining)"
-              class="py-2 border-2 border-blue-200 bg-blue-50 rounded-xl text-sm font-bold text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer"
+              class="py-2 border-2 border-teal-200 bg-teal-50 rounded-xl text-sm font-bold text-teal-700 hover:bg-teal-100 transition-colors cursor-pointer"
             >
               Uang Pas ({{ formatCurrency(remaining) }})
             </button>
@@ -117,7 +117,7 @@
             <input
               v-model="referenceNo"
               type="text"
-              class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:border-blue-500 focus:outline-none"
+              class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:border-teal-500 focus:outline-none"
               placeholder="Masukkan nomor referensi..."
             />
           </div>

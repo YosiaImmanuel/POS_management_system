@@ -28,7 +28,7 @@
           type="button"
           @click="activeTab = 'list'"
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
-          :class="activeTab === 'list' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
+          :class="activeTab === 'list' ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
           Daftar Tertahan ({{ heldOrders.length }})
         </button>
@@ -37,7 +37,7 @@
           type="button"
           @click="activeTab = 'hold'"
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
-          :class="activeTab === 'hold' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
+          :class="activeTab === 'hold' ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
           + Tahan Keranjang Saat Ini
         </button>
@@ -46,7 +46,7 @@
       <!-- Content: List of Held Orders -->
       <div v-if="activeTab === 'list'" class="flex-1 overflow-y-auto p-5">
         <div v-if="loading" class="py-12 text-center text-slate-400 text-sm">
-          <div class="animate-spin inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
+          <div class="animate-spin inline-block w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full mb-2"></div>
           <div>Memuat pesanan tertahan...</div>
         </div>
 
@@ -77,7 +77,7 @@
             <button
               type="button"
               @click="resumeOrder(h)"
-              class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
+              class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
             >
               Lanjutkan ➔
             </button>
@@ -96,7 +96,7 @@
             type="text"
             required
             placeholder="Contoh: Meja 5 - Ibu Dewi, Takeaway Mas Adit"
-            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
             autofocus
           />
           <p class="text-[11px] text-slate-400 mt-1">

@@ -59,7 +59,7 @@
               min="1"
               required
               placeholder="0"
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-2.5 text-base font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-2.5 text-base font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
               autofocus
             />
           </div>
@@ -70,7 +70,7 @@
               :key="preset"
               type="button"
               @click="amount = preset"
-              class="px-2.5 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 text-xs font-semibold rounded-lg transition"
+              class="px-2.5 py-1 bg-slate-100 hover:bg-teal-50 hover:text-teal-600 text-slate-600 text-xs font-semibold rounded-lg transition"
             >
               {{ (preset / 1000) }}rb
             </button>
@@ -85,7 +85,7 @@
             type="text"
             required
             placeholder="Contoh: Tambah modal koin, Beli es batu, dsb."
-            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
         </div>
 

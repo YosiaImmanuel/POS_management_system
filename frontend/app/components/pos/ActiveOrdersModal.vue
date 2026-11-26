@@ -4,7 +4,7 @@
       <!-- Header -->
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">🧾</div>
+          <div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center font-bold text-sm">🧾</div>
           <div>
             <h3 class="font-bold text-slate-900 text-base">Pesanan Aktif</h3>
             <p class="text-xs text-slate-500">Pecah tagihan (split bill) atau batalkan pesanan (void)</p>
@@ -25,7 +25,7 @@
           type="button"
           @click="switchMode('active')"
           class="px-3 py-2 rounded-t-lg text-xs font-bold transition cursor-pointer"
-          :class="mode === 'active' ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-slate-500 hover:text-slate-700'"
+          :class="mode === 'active' ? 'bg-teal-50 text-teal-700 border-b-2 border-teal-600' : 'text-slate-500 hover:text-slate-700'"
         >
           🧾 Pesanan Aktif
         </button>
@@ -79,14 +79,14 @@
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{{ order.order_type }}</span>
                 <span
                   v-if="order.table_identifier"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600"
+                  class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-600"
                 >Meja {{ order.table_identifier }}</span>
               </div>
               <div class="text-xs text-slate-500 mt-1">
                 {{ activeItems(order).length }} item · Kasir: {{ order.cashier?.name ?? '-' }} · {{ formatTime(order.created_at) }}
               </div>
             </div>
-            <div class="font-extrabold text-blue-600 text-sm shrink-0">{{ formatCurrency(order.total_amount) }}</div>
+            <div class="font-extrabold text-teal-600 text-sm shrink-0">{{ formatCurrency(order.total_amount) }}</div>
           </div>
 
           <!-- Actions -->

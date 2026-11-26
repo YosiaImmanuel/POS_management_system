@@ -110,12 +110,12 @@ const formatCurrency = (v: number) =>
             v-model="receiptNo"
             type="text"
             placeholder="Scan / ketik no. order (contoh: ORD-JKT1-20261008-0001)"
-            class="flex-1 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="flex-1 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
             @keyup.enter="lookup"
           >
           <button
             :disabled="loadingLookup"
-            class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-sm font-bold rounded-xl cursor-pointer"
+            class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-sm font-bold rounded-xl cursor-pointer"
             @click="lookup"
           >{{ loadingLookup ? 'Mencari...' : 'Cek Struk' }}</button>
         </div>

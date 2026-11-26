@@ -4,7 +4,7 @@
       <!-- Header -->
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">
+          <div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center font-bold text-sm">
             👤
           </div>
           <div>
@@ -27,7 +27,7 @@
           type="button"
           @click="mode = 'search'"
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
-          :class="mode === 'search' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
+          :class="mode === 'search' ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
           🔍 Cari Pelanggan
         </button>
@@ -35,7 +35,7 @@
           type="button"
           @click="mode = 'create'"
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
-          :class="mode === 'create' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
+          :class="mode === 'create' ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
           ➕ Pelanggan Baru
         </button>
@@ -49,14 +49,14 @@
             @input="debouncedSearch"
             type="text"
             placeholder="Ketik nama, no. HP, atau kode pelanggan..."
-            class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
             autofocus
           />
           <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
         </div>
 
         <div v-if="loading" class="py-10 text-center text-slate-400 text-sm">
-          <div class="animate-spin inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
+          <div class="animate-spin inline-block w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full mb-2"></div>
           <div>Mencari pelanggan...</div>
         </div>
 
@@ -71,10 +71,10 @@
             v-for="c in customers"
             :key="c.id"
             @click="selectCustomer(c)"
-            class="py-3 px-2 flex items-center justify-between hover:bg-blue-50/60 rounded-xl cursor-pointer transition group"
+            class="py-3 px-2 flex items-center justify-between hover:bg-teal-50/60 rounded-xl cursor-pointer transition group"
           >
             <div>
-              <div class="font-semibold text-slate-800 text-sm group-hover:text-blue-600 transition">{{ c.name }}</div>
+              <div class="font-semibold text-slate-800 text-sm group-hover:text-teal-600 transition">{{ c.name }}</div>
               <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
                 <span>📱 {{ c.phone }}</span>
                 <span v-if="c.customer_code" class="text-slate-300">•</span>
@@ -83,7 +83,7 @@
             </div>
             <button
               type="button"
-              class="px-3 py-1 bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-600 rounded-lg text-xs font-bold transition"
+              class="px-3 py-1 bg-slate-100 group-hover:bg-teal-600 group-hover:text-white text-slate-600 rounded-lg text-xs font-bold transition"
             >
               Pilih
             </button>
@@ -99,7 +99,7 @@
             v-model="newCustomer.name"
             type="text"
             placeholder="Contoh: Bpk. Bambang"
-            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
         </div>
 
@@ -109,7 +109,7 @@
             v-model="newCustomer.phone"
             type="tel"
             placeholder="08xxxxxxxxxx"
-            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
         </div>
 
@@ -119,7 +119,7 @@
             v-model="newCustomer.email"
             type="email"
             placeholder="nama@email.com"
-            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
         </div>
 
@@ -128,7 +128,7 @@
             <input
               v-model="newCustomer.consent_data_privacy"
               type="checkbox"
-              class="rounded text-blue-600 focus:ring-blue-500 mt-0.5"
+              class="rounded text-teal-600 focus:ring-teal-500 mt-0.5"
             />
             <span>Pelanggan menyetujui penyimpanan data untuk program loyalitas & struk digital (PDP Compliance)</span>
           </label>
@@ -143,7 +143,7 @@
             type="button"
             @click="submitCreate"
             :disabled="creating || !newCustomer.name || !newCustomer.phone"
-            class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition cursor-pointer"
+            class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition cursor-pointer"
           >
             {{ creating ? 'Menyimpan...' : 'Simpan & Pilih Pelanggan' }}
           </button>

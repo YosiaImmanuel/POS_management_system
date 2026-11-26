@@ -43,9 +43,9 @@
               <span class="font-semibold text-slate-700">{{ line.method_name }}</span>
               <span class="font-extrabold text-slate-900">{{ formatCurrency(line.amount) }}</span>
             </div>
-            <div class="flex items-center justify-between px-4 py-2.5 text-sm bg-blue-50/60">
-              <span class="font-bold text-blue-700">Total Dibayar</span>
-              <span class="font-black text-blue-700">{{ formatCurrency(total) }}</span>
+            <div class="flex items-center justify-between px-4 py-2.5 text-sm bg-teal-50/60">
+              <span class="font-bold text-teal-700">Total Dibayar</span>
+              <span class="font-black text-teal-700">{{ formatCurrency(total) }}</span>
             </div>
           </div>
 

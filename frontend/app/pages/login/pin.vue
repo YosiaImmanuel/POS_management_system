@@ -1,17 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: false })
 
-useHead({
-  link: [
-    { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-    { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-    {
-      rel: 'stylesheet',
-      href: 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'
-    }
-  ]
-})
-
 const { user, token, verifyMyPin, loading, logout } = useAuth()
 
 const pin = ref('')

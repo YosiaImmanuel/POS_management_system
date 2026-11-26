@@ -53,7 +53,7 @@
           </div>
           <div v-if="receiptData?.customer" class="flex justify-between">
             <span class="text-slate-500">Pelanggan</span>
-            <span class="font-bold text-blue-700">{{ receiptData.customer.name }}</span>
+            <span class="font-bold text-teal-700">{{ receiptData.customer.name }}</span>
           </div>
         </div>
 
@@ -69,7 +69,7 @@
               <span v-if="item.variant?.variant_name">({{ item.variant.variant_name }})</span>
             </div>
             <!-- Modifiers -->
-            <div v-if="item.modifiers?.length" class="text-[10px] text-blue-600 pl-2">
+            <div v-if="item.modifiers?.length" class="text-[10px] text-teal-600 pl-2">
               <div v-for="m in item.modifiers" :key="m.id">
                 + {{ m.name }} ({{ formatCurrency(m.price) }})
               </div>
@@ -133,7 +133,7 @@
         <button
           type="button"
           @click="printReceipt"
-          class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+          class="flex-1 py-3 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
         >
           <span>🖨️</span>
           <span>Cetak Struk Thermal</span>

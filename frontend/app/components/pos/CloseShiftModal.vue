@@ -13,7 +13,7 @@
           v-model.number="actualCash"
           type="number"
           min="0"
-          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
+          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-teal-500 focus:outline-none"
           placeholder="0"
         />
       </div>
@@ -23,7 +23,7 @@
         <input
           v-model="reason"
           type="text"
-          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:border-blue-500 focus:outline-none"
+          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:border-teal-500 focus:outline-none"
           placeholder="Alasan selisih jika ada..."
         />
       </div>

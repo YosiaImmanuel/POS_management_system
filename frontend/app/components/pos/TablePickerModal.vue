@@ -43,7 +43,7 @@ const statusStyles: Record<string, string> = {
   AVAILABLE: 'bg-emerald-100 border-emerald-300 text-emerald-800 hover:bg-emerald-200',
   OCCUPIED: 'bg-rose-100 border-rose-300 text-rose-800 cursor-not-allowed',
   RESERVED: 'bg-amber-100 border-amber-300 text-amber-800 cursor-not-allowed',
-  BILLING: 'bg-blue-100 border-blue-300 text-blue-800 cursor-not-allowed',
+  BILLING: 'bg-teal-100 border-teal-300 text-teal-800 cursor-not-allowed',
   CLEANING: 'bg-slate-200 border-slate-300 text-slate-700 cursor-not-allowed',
 }
 
@@ -94,7 +94,7 @@ watch(
       <!-- Header -->
       <div class="flex items-start justify-between border-b border-slate-200 px-5 py-4">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-600">Dine In</p>
+          <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-teal-600">Dine In</p>
           <h2 class="mt-0.5 text-lg font-black text-slate-900">Pilih Meja</h2>
           <p class="mt-0.5 text-xs text-slate-500">Pilih area, lalu klik meja yang masih hijau (tersedia).</p>
         </div>
@@ -106,7 +106,7 @@ watch(
         <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Area / Layout</label>
         <select
           v-model="selectedAreaId"
-          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-blue-400 focus:outline-none sm:w-64"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-teal-400 focus:outline-none sm:w-64"
           :disabled="loading || !areas.length"
         >
           <option v-if="!areas.length" value="">Belum ada area</option>

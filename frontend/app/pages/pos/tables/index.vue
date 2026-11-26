@@ -28,7 +28,7 @@ const statusStyles: Record<string, string> = {
   AVAILABLE: 'bg-emerald-100 border-emerald-300 text-emerald-800',
   OCCUPIED: 'bg-rose-100 border-rose-300 text-rose-800',
   RESERVED: 'bg-amber-100 border-amber-300 text-amber-800',
-  BILLING: 'bg-blue-100 border-blue-300 text-blue-800',
+  BILLING: 'bg-teal-100 border-teal-300 text-teal-800',
   CLEANING: 'bg-slate-200 border-slate-300 text-slate-700',
 }
 
@@ -112,7 +112,7 @@ onUnmounted(() => {
         <div class="flex items-start justify-between"><div><p class="text-xs font-bold uppercase tracking-widest text-slate-400">Meja {{ selectedTable.table_number }}</p><h2 class="mt-1 text-xl font-black text-slate-900">{{ selectedTable.status }}</h2></div><button class="text-xl text-slate-400" @click="selectedTable = null">×</button></div>
         <div v-if="selectedTable.current_order" class="mt-5 rounded-xl bg-slate-50 p-4"><div class="flex justify-between text-sm"><span class="font-semibold text-slate-500">{{ selectedTable.current_order.order_number }}</span><strong>{{ money(selectedTable.current_order.total_amount) }}</strong></div></div>
         <button class="mt-5 w-full rounded-xl bg-emerald-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="addOrder(selectedTable)">Tambah pesanan</button>
-        <div class="mt-2 grid grid-cols-2 gap-2"><button class="rounded-xl bg-blue-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="openOperation('move')">Pindah meja</button><button class="rounded-xl bg-slate-900 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="openOperation('merge')">Gabung meja</button></div>
+        <div class="mt-2 grid grid-cols-2 gap-2"><button class="rounded-xl bg-teal-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="openOperation('move')">Pindah meja</button><button class="rounded-xl bg-slate-900 px-3 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="!selectedTable.current_order_id" @click="openOperation('merge')">Gabung meja</button></div>
       </div>
     </div>
     <MoveMergeTableModal v-if="operation && selectedTable" :show="true" :mode="operation" :order="selectedTable.current_order" :tables="allTables" @close="closeOperation" @saved="loadTables" />

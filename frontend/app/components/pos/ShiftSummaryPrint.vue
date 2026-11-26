@@ -5,7 +5,7 @@
       <!-- Top Action Bar -->
       <div class="p-4 bg-slate-900 text-white flex items-center justify-between print:hidden">
         <div class="flex items-center gap-2">
-          <span class="text-blue-400 font-bold">📊</span>
+          <span class="text-teal-400 font-bold">📊</span>
           <span class="text-xs font-bold uppercase tracking-wider">
             {{ isZReport ? 'Laporan Tutup Shift (Z-Report)' : 'Laporan Ringkasan Shift (X-Report)' }}
           </span>
@@ -90,7 +90,7 @@
           <div
             v-if="summary?.difference !== null && summary?.difference !== undefined"
             class="flex justify-between font-extrabold text-sm pt-1 border-t border-slate-200"
-            :class="summary?.difference === 0 ? 'text-emerald-600' : (summary?.difference > 0 ? 'text-blue-600' : 'text-rose-600')"
+            :class="summary?.difference === 0 ? 'text-emerald-600' : (summary?.difference > 0 ? 'text-teal-600' : 'text-rose-600')"
           >
             <span>Selisih (Variance)</span>
             <span>{{ summary?.difference >= 0 ? '+' : '' }}{{ formatCurrency(summary?.difference) }}</span>
@@ -118,7 +118,7 @@
         <button
           type="button"
           @click="printReport"
-          class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
+          class="flex-1 py-3 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
         >
           <span>🖨️</span>
           <span>Cetak Laporan</span>

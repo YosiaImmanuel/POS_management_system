@@ -12,7 +12,7 @@
           type="number"
           min="0"
           step="1000"
-          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
+          class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-2xl font-bold text-slate-800 focus:border-teal-500 focus:outline-none"
           placeholder="0"
         />
       </div>
@@ -23,7 +23,7 @@
           v-for="amount in quickAmounts"
           :key="amount"
           @click="startingCash = amount"
-          class="py-3 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:border-blue-400 hover:bg-blue-50 transition-colors"
+          class="py-3 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:border-teal-400 hover:bg-teal-50 transition-colors"
         >
           {{ formatCurrency(amount) }}
         </button>
@@ -43,7 +43,7 @@
         <button
           @click="openShift"
           :disabled="loading"
-          class="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          class="flex-1 py-3 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50 transition-colors"
         >
           <span v-if="loading">Membuka...</span>
           <span v-else>Buka Shift</span>
