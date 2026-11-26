@@ -8,8 +8,8 @@
       <!-- ─── Left: Catalog Panel ──────────────────────────────────────────── -->
       <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
 
-        <!-- Top Bar -->
-        <div class="bg-white px-4 pt-3 pb-1 flex items-center gap-3">
+        <!-- Header katalog: menu, brand, dan tab kategori satu blok tanpa garis pemisah -->
+        <div class="h-14 shrink-0 bg-white px-4 flex items-center gap-3">
           <!-- Button Toggle Sidebar Kasir (Drawer) -->
           <div class="flex items-center gap-2 shrink-0">
             <button
@@ -34,8 +34,8 @@
           </div>
         </div>
 
-        <!-- Category Tabs + Search -->
-        <div class="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-3">
+        <!-- Category Tabs + Search (tinggi 68px, garis bawah rata dengan Order Details) -->
+        <div class="h-[68px] shrink-0 bg-white border-b border-slate-200 px-4 flex items-center gap-3">
           <div class="flex-1 min-w-0 overflow-x-auto scrollbar-hide">
             <div class="inline-flex items-center gap-1 bg-slate-100 rounded-xl p-1.5">
               <button
@@ -102,8 +102,18 @@
                   :alt="product.name"
                   class="w-full h-full object-cover"
                 />
-                <div v-else class="text-4xl">
-                  🍽️
+                <!-- Placeholder netral (bukan ikon F&B) untuk produk tanpa gambar -->
+                <div v-else class="text-slate-300">
+                  <svg
+                    class="w-12 h-12"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round"
+                  >
+                    <path d="m7.5 4.27 9 5.15" />
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                    <path d="m3.3 7 8.7 5 8.7-5" />
+                    <path d="M12 22V12" />
+                  </svg>
                 </div>
               </div>
               <div class="font-medium text-slate-900 text-sm leading-snug line-clamp-1 mb-1">{{ product.name }}</div>
@@ -124,39 +134,67 @@
       <!-- ─── Right: Cart Panel ──────────────────────────────────────────────── -->
       <div class="w-96 bg-white border-l border-slate-200 flex flex-col">
 
-        <!-- Cart Header -->
-        <div class="px-5 py-3.5 border-b border-slate-200">
-          <div class="flex items-start justify-between gap-2">
-          <div>
-            <h2 class="font-semibold text-slate-900 text-base">Keranjang</h2>
-            <p class="text-[11px] text-slate-500">{{ cart.itemCount }} item belanja</p>
-            <p v-if="appendOrderId" class="text-[11px] font-medium text-emerald-600">
+        <!-- Header Order: dibuat lebih tinggi supaya baris "Order Details" bisa pendek
+             namun garis bawahnya tetap rata dengan bar tab katalog (56 + 68 = 85 + 39) -->
+        <div class="h-[79px] shrink-0 px-5 pt-4 border-b border-slate-200 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="font-semibold text-slate-900 text-2xl leading-tight">Order</h2>
+            <p v-if="appendOrderId" class="text-[11px] font-medium text-emerald-600 truncate">
               + Tambah ke {{ appendOrderLabel || `order #${appendOrderId}` }}
             </p>
+            <p v-else-if="cart.customerName" class="text-[11px] font-medium text-teal-600 truncate">
+              👤 {{ cart.customerName }}
+            </p>
           </div>
-          <div class="flex items-center gap-1.5">
+        </div>
+
+        <!-- Order Details: baris label pendek, garis bawah tetap rata dengan bar tab katalog -->
+        <div class="h-[45px] shrink-0 bg-slate-50 border-b border-slate-200 px-5 flex items-center justify-between">
+          <span class="text-[11px] font-semibold tracking-wider text-slate-500">Order Details</span>
+
+          <div class="flex items-center gap-1">
             <button
               type="button"
               @click="showHoldModal = true"
-              class="text-xs text-amber-600 hover:text-amber-800 px-2 py-1.5 hover:bg-amber-50 rounded-lg transition-colors font-medium flex items-center gap-1 cursor-pointer"
+              class="flex items-center justify-center w-7 h-7 rounded-lg text-teal-600 hover:text-teal-700 hover:bg-teal-100 active:scale-95 transition cursor-pointer"
               title="Tahan atau Buka Pesanan Tertahan"
             >
-              <span>⏸️</span>
-              <span>Hold</span>
+              <svg
+                class="w-4 h-4"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+              >
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
             </button>
 
             <button
               v-if="cart.items.length"
+              type="button"
               @click="cart.clearCart()"
-              class="text-xs text-rose-500 hover:text-rose-700 px-2 py-1.5 hover:bg-rose-50 rounded-lg transition font-medium cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 hover:text-rose-700 transition cursor-pointer"
+              title="Kosongkan keranjang"
             >
-              Kosongkan
+              <svg
+                class="w-3.5 h-3.5"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+              >
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M19 6l-1 14H6L5 6" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+              </svg>
+              <span>Clear</span>
             </button>
           </div>
-          </div>
+        </div>
 
-          <!-- Tipe pesanan: kartu, bukan dropdown (disembunyikan untuk retail) -->
-          <div v-if="!isRetail" class="mt-3 grid grid-cols-3 gap-1.5">
+        <!-- Tipe pesanan: isi dari Order Details. Retail tidak punya tipe pesanan -->
+        <div v-if="!isRetail" class="shrink-0 px-5 py-3">
+          <div class="grid grid-cols-3 gap-1.5">
             <button
               v-for="type in orderTypes"
               :key="type.value"
@@ -168,7 +206,40 @@
               :disabled="Boolean(appendOrderId)"
               @click="selectOrderType(type.value)"
             >
-              <span class="text-lg leading-none">{{ type.icon }}</span>
+              <!-- Ikon tipe pesanan (SVG, bukan emoji) -->
+              <svg
+                v-if="type.value === 'DINE_IN'"
+                class="w-5 h-5"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round"
+              >
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                <path d="M7 2v20" />
+                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Z" />
+                <path d="M21 15v7" />
+              </svg>
+              <svg
+                v-else-if="type.value === 'TAKE_AWAY'"
+                class="w-5 h-5"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round"
+              >
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              <svg
+                v-else
+                class="w-5 h-5"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round"
+              >
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                <path d="M15 18H9" />
+                <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                <circle cx="17" cy="18" r="2" />
+                <circle cx="7" cy="18" r="2" />
+              </svg>
               <span class="text-[11px] font-medium">{{ type.label }}</span>
               <span v-if="type.value === 'DINE_IN' && cart.diningTableId" class="text-[10px] font-semibold text-teal-600">
                 Meja {{ cart.tableIdentifier || cart.diningTableId }}
@@ -177,27 +248,11 @@
           </div>
         </div>
 
-        <!-- Customer Row -->
-        <div class="px-5 py-2 bg-teal-50/50 border-b border-slate-100 flex items-center justify-between text-xs">
-          <div class="flex items-center gap-1.5 truncate">
-            <span class="text-teal-600 font-medium">👤</span>
-            <span v-if="cart.customerName" class="font-medium text-slate-900 truncate">{{ cart.customerName }}</span>
-            <span v-else class="text-slate-400">Pelanggan Umum (Anonim)</span>
-          </div>
-          <button
-            type="button"
-            @click="showCustomerLookup = true"
-            class="text-teal-600 hover:text-teal-800 font-medium text-xs shrink-0 ml-2 cursor-pointer hover:underline"
-          >
-            {{ cart.customerName ? 'Ganti' : '+ Pelanggan' }}
-          </button>
-        </div>
-
         <!-- Cart Items -->
         <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2">
           <div v-if="cart.items.length === 0" class="flex flex-col items-center justify-center h-full text-slate-400">
             <div class="text-4xl mb-2">🛒</div>
-            <div class="text-sm font-semibold text-slate-600">Keranjang kosong</div>
+            <div class="text-sm font-semibold text-slate-600">Belum ada item</div>
             <div class="text-xs text-slate-400 mt-0.5">Pilih produk di katalog untuk transaksi</div>
           </div>
 
@@ -487,7 +542,21 @@
 
       <!-- Action Nav Links -->
       <div class="flex-1 overflow-y-auto px-4 py-4 space-y-2">
-        <div class="text-[10px] font-medium uppercase tracking-wider text-slate-400 px-2 mb-1">Operasional Kasir</div>
+        <div class="text-[10px] font-medium uppercase tracking-wider text-slate-400 px-2 mb-1">Pesanan</div>
+
+        <!-- Pelanggan: dipilih dari menu kasir, bukan dari panel Order -->
+        <button
+          type="button"
+          @click="showCustomerLookup = true; isPosDrawerOpen = false"
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+        >
+          <span>👤</span>
+          <span class="min-w-0 truncate">
+            {{ cart.customerName ? `Pelanggan: ${cart.customerName}` : 'Pilih / Tambah Pelanggan' }}
+          </span>
+        </button>
+
+        <div class="text-[10px] font-medium uppercase tracking-wider text-slate-400 px-2 mt-4 mb-1">Operasional Kasir</div>
 
         <!-- Cash In / Out -->
         <button
@@ -687,9 +756,9 @@ watch(
 
 // Pilihan tipe pesanan dalam bentuk kartu (bukan dropdown).
 const orderTypes = [
-  { value: 'DINE_IN' as const, label: 'Dine In', icon: '🍽️' },
-  { value: 'TAKE_AWAY' as const, label: 'Take Away', icon: '🥡' },
-  { value: 'DELIVERY' as const, label: 'Delivery', icon: '🛵' },
+  { value: 'DINE_IN' as const, label: 'Dine In' },
+  { value: 'TAKE_AWAY' as const, label: 'Take Away' },
+  { value: 'DELIVERY' as const, label: 'Delivery' },
 ]
 
 const showTablePicker = ref(false)

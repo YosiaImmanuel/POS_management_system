@@ -246,7 +246,7 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100 flex">
+  <div class="admin-shell min-h-screen bg-slate-100 flex">
     <!-- Mobile Backdrop -->
     <div
       v-if="isMobileSidebarOpen"
