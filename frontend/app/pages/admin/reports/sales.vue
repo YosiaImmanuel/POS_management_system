@@ -8,6 +8,9 @@ const isLoading = ref(true)
 const reportData = ref<any>(null)
 const errorMsg = ref<string | null>(null)
 
+// "Performa Antar Cabang" hanya relevan bila scope user mencakup >1 outlet.
+const showOutletBreakdown = computed(() => (reportData.value?.outlet_breakdown?.length ?? 0) > 1)
+
 const activeFilters = ref<{ start_date: string; end_date: string; outlet_id?: number | null }>({
   start_date: '',
   end_date: '',
@@ -50,7 +53,7 @@ const formatCurrency = (amount: number) => {
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
     <!-- Judul + filter laporan -->
     <ReportFilterBar
-      title="Laporan Penjualan (Sales)"
+      title="Laporan Penjualan"
       report-type="sales"
       @filter-change="handleFilterChange"
     />
@@ -137,7 +140,7 @@ const formatCurrency = (amount: number) => {
       </div>
 
       <!-- Two Column: Order Types & Outlet Breakdown -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 gap-6" :class="showOutletBreakdown ? 'lg:grid-cols-2' : ''">
         <!-- Tipe Pesanan (Dine In / Takeaway / Delivery) -->
         <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
           <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -165,12 +168,9 @@ const formatCurrency = (amount: number) => {
         </div>
 
         <!-- Performa Cabang / Outlet -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+        <div v-if="showOutletBreakdown" class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
           <h2 class="text-base font-bold text-slate-900 mb-4">Performa Antar Cabang</h2>
-          <div v-if="reportData.outlet_breakdown.length === 0" class="text-center py-8 text-xs text-slate-400">
-            Tidak ada data cabang.
-          </div>
-          <div v-else class="space-y-3">
+          <div class="space-y-3">
             <div
               v-for="outlet in reportData.outlet_breakdown"
               :key="outlet.outlet_id"

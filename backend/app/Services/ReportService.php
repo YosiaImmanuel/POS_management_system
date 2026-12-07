@@ -18,6 +18,7 @@ use App\Models\StockOpname;
 use App\Models\StockOpnameItem;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Scopes\OutletScope;
 use App\Support\RoleScope;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -32,11 +33,11 @@ class ReportService
     public const EXPORT_PERMISSIONS = [
         'sales'      => ['report:view_sales'],
         'products'   => ['report:view_sales'],
-        'payments'   => ['report:view_sales'],
+        'payments'   => ['report:view_financial'],
         'staff'      => ['report:view_sales'],
-        'inventory'  => ['inventory:view'],
+        'inventory'  => ['inventory:view', 'report:view_financial'],
         'financial'  => ['report:view_financial'],
-        'exceptions' => ['report:view_financial', 'report:view_sales'],
+        'exceptions' => ['report:view_financial'],
     ];
 
     /** Tipe laporan yang boleh diekspor. */
@@ -607,7 +608,13 @@ class ReportService
             ->get()
             ->keyBy('cashier_id');
 
-        $staffPerformance = $cashiers->map(function ($c) use ($voidsPerCashier) {
+        // Nilai void adalah nominal uang (domain audit & exception) → hanya untuk
+        // report:view_financial atau pos:void_item (Outlet Manager berwenang
+        // membatalkan item di outletnya). Jumlah item tetap dikirim ke semua.
+        $canViewVoidValue = $user->hasPermission('report:view_financial')
+            || $user->hasPermission('pos:void_item');
+
+        $staffPerformance = $cashiers->map(function ($c) use ($voidsPerCashier, $canViewVoidValue) {
             $voidData = $voidsPerCashier->get($c->user_id);
             $totalSales = (float) $c->total_sales;
             $completed = (int) $c->completed_orders;
@@ -622,12 +629,22 @@ class ReportService
                 'total_sales'        => $totalSales,
                 'average_sale_value' => $completed > 0 ? round($totalSales / $completed, 2) : 0,
                 'void_item_count'    => (int) ($voidData->void_item_count ?? 0),
-                'total_void_value'   => (float) ($voidData->total_void_value ?? 0),
+                'total_void_value'   => $canViewVoidValue ? (float) ($voidData->total_void_value ?? 0) : null,
             ];
         });
 
-        // Shifts Summary (Cash Discrepancy Analysis)
-        $shifts = Shift::join('users', 'shifts.user_id', '=', 'users.id')
+        // Rekonsiliasi kas shift (X/Z report) bukan data laporan penjualan:
+        // izinnya dipegang shift:view_summary, sedangkan Finance/Auditor
+        // melihatnya lewat report:view_financial. Role laporan penjualan murni
+        // (mis. Brand/Area Manager) tidak boleh menerima selisih kas outlet.
+        $canViewShiftReconciliation = $user->hasPermission('shift:view_summary')
+            || $user->hasPermission('report:view_financial');
+
+        // Shift memakai OutletScope (terminal aktif), sedangkan laporan ini
+        // mencakup seluruh outlet dalam scope pengguna. Lepas scope global agar
+        // filter outlet eksplisit di bawah yang menentukan batas datanya.
+        $shifts = Shift::withoutGlobalScope(OutletScope::class)
+            ->join('users', 'shifts.user_id', '=', 'users.id')
             ->join('outlets', 'shifts.outlet_id', '=', 'outlets.id')
             ->whereIn('shifts.outlet_id', $outletIds)
             ->whereBetween('shifts.opened_at', [$startDate, $endDate])
@@ -647,22 +664,27 @@ class ReportService
             ->orderByDesc('shifts.opened_at')
             ->get();
 
-        $shiftsWithDifference = $shifts->where('difference_amount', '!=', 0)->count();
-        $totalDifferenceAmount = $shifts->sum('difference_amount');
+        $shiftsWithDifference = $canViewShiftReconciliation
+            ? $shifts->where('difference_amount', '!=', 0)->count()
+            : null;
+        $totalDifferenceAmount = $canViewShiftReconciliation
+            ? (float) $shifts->sum('difference_amount')
+            : null;
 
         return [
             'period' => [
                 'start_date' => $startDate->toDateString(),
                 'end_date'   => $endDate->toDateString(),
             ],
+            'can_view_shift_reconciliation' => $canViewShiftReconciliation,
             'summary' => [
                 'total_cashiers'           => $staffPerformance->count(),
                 'total_shifts'             => $shifts->count(),
                 'shifts_with_discrepancy'  => $shiftsWithDifference,
-                'total_difference_amount'  => (float) $totalDifferenceAmount,
+                'total_difference_amount'  => $totalDifferenceAmount,
             ],
             'staff_performance' => $staffPerformance,
-            'recent_shifts'     => $shifts->take(15),
+            'recent_shifts'     => $canViewShiftReconciliation ? $shifts->take(15) : [],
         ];
     }
 
@@ -913,7 +935,10 @@ class ReportService
             ->get();
 
         // 4. Shift Cash Discrepancies
-        $shiftDiscrepancies = Shift::join('outlets', 'shifts.outlet_id', '=', 'outlets.id')
+        // Sama seperti staff report: lepas OutletScope agar selisih kas dari
+        // seluruh outlet dalam scope ikut terhitung, bukan hanya terminal aktif.
+        $shiftDiscrepancies = Shift::withoutGlobalScope(OutletScope::class)
+            ->join('outlets', 'shifts.outlet_id', '=', 'outlets.id')
             ->join('users', 'shifts.user_id', '=', 'users.id')
             ->whereIn('shifts.outlet_id', $outletIds)
             ->where('shifts.status', 'CLOSED')
@@ -1057,9 +1082,17 @@ class ReportService
 
                 case 'staff':
                     $data = $this->getStaffReport($user, $filters);
-                    fputcsv($handle, ['Nama Kasir / Staf', 'Email', 'Total Pesanan', 'Pesanan Selesai', 'Pesanan Batal', 'Pesanan Refund', 'Total Penjualan (Rp)', 'Rata-rata Nilai (Rp)', 'Jumlah Void', 'Total Nilai Void (Rp)']);
+                    // Nilai void adalah data finansial → jangan ikut terekspor
+                    // tanpa report:view_financial atau pos:void_item.
+                    $canViewVoidValue = $user->hasPermission('report:view_financial')
+                        || $user->hasPermission('pos:void_item');
+                    $header = ['Nama Kasir / Staf', 'Email', 'Total Pesanan', 'Pesanan Selesai', 'Pesanan Batal', 'Pesanan Refund', 'Total Penjualan (Rp)', 'Rata-rata Nilai (Rp)', 'Jumlah Void'];
+                    if ($canViewVoidValue) {
+                        $header[] = 'Total Nilai Void (Rp)';
+                    }
+                    fputcsv($handle, $header);
                     foreach ($data['staff_performance'] as $s) {
-                        fputcsv($handle, [
+                        $row = [
                             $s['user_name'],
                             $s['user_email'],
                             $s['total_orders'],
@@ -1069,8 +1102,11 @@ class ReportService
                             number_format($s['total_sales'], 2, '.', ''),
                             number_format($s['average_sale_value'], 2, '.', ''),
                             $s['void_item_count'],
-                            number_format($s['total_void_value'], 2, '.', ''),
-                        ]);
+                        ];
+                        if ($canViewVoidValue) {
+                            $row[] = number_format($s['total_void_value'], 2, '.', '');
+                        }
+                        fputcsv($handle, $row);
                     }
                     break;
 

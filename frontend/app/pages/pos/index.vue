@@ -251,7 +251,15 @@
         <!-- Cart Items -->
         <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2">
           <div v-if="cart.items.length === 0" class="flex flex-col items-center justify-center h-full text-slate-400">
-            <div class="text-4xl mb-2">🛒</div>
+            <svg
+              class="w-12 h-12 mb-2 text-slate-300"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+            >
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
             <div class="text-sm font-semibold text-slate-600">Belum ada item</div>
             <div class="text-xs text-slate-400 mt-0.5">Pilih produk di katalog untuk transaksi</div>
           </div>

@@ -113,6 +113,11 @@ const selectedOutletLabel = computed(() => {
   return outlets.value.find((outlet) => outlet.id === selectedOutletId.value)?.name ?? 'Semua Cabang'
 })
 
+// Filter cabang hanya berguna bila scope user mencakup lebih dari satu outlet.
+// Store Manager (satu outlet) tidak perlu dropdown — "Semua Cabang" menyesatkan
+// karena datanya tetap hanya outlet yang di-assign.
+const showOutletFilter = computed(() => outlets.value.length > 1)
+
 const selectOutlet = (id: number | null) => {
   selectedOutletId.value = id
   closePanels()
@@ -257,8 +262,8 @@ onBeforeUnmount(() => {
         {{ isExporting ? 'Mengunduh...' : 'Export' }}
       </button>
 
-      <!-- Pilihan cabang -->
-      <div class="relative" @click.stop>
+      <!-- Pilihan cabang: hanya jika scope user mencakup >1 outlet -->
+      <div v-if="showOutletFilter" class="relative" @click.stop>
         <button
           type="button"
           class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition max-w-[16rem]"

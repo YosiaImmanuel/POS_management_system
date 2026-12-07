@@ -377,21 +377,24 @@ Route::prefix('v1')->group(function () {
                 ->middleware(CheckUserPermission::class . ':report:view_sales');
             Route::get('/products', [ReportController::class, 'products'])
                 ->middleware(CheckUserPermission::class . ':report:view_sales');
+            // Payment report adalah data keuangan (FRD-10 SC-RPT-08: Finance/Management),
+            // bukan laporan penjualan — jangan cukup report:view_sales.
             Route::get('/payments', [ReportController::class, 'payments'])
-                ->middleware(CheckUserPermission::class . ':report:view_sales');
+                ->middleware(CheckUserPermission::class . ':report:view_financial');
             // Laporan staf adalah data penjualan → cukup report:view_sales.
             Route::get('/staff', [ReportController::class, 'staff'])
                 ->middleware(CheckUserPermission::class . ':report:view_sales');
-            // Valuasi stok adalah data inventori → wajib inventory:view,
-            // bukan report:view_sales (mencegah akses lewat permission laporan lain).
+            // Valuasi stok adalah data inventori → inventory:view, atau report:view_financial
+            // karena FRD-10 SC-RPT-06 mencantumkan Finance sebagai aktor laporan inventori.
+            // report:view_sales tetap tidak boleh (mencegah akses lewat permission laporan lain).
             Route::get('/inventory', [ReportController::class, 'inventory'])
-                ->middleware(CheckUserPermission::class . ':inventory:view');
+                ->middleware(CheckUserPermission::class . ':inventory:view,report:view_financial');
             Route::get('/financial', [ReportController::class, 'financial'])
                 ->middleware(CheckUserPermission::class . ':report:view_financial');
-            // Exception report memang lintas fungsi: finance (view_financial) atau
-            // manajer penjualan (view_sales) — OR di sini disengaja.
+            // Audit & exception report untuk Internal Audit/Finance (FRD-10 SC-RPT-10).
+            // Role penjualan (report:view_sales) tidak boleh melihat refund/void/selisih kas.
             Route::get('/exceptions', [ReportController::class, 'exceptions'])
-                ->middleware(CheckUserPermission::class . ':report:view_financial,report:view_sales');
+                ->middleware(CheckUserPermission::class . ':report:view_financial');
             Route::get('/export', [ReportController::class, 'export'])
                 ->middleware(CheckUserPermission::class . ':report:export');
         });

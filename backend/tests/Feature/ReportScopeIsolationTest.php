@@ -21,6 +21,7 @@ use App\Models\Warehouse;
 use App\Services\ReportService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -342,10 +343,6 @@ class ReportScopeIsolationTest extends TestCase
         $products->assertStatus(200);
         $this->assertEqualsWithDelta(10000, $products->json('data.summary.total_revenue'), 0.01);
 
-        $payments = $this->getJson('/api/v1/reports/payments', $headers);
-        $payments->assertStatus(200);
-        $this->assertEqualsWithDelta(10000, $payments->json('data.summary.total_net_amount'), 0.01);
-
         $staff = $this->getJson('/api/v1/reports/staff', $headers);
         $staff->assertStatus(200);
         $staff->assertJsonPath('data.summary.total_cashiers', 1);
@@ -354,11 +351,35 @@ class ReportScopeIsolationTest extends TestCase
         $inventory = $this->getJson('/api/v1/reports/inventory', $headers);
         $inventory->assertStatus(200);
         $inventory->assertJsonPath('data.summary.total_warehouses', 1);
+    }
 
-        $exceptions = $this->getJson('/api/v1/reports/exceptions', $headers);
-        $exceptions->assertStatus(200);
-        $exceptions->assertJsonPath('data.summary.total_void_items', 0);
-        $exceptions->assertJsonPath('data.summary.total_cancelled_orders', 0);
+    public function test_staff_report_includes_shifts_from_all_scoped_outlets(): void
+    {
+        // Superadmin tidak punya outlet primary; OutletScope akan memilih satu
+        // outlet secara fallback. Laporan harus tetap memuat shift seluruh outlet
+        // dalam scope (A1 + A2), bukan hanya outlet fallback tersebut.
+        $res = $this->getJson('/api/v1/reports/staff', $this->headers($this->superadminToken));
+
+        $res->assertStatus(200);
+        $this->assertCount(2, $res->json('data.recent_shifts'));
+    }
+
+    public function test_exception_report_includes_shift_discrepancies_from_all_scoped_outlets(): void
+    {
+        DB::table('shifts')
+            ->whereIn('outlet_id', [$this->outletA1->id, $this->outletA2->id])
+            ->update([
+                'status'             => 'CLOSED',
+                'closed_at'          => now(),
+                'actual_ending_cash' => 90000,
+                'difference_amount'  => -10000,
+                'difference_reason'  => 'Selisih uji',
+            ]);
+
+        $res = $this->getJson('/api/v1/reports/exceptions', $this->headers($this->superadminToken));
+
+        $res->assertStatus(200);
+        $this->assertCount(2, $res->json('data.shift_discrepancies'));
     }
 
     public function test_brand_manager_scope_and_outlet_filter(): void
@@ -404,6 +425,23 @@ class ReportScopeIsolationTest extends TestCase
             "/api/v1/reports/sales?outlet_id={$this->outletB->id}",
             $headers,
         )->assertStatus(403);
+    }
+
+    // Finance Head & Auditor adalah role org-wide: boleh memfilter satu outlet
+    // di organisasinya, tetapi tetap ditolak untuk outlet tenant lain.
+    public function test_finance_head_can_filter_any_outlet_in_own_org_only(): void
+    {
+        $financeHead = $this->createUser($this->orgA, 'Finance Head A', 'finance.head@scope.test');
+        $financeHead->roles()->attach($this->roleId('FINANCE_HEAD'));
+        $token = $financeHead->createToken('test')->plainTextToken;
+
+        $res = $this->getJson("/api/v1/reports/sales?outlet_id={$this->outletA2->id}", $this->headers($token));
+        $res->assertStatus(200);
+        $res->assertJsonPath('data.summary.total_orders', 1);
+        $this->assertEqualsWithDelta(20000, $res->json('data.summary.net_sales'), 0.01);
+
+        $this->getJson("/api/v1/reports/sales?outlet_id={$this->outletB->id}", $this->headers($token))
+            ->assertStatus(403);
     }
 
     public function test_resolve_scope_rejects_out_of_scope_outlet_even_without_middleware(): void

@@ -60,9 +60,16 @@
           <div>Mencari pelanggan...</div>
         </div>
 
+        <div v-else-if="errorMsg" class="py-10 text-center text-rose-600 text-sm">
+          <div class="text-3xl mb-1.5">⚠️</div>
+          <div class="font-medium">{{ errorMsg }}</div>
+        </div>
+
         <div v-else-if="customers.length === 0" class="py-10 text-center text-slate-400 text-sm">
           <div class="text-3xl mb-1.5">👥</div>
-          <div class="font-medium text-slate-600">Pelanggan tidak ditemukan</div>
+          <div class="font-medium text-slate-600">
+            {{ searchQuery.trim().length >= 2 ? 'Pelanggan tidak ditemukan' : 'Belum ada pelanggan terdaftar' }}
+          </div>
           <p class="text-xs text-slate-400 mt-1">Gunakan tab "Pelanggan Baru" untuk menambahkan</p>
         </div>
 
@@ -194,6 +201,7 @@ const searchQuery = ref('')
 const customers = ref<any[]>([])
 const loading = ref(false)
 const creating = ref(false)
+const errorMsg = ref('')
 const createError = ref('')
 
 const newCustomer = ref({
@@ -211,13 +219,24 @@ function debouncedSearch() {
 }
 
 async function fetchCustomers() {
+  const q = searchQuery.value.trim()
+
   loading.value = true
+  errorMsg.value = ''
+
   try {
-    const q = encodeURIComponent(searchQuery.value.trim())
-    const res = await $api(`/customers/search?q=${q}`)
+    // /customers/search mewajibkan minimal 2 karakter (CustomerController::search).
+    // Untuk query kosong/pendek tampilkan daftar pelanggan terdaftar agar
+    // pelanggan yang baru dibuat tetap terlihat.
+    const url = q.length >= 2
+      ? `/customers/search?q=${encodeURIComponent(q)}`
+      : '/customers?is_active=1'
+
+    const res = await $api(url)
     customers.value = res.data || []
-  } catch (e) {
-    console.error('Failed to search customers', e)
+  } catch (e: any) {
+    customers.value = []
+    errorMsg.value = e?.data?.message || 'Gagal mencari pelanggan.'
   } finally {
     loading.value = false
   }

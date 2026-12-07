@@ -35,11 +35,11 @@ const routeRules: RouteRule[] = [
   // Laporan & analitik (FRD-10): izin per halaman mengikuti route API.
   { prefix: '/admin/reports/sales', permission: 'report:view_sales', redirect: '/' },
   { prefix: '/admin/reports/products', permission: 'report:view_sales', redirect: '/' },
-  { prefix: '/admin/reports/payments', permission: 'report:view_sales', redirect: '/' },
+  { prefix: '/admin/reports/payments', permission: 'report:view_financial', redirect: '/' },
   { prefix: '/admin/reports/staff', permission: 'report:view_sales', redirect: '/' },
-  { prefix: '/admin/reports/inventory', permission: 'inventory:view', redirect: '/' },
+  { prefix: '/admin/reports/inventory', permission: ['inventory:view', 'report:view_financial'], redirect: '/' },
   { prefix: '/admin/reports/financial', permission: 'report:view_financial', redirect: '/' },
-  { prefix: '/admin/reports/exceptions', permission: ['report:view_financial', 'report:view_sales'], redirect: '/' },
+  { prefix: '/admin/reports/exceptions', permission: 'report:view_financial', redirect: '/' },
   { prefix: '/admin/retail', permission: 'retail:view', businessType: 'RETAIL', redirect: '/' },
   // Operasional
   // [OOS-001] Role KDS_DISPLAY read-only — lihat docs/OUT_OF_SCOPE.md.

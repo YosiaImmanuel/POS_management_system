@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -135,6 +136,13 @@ class User extends Authenticatable
 
         // Superadmin HQ / platform admin dapat mengakses semua outlet dalam organisasinya
         if ($this->hasRole('SUPERADMIN_HQ') || $this->isPlatformAdmin()) {
+            return true;
+        }
+
+        // Role org-wide lain (Finance Head, Auditor) memantau seluruh outlet
+        // organisasi — selaras dengan RoleScope::readableOutletIds(). Batas
+        // tenant di atas tetap berlaku, jadi outlet organisasi lain tetap ditolak.
+        if (RoleScope::isOrgWide($this)) {
             return true;
         }
 

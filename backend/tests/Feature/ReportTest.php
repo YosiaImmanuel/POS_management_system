@@ -271,6 +271,38 @@ class ReportTest extends TestCase
         $resProd->assertJsonPath('success', true);
     }
 
+    public function test_store_manager_cannot_access_payment_and_exception_reports(): void
+    {
+        // Payment & audit/exception adalah ranah Finance/Internal Audit (FRD-10 SC-RPT-08/10).
+        $this->getJson('/api/v1/reports/payments', $this->authHeaders($this->storeManagerToken, $this->outlet))
+            ->assertStatus(403);
+
+        $this->getJson('/api/v1/reports/exceptions', $this->authHeaders($this->storeManagerToken, $this->outlet))
+            ->assertStatus(403);
+    }
+
+    public function test_finance_head_can_access_payment_and_exception_reports(): void
+    {
+        $this->getJson('/api/v1/reports/payments', $this->authHeaders($this->financeHeadToken))
+            ->assertStatus(200);
+
+        $this->getJson('/api/v1/reports/exceptions', $this->authHeaders($this->financeHeadToken))
+            ->assertStatus(200);
+    }
+
+    public function test_finance_head_can_access_inventory_report(): void
+    {
+        // FRD-10 SC-RPT-06: Finance termasuk aktor laporan inventori.
+        $this->getJson('/api/v1/reports/inventory', $this->authHeaders($this->financeHeadToken))
+            ->assertStatus(200);
+    }
+
+    public function test_finance_head_can_export_inventory_report(): void
+    {
+        $this->get('/api/v1/reports/export?type=inventory', $this->authHeaders($this->financeHeadToken))
+            ->assertStatus(200);
+    }
+
     public function test_finance_head_can_access_financial_report(): void
     {
         $res = $this->getJson('/api/v1/reports/financial', $this->authHeaders($this->financeHeadToken));
@@ -304,6 +336,16 @@ class ReportTest extends TestCase
 
         $res->assertStatus(403);
         $res->assertJsonPath('error_code', 'FORBIDDEN');
+    }
+
+    public function test_store_manager_cannot_export_payment_and_exception_reports(): void
+    {
+        // Ekspor tidak boleh menjadi jalan pintas melewati permission halaman.
+        $this->get('/api/v1/reports/export?type=payments', $this->authHeaders($this->storeManagerToken, $this->outlet))
+            ->assertStatus(403);
+
+        $this->get('/api/v1/reports/export?type=exceptions', $this->authHeaders($this->storeManagerToken, $this->outlet))
+            ->assertStatus(403);
     }
 
     public function test_finance_head_can_export_financial_report(): void
@@ -417,6 +459,107 @@ class ReportTest extends TestCase
 
         $this->getJson('/api/v1/reports/inventory', $this->authHeaders($token))
             ->assertStatus(403);
+    }
+
+    // Rekonsiliasi kas shift (X/Z) bukan data laporan penjualan: role dengan
+    // report:view_sales saja tidak boleh menerima selisih kas outlet.
+    public function test_staff_report_hides_shift_reconciliation_without_shift_permission(): void
+    {
+        $token = $this->createAreaManagerToken();
+
+        $this->getJson('/api/v1/reports/staff', $this->authHeaders($token))
+            ->assertStatus(200)
+            ->assertJsonPath('data.can_view_shift_reconciliation', false)
+            ->assertJsonPath('data.summary.shifts_with_discrepancy', null)
+            ->assertJsonPath('data.summary.total_difference_amount', null)
+            ->assertJsonCount(0, 'data.recent_shifts');
+    }
+
+    public function test_staff_report_shows_shift_reconciliation_for_store_manager(): void
+    {
+        $token = $this->createTokenFor('STORE_MANAGER', 'store.manager.staff@rpt.test', $this->outlet);
+
+        $this->getJson('/api/v1/reports/staff', $this->authHeaders($token, $this->outlet))
+            ->assertStatus(200)
+            ->assertJsonPath('data.can_view_shift_reconciliation', true);
+    }
+
+    private function createVoidedItem(): void
+    {
+        $order = Order::where('order_number', 'ORD-2026-0001')->firstOrFail();
+
+        OrderItem::create([
+            'order_id'      => $order->id,
+            'product_id'    => OrderItem::where('order_id', $order->id)->value('product_id'),
+            'quantity'      => 1,
+            'unit_price'    => 25000,
+            'total_price'   => 25000,
+            'cost_price'    => 15000,
+            'cost_resolved' => true,
+            'status'        => 'VOIDED',
+        ]);
+    }
+
+    // Nilai void adalah nominal uang → hanya report:view_financial.
+    public function test_staff_report_hides_void_value_without_financial_permission(): void
+    {
+        $this->createVoidedItem();
+        $token = $this->createAreaManagerToken();
+
+        $res = $this->getJson('/api/v1/reports/staff', $this->authHeaders($token))->assertStatus(200);
+        $row = collect($res->json('data.staff_performance'))->firstWhere('user_name', 'CASHIER');
+
+        $this->assertSame(1, $row['void_item_count']);
+        $this->assertNull($row['total_void_value']);
+    }
+
+    public function test_staff_report_shows_void_value_for_finance_head(): void
+    {
+        $this->createVoidedItem();
+
+        $res = $this->getJson('/api/v1/reports/staff', $this->authHeaders($this->financeHeadToken))->assertStatus(200);
+        $row = collect($res->json('data.staff_performance'))->firstWhere('user_name', 'CASHIER');
+
+        $this->assertSame(1, $row['void_item_count']);
+        $this->assertEquals(25000, $row['total_void_value']);
+    }
+
+    // Outlet Manager berwenang membatalkan item (pos:void_item), jadi boleh
+    // melihat nominal void outletnya sendiri.
+    public function test_staff_report_shows_void_value_for_store_manager(): void
+    {
+        $this->createVoidedItem();
+
+        $res = $this->getJson('/api/v1/reports/staff', $this->authHeaders($this->storeManagerToken, $this->outlet))
+            ->assertStatus(200);
+        $row = collect($res->json('data.staff_performance'))->firstWhere('user_name', 'CASHIER');
+
+        $this->assertSame(1, $row['void_item_count']);
+        $this->assertEquals(25000, $row['total_void_value']);
+    }
+
+    public function test_staff_export_hides_void_value_without_financial_permission(): void
+    {
+        $this->createVoidedItem();
+        $token = $this->createAreaManagerToken();
+
+        $res = $this->get('/api/v1/reports/export?type=staff', $this->authHeaders($token));
+        $res->assertStatus(200);
+
+        $csv = $res->streamedContent();
+        $this->assertStringContainsString('Jumlah Void', $csv);
+        $this->assertStringNotContainsString('Total Nilai Void', $csv);
+    }
+
+    public function test_staff_export_includes_void_value_for_store_manager(): void
+    {
+        $this->createVoidedItem();
+
+        $csv = $this->get('/api/v1/reports/export?type=staff', $this->authHeaders($this->storeManagerToken, $this->outlet))
+            ->assertStatus(200)
+            ->streamedContent();
+
+        $this->assertStringContainsString('Total Nilai Void', $csv);
     }
 
     public function test_auditor_can_access_inventory_report(): void

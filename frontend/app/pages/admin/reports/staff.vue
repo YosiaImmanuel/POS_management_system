@@ -2,7 +2,15 @@
 import ReportFilterBar from '~/components/reports/ReportFilterBar.vue'
 import MetricCard from '~/components/reports/MetricCard.vue'
 
-const { apiBase, token } = useAuth()
+const { apiBase, token, can } = useAuth()
+
+// Rekonsiliasi kas shift (X/Z report) hanya untuk pemegang shift:view_summary
+// atau report:view_financial — bukan pemegang report:view_sales murni.
+const canViewShiftReconciliation = computed(() => reportData.value?.can_view_shift_reconciliation === true)
+
+// Nilai void adalah nominal uang (domain audit & exception) → report:view_financial,
+// atau pos:void_item karena Outlet Manager berwenang membatalkan item di outletnya.
+const canViewVoidValue = computed(() => can('report:view_financial') || can('pos:void_item'))
 
 const isLoading = ref(true)
 const reportData = ref<any>(null)
@@ -72,7 +80,10 @@ const formatCurrency = (amount: number) => {
     <!-- Main Content -->
     <div v-else-if="reportData" class="space-y-6">
       <!-- KPI Metric Cards Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div
+        class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+        :class="canViewShiftReconciliation ? 'lg:grid-cols-4' : ''"
+      >
         <MetricCard
           title="Total Kasir Bertugas"
           :value="reportData.summary.total_cashiers"
@@ -90,6 +101,7 @@ const formatCurrency = (amount: number) => {
           subtitle="Sesi register kasir ditutup"
         />
         <MetricCard
+          v-if="canViewShiftReconciliation"
           title="Shift Berdiscrepancy"
           :value="reportData.summary.shifts_with_discrepancy"
           :is-currency="false"
@@ -98,6 +110,7 @@ const formatCurrency = (amount: number) => {
           subtitle="Sesi dengan selisih kas fisik"
         />
         <MetricCard
+          v-if="canViewShiftReconciliation"
           title="Total Selisih Kas Shift"
           :value="reportData.summary.total_difference_amount"
           icon="sales"
@@ -145,7 +158,7 @@ const formatCurrency = (amount: number) => {
                     v-if="s.void_item_count > 0"
                     class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800"
                   >
-                    {{ s.void_item_count }} item ({{ formatCurrency(s.total_void_value) }})
+                    {{ s.void_item_count }} item<template v-if="canViewVoidValue"> ({{ formatCurrency(s.total_void_value) }})</template>
                   </span>
                   <span v-else class="text-slate-400 font-semibold">-</span>
                 </td>
@@ -155,8 +168,11 @@ const formatCurrency = (amount: number) => {
         </div>
       </div>
 
-      <!-- Riwayat Shift & Selisih Kas Fisik -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs overflow-hidden">
+      <!-- Riwayat Shift & Selisih Kas Fisik (hanya shift:view_summary / report:view_financial) -->
+      <div
+        v-if="canViewShiftReconciliation"
+        class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs overflow-hidden"
+      >
         <h2 class="text-base font-bold text-slate-900 mb-4">Pemeriksaan Rekonsiliasi Kas Shift (X/Z Report)</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
