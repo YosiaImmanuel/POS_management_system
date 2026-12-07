@@ -3,7 +3,7 @@
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
       <div class="flex items-center gap-3 mb-6">
         <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
-          <span class="text-red-600 text-xl">🔒</span>
+          <span class="text-red-600 text-xl"><AppIcon name="lock" class="w-4 h-4" /></span>
         </div>
         <div>
           <h2 class="font-bold text-slate-800">Otorisasi Supervisor</h2>

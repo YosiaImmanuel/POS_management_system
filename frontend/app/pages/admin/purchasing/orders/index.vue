@@ -245,7 +245,7 @@ onMounted(async () => {
             </select>
             <input v-model.number="item.quantity_ordered" type="number" min="0.001" step="0.001" placeholder="Qty" class="col-span-2 border border-slate-200 rounded-lg px-3 py-2 text-sm">
             <input v-model.number="item.unit_cost" type="number" min="0" placeholder="Harga modal" class="col-span-3 border border-slate-200 rounded-lg px-3 py-2 text-sm">
-            <button v-if="form.items.length > 1" class="col-span-1 text-rose-500 hover:text-rose-700 font-bold cursor-pointer" @click="removeItem(idx)">✕</button>
+            <button v-if="form.items.length > 1" class="col-span-1 text-rose-500 hover:text-rose-700 font-bold cursor-pointer" @click="removeItem(idx)"></button>
           </div>
         </div>
 

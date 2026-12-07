@@ -336,7 +336,7 @@
             </tr>
             <tr v-if="!stocks.length">
               <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-                <div class="text-4xl mb-2">📦</div>
+                <div class="text-4xl mb-2"><AppIcon name="box" class="w-5 h-5" /></div>
                 <div>Belum ada data stok</div>
               </td>
             </tr>
@@ -389,7 +389,7 @@
             </tr>
             <tr v-if="!movements.length">
               <td colspan="8" class="px-6 py-12 text-center text-slate-400">
-                <div class="text-4xl mb-2">📋</div>
+                <div class="text-4xl mb-2"><AppIcon name="receipt" class="w-4 h-4" /></div>
                 <div>Belum ada pergerakan stok</div>
               </td>
             </tr>
@@ -459,7 +459,7 @@
         </div>
 
         <div v-if="!transfers.length" class="bg-white rounded-2xl border border-slate-100 p-12 text-center text-slate-400">
-          <div class="text-4xl mb-2">🚚</div>
+          <div class="text-4xl mb-2"></div>
           <div>Belum ada transfer stok</div>
         </div>
       </div>
@@ -505,7 +505,7 @@
         </div>
 
         <div v-if="!opnames.length" class="bg-white rounded-2xl border border-slate-100 p-12 text-center text-slate-400">
-          <div class="text-4xl mb-2">📊</div>
+          <div class="text-4xl mb-2"><AppIcon name="chart-bar" class="w-5 h-5" /></div>
           <div>Belum ada stock opname</div>
         </div>
       </div>

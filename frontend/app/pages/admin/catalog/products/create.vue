@@ -135,7 +135,7 @@
               v-if="row.custom_price !== null && Number(row.custom_price) !== Number(row.base_price)"
               class="w-full text-[11px] font-bold text-amber-600"
             >
-              ⚠ Harga khusus aktif: {{ formatCurrency(row.custom_price) }} (berbeda dari master)
+              <AppIcon name="alert" class="w-4 h-4" /> Harga khusus aktif: {{ formatCurrency(row.custom_price) }} (berbeda dari master)
             </div>
           </div>
         </div>

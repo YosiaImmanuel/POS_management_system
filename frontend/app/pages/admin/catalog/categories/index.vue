@@ -28,7 +28,7 @@
           <template v-for="cat in categories" :key="cat.id">
             <!-- Parent -->
             <tr class="hover:bg-slate-50 transition-colors">
-              <td class="px-6 py-4 font-medium text-slate-900">📁 {{ cat.name }}</td>
+              <td class="px-6 py-4 font-medium text-slate-900"> {{ cat.name }}</td>
               <td class="px-6 py-4 text-sm text-slate-500 font-mono">{{ cat.code ?? '—' }}</td>
               <td class="px-6 py-4">
                 <span v-if="cat.brand" class="text-xs px-2 py-1 rounded-full font-medium bg-indigo-50 text-indigo-700">{{ cat.brand.name }}</span>
@@ -71,7 +71,7 @@
           </template>
           <tr v-if="categories.length === 0">
             <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-              <div class="text-4xl mb-2">📂</div>
+              <div class="text-4xl mb-2"></div>
               <div>Belum ada kategori</div>
             </td>
           </tr>

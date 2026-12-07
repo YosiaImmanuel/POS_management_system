@@ -4,7 +4,7 @@
       <h2 class="text-2xl font-bold text-slate-800 mb-2">Tutup Shift</h2>
       <p class="text-slate-500 mb-1 text-sm">Hitung uang fisik di laci kasir, lalu input di bawah.</p>
       <p class="text-amber-600 text-xs mb-6 font-medium">
-        ⚠ Jangan cek jumlah sistem sebelum menghitung uang fisik.
+        <AppIcon name="alert" class="w-4 h-4" /> Jangan cek jumlah sistem sebelum menghitung uang fisik.
       </p>
 
       <div class="mb-6">

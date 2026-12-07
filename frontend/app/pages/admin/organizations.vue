@@ -237,7 +237,7 @@ onMounted(() => {
           to="/admin/brands"
           class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 hover:border-blue-300 hover:shadow transition"
         >
-          <div class="text-2xl">🏷️</div>
+          <div class="text-2xl"><AppIcon name="tag" class="w-4 h-4" /></div>
           <div class="font-bold text-slate-900 mt-2">Brand</div>
           <div class="text-xs text-slate-500 mt-1">Kelola brand / lini bisnis</div>
         </NuxtLink>
@@ -245,7 +245,7 @@ onMounted(() => {
           to="/admin/regions"
           class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 hover:border-blue-300 hover:shadow transition"
         >
-          <div class="text-2xl">🗺️</div>
+          <div class="text-2xl"></div>
           <div class="font-bold text-slate-900 mt-2">Region</div>
           <div class="text-xs text-slate-500 mt-1">Kelola wilayah operasional</div>
         </NuxtLink>
@@ -253,7 +253,7 @@ onMounted(() => {
           to="/admin/warehouses"
           class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 hover:border-blue-300 hover:shadow transition"
         >
-          <div class="text-2xl">🏬</div>
+          <div class="text-2xl"></div>
           <div class="font-bold text-slate-900 mt-2">Gudang</div>
           <div class="text-xs text-slate-500 mt-1">Kelola gudang & central kitchen</div>
         </NuxtLink>

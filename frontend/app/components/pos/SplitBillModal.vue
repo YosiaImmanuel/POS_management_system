@@ -5,7 +5,7 @@
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center font-bold text-sm">
-            ✂️
+            
           </div>
           <div>
             <h3 class="font-bold text-slate-900 text-base">Pecah Tagihan (Split Bill)</h3>
@@ -17,7 +17,7 @@
           @click="$emit('close')"
           class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
-          ✕
+          
         </button>
       </div>
 

@@ -125,7 +125,7 @@
           </div>
 
           <div v-if="!loadingCatalog && filteredProducts.length === 0" class="flex flex-col items-center justify-center h-64 text-slate-400">
-            <div class="text-4xl mb-2">🔍</div>
+            <div class="text-4xl mb-2"><AppIcon name="search" class="w-4 h-4" /></div>
             <div class="text-sm font-medium">Produk tidak ditemukan</div>
           </div>
         </div>
@@ -143,7 +143,7 @@
               + Tambah ke {{ appendOrderLabel || `order #${appendOrderId}` }}
             </p>
             <p v-else-if="cart.customerName" class="text-[11px] font-medium text-teal-600 truncate">
-              👤 {{ cart.customerName }}
+               {{ cart.customerName }}
             </p>
           </div>
         </div>
@@ -276,15 +276,15 @@
                 <div v-if="item.modifiers.length" class="text-xs text-teal-600 mt-0.5">
                   + {{ item.modifiers.map(m => m.name).join(', ') }}
                 </div>
-                <div v-if="item.notes" class="text-xs text-amber-600 italic mt-0.5">📝 {{ item.notes }}</div>
+                <div v-if="item.notes" class="text-xs text-amber-600 italic mt-0.5"> {{ item.notes }}</div>
                 <div
                   v-if="item.stock_available != null && Number(item.quantity) > Number(item.stock_available)"
                   class="text-[11px] text-rose-600 font-medium mt-0.5"
                 >
-                  ⚠ Melebihi stok — tersedia {{ item.stock_available }}
+                  <AppIcon name="alert" class="w-4 h-4" /> Melebihi stok — tersedia {{ item.stock_available }}
                 </div>
               </div>
-              <button @click="cart.removeItem(idx)" class="text-slate-300 hover:text-rose-500 transition-colors flex-shrink-0 cursor-pointer">✕</button>
+              <button @click="cart.removeItem(idx)" class="text-slate-300 hover:text-rose-500 transition-colors flex-shrink-0 cursor-pointer"></button>
             </div>
 
             <div class="flex items-center justify-between mt-2.5">
@@ -484,96 +484,70 @@
       <div
         v-if="isPosDrawerOpen"
         @click="isPosDrawerOpen = false"
-        class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50"
       />
     </transition>
 
-    <!-- Slide-over Drawer -->
+    <!-- Slide-over Drawer (gaya sidebar backoffice) -->
     <div
-      class="fixed inset-y-0 left-0 z-50 w-80 bg-slate-900 text-slate-100 shadow-2xl flex flex-col transition-transform duration-300 ease-out"
+      class="fixed inset-y-0 left-0 z-50 w-80 bg-slate-100 text-slate-700 shadow-2xl border-r border-slate-200 flex flex-col transition-transform duration-300 ease-out"
       :class="isPosDrawerOpen ? 'translate-x-0' : '-translate-x-full'"
     >
-      <!-- Drawer Header -->
-      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-teal-600 flex items-center justify-center text-xl font-medium text-white shadow-md shadow-teal-500/20">
-            ⚡
-          </div>
-          <div>
-            <h3 class="font-semibold text-sm text-white">Menu Kasir POS</h3>
-            <p class="text-xs text-slate-400">{{ terminal?.device_name || 'Terminal Kasir' }}</p>
+      <!-- Drawer Header: logo + brand + outlet aktif -->
+      <div class="h-16 px-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="/logo.png" alt="Logo" class="h-8 w-8 object-contain shrink-0" />
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 tracking-tight leading-tight truncate">
+              GenZys<span class="text-teal-600">POS</span>
+            </div>
+            <div v-if="user?.active_outlet?.name" class="text-[11px] text-blue-600 font-semibold truncate">
+              {{ user.active_outlet.name }}
+            </div>
           </div>
         </div>
         <button
           type="button"
           @click="isPosDrawerOpen = false"
-          class="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition cursor-pointer"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+          title="Tutup Menu"
         >
-          ✕
-        </button>
-      </div>
-
-      <!-- Cashier Info Badge -->
-      <div class="p-4 mx-4 mt-4 bg-slate-800/70 rounded-2xl border border-slate-700/60">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs text-slate-400">Kasir Bertugas</span>
-          <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">ONLINE</span>
-        </div>
-        <div class="font-medium text-sm text-white">{{ user?.name || 'Kasir' }}</div>
-        <div class="text-xs text-slate-400 mt-0.5">Outlet: <span class="text-slate-200">{{ user?.active_outlet?.name || '-' }}</span></div>
-        <div class="text-xs text-slate-400">Register: <span class="font-mono text-teal-400 font-medium">REG-01</span></div>
-      </div>
-
-      <!-- Shift Quick Control -->
-      <div class="p-4 mx-4 mt-3 bg-slate-800/40 rounded-2xl border border-slate-800">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-medium text-slate-300">Status Shift</span>
-          <span class="text-xs font-medium" :class="shiftStore.currentShift ? 'text-emerald-400' : 'text-rose-400'">
-            {{ shiftStore.currentShift ? `Shift #${shiftStore.currentShift.id}` : 'Shift Belum Dibuka' }}
-          </span>
-        </div>
-        <button
-          v-if="!shiftStore.currentShift"
-          @click="showOpenShift = true; isPosDrawerOpen = false"
-          class="w-full py-2 bg-teal-600 hover:bg-teal-500 text-white text-xs font-medium rounded-xl transition cursor-pointer"
-        >
-          Buka Shift Sekarang
-        </button>
-        <button
-          v-else
-          @click="showCloseShift = true; isPosDrawerOpen = false"
-          class="w-full py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium rounded-xl transition cursor-pointer"
-        >
-          Tutup Shift Kasir
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
       </div>
 
       <!-- Action Nav Links -->
-      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-2">
-        <div class="text-[10px] font-medium uppercase tracking-wider text-slate-400 px-2 mb-1">Pesanan</div>
+      <div class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <div class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Pesanan</div>
 
         <!-- Pelanggan: dipilih dari menu kasir, bukan dari panel Order -->
         <button
           type="button"
           @click="showCustomerLookup = true; isPosDrawerOpen = false"
-          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition text-left cursor-pointer"
         >
-          <span>👤</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
           <span class="min-w-0 truncate">
             {{ cart.customerName ? `Pelanggan: ${cart.customerName}` : 'Pilih / Tambah Pelanggan' }}
           </span>
         </button>
 
-        <div class="text-[10px] font-medium uppercase tracking-wider text-slate-400 px-2 mt-4 mb-1">Operasional Kasir</div>
+        <div class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Operasional Kasir</div>
 
         <!-- Cash In / Out -->
         <button
           v-if="shiftStore.currentShift"
           type="button"
           @click="showCashInOut = true; isPosDrawerOpen = false"
-          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition text-left cursor-pointer"
         >
-          <span>💵</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 10l-3 3 3 3M4 13h9M17 14l3-3-3-3M20 11h-9" />
+          </svg>
           <span>Catat Kas Masuk / Kas Keluar</span>
         </button>
 
@@ -582,80 +556,123 @@
           v-if="shiftStore.currentShift"
           type="button"
           @click="openShiftSummary"
-          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition text-left cursor-pointer"
         >
-          <span>📊</span>
-          <span>Laporan Ringkasan Shift (X-Report)</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 20h18M7 20v-6M12 20V8M17 20v-4" />
+          </svg>
+          <span>Laporan Ringkasan Shift</span>
         </button>
 
         <!-- Held Orders -->
         <button
           type="button"
           @click="showHoldModal = true; isPosDrawerOpen = false"
-          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition text-left cursor-pointer"
         >
-          <span>⏸️</span>
-          <span>Daftar Pesanan Tertahan (Hold)</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+          <span>Daftar Pesanan Tertahan</span>
         </button>
 
         <!-- Active Orders: Split Bill & Void -->
         <button
           type="button"
           @click="openActiveOrders"
-          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition text-left cursor-pointer"
+          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition text-left cursor-pointer"
         >
-          <span>🧾</span>
-          <span>{{ isRetail ? 'Pesanan Aktif (Void)' : 'Pesanan Aktif (Split Bill & Void)' }}</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h10a1 1 0 011 1v16l-3-2-3 2-3-2-3 2V4a1 1 0 011-1z" />
+            <path stroke-linecap="round" d="M9 8h6M9 12h4" />
+          </svg>
+          <span>{{ isRetail ? 'Pesanan Aktif' : 'Pesanan Aktif' }}</span>
         </button>
 
         <!-- Retail: retur / tukar barang (PRD-21) -->
         <NuxtLink
           v-if="canUseRetailReturn"
           to="/pos/returns"
-          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition"
         >
-          <span>↩️</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M7 6l-4 4 4 4" />
+          </svg>
           <span>Retur / Tukar Barang</span>
         </NuxtLink>
 
-        <div class="text-[10px] font-medium uppercase tracking-wider text-slate-400 px-2 mt-4 mb-1">Aksi & Navigasi</div>
-
-        <!-- Lock / Switch Cashier PIN -->
-        <NuxtLink
-          to="/login/pin"
-          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
+        <!-- Seksi navigasi backoffice: hanya untuk Manager/Superadmin,
+             supaya label tidak menggantung tanpa item untuk kasir. -->
+        <div
+          v-if="user?.roles?.includes('SUPERADMIN_HQ') || user?.roles?.includes('STORE_MANAGER')"
+          class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
         >
-          <span>🔒</span>
-          <span>Kunci Sesi / Ganti Kasir (PIN)</span>
-        </NuxtLink>
+          Aksi & Navigasi
+        </div>
 
         <!-- Backoffice Link (Only if Manager / Superadmin) -->
         <NuxtLink
           v-if="user?.roles?.includes('SUPERADMIN_HQ') || user?.roles?.includes('STORE_MANAGER')"
           to="/"
-          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-teal-400 hover:text-teal-300 hover:bg-slate-800 transition"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-teal-700 hover:text-teal-800 hover:bg-teal-50 transition"
         >
-          <span>🏢</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M15 21V9h4a2 2 0 012 2v10M9 7h2M9 11h2" />
+          </svg>
           <span>Buka Dashboard Backoffice</span>
         </NuxtLink>
-        <div
-          v-else
-          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 bg-slate-900/50 cursor-not-allowed"
-          title="Hanya Store Manager dan Superadmin yang dapat mengakses Backoffice"
-        >
-          <span>🔒</span>
-          <span>Backoffice (Khusus Manager)</span>
+      </div>
+
+      <!-- Info kasir & status shift: di bawah daftar menu -->
+      <div class="px-3 pb-3 space-y-3 shrink-0">
+        <!-- Cashier Info Badge -->
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold text-slate-500">Kasir Bertugas</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">ONLINE</span>
+          </div>
+          <div class="font-semibold text-sm text-slate-900 truncate">{{ user?.name || 'Kasir' }}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Outlet: <span class="text-slate-700 font-medium">{{ user?.active_outlet?.name || '-' }}</span></div>
+          <div class="text-[11px] text-slate-500">Terminal: <span class="text-slate-700 font-medium">{{ terminal?.device_name || '-' }}</span></div>
+          <div class="text-[11px] text-slate-500">Register: <span class="font-mono text-teal-600 font-semibold">REG-01</span></div>
+        </div>
+
+        <!-- Shift Quick Control -->
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500">Status Shift</span>
+            <span class="text-[11px] font-semibold" :class="shiftStore.currentShift ? 'text-emerald-600' : 'text-rose-600'">
+              {{ shiftStore.currentShift ? `Shift #${shiftStore.currentShift.id}` : 'Shift Belum Dibuka' }}
+            </span>
+          </div>
+          <button
+            v-if="!shiftStore.currentShift"
+            @click="showOpenShift = true; isPosDrawerOpen = false"
+            class="w-full py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer"
+          >
+            Buka Shift Sekarang
+          </button>
+          <button
+            v-else
+            @click="showCloseShift = true; isPosDrawerOpen = false"
+            class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer"
+          >
+            Tutup Shift Kasir
+          </button>
         </div>
       </div>
 
       <!-- Drawer Footer -->
-      <div class="p-4 border-t border-slate-800">
+      <div class="p-3 border-t border-slate-200/70 shrink-0">
         <button
           type="button"
           @click="logout"
-          class="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white text-xs font-medium rounded-xl border border-rose-500/20 transition cursor-pointer"
+          class="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-xl border border-rose-200 transition cursor-pointer"
         >
-          <span>🚪</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
           <span>Keluar Sesi Kasir</span>
         </button>
       </div>
@@ -1112,7 +1129,7 @@ async function openShiftSummary() {
 }
 
 function onCashTransactionSaved(tx: any) {
-  alert(`✅ Kas ${tx.type === 'CASH_IN' ? 'Masuk' : 'Keluar'} senilai ${formatCurrency(tx.amount)} berhasil dicatat.`)
+  alert(` Kas ${tx.type === 'CASH_IN' ? 'Masuk' : 'Keluar'} senilai ${formatCurrency(tx.amount)} berhasil dicatat.`)
 }
 
 function onOrderHeld() {
@@ -1149,7 +1166,7 @@ async function onSplitSuccess(result: any) {
   showActiveOrders.value = true
 
   alert(
-    `✂️ Tagihan berhasil dipecah.\n\n` +
+    ` Tagihan berhasil dipecah.\n\n` +
     `Bill baru: ${newOrder?.order_number ?? '-'} (${formatCurrency(newOrder?.total_amount ?? 0)})\n` +
     `Bill asli ${original?.order_number ?? ''}: ${formatCurrency(original?.total_amount ?? 0)}`,
   )
@@ -1230,7 +1247,7 @@ async function doVoidItem(supervisor?: { supervisor_user_id: number; supervisor_
     showSupervisorOverride.value = false
     pendingItemVoid.value = null
     const lastTotal = results.at(-1)?.data?.total_amount
-    alert(`🧹 ${itemIds.length} item berhasil dibatalkan dari ${order.order_number}. Total sekarang: ${formatCurrency(lastTotal ?? 0)}`)
+    alert(` ${itemIds.length} item berhasil dibatalkan dari ${order.order_number}. Total sekarang: ${formatCurrency(lastTotal ?? 0)}`)
     activeOrdersRef.value?.loadOrders()
   } catch (e: any) {
     const status = e?.status ?? e?.statusCode ?? e?.response?.status
@@ -1263,7 +1280,7 @@ async function doVoidOrder(supervisor?: { supervisor_user_id: number; supervisor
 
     showSupervisorOverride.value = false
     pendingVoid.value = null
-    alert(`🗑️ Pesanan ${res.data?.order_number ?? order.order_number} berhasil dibatalkan.`)
+    alert(` Pesanan ${res.data?.order_number ?? order.order_number} berhasil dibatalkan.`)
     activeOrdersRef.value?.loadOrders()
   } catch (e: any) {
     const status = e?.status ?? e?.statusCode ?? e?.response?.status

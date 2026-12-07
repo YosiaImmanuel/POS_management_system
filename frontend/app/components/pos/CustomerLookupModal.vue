@@ -5,7 +5,7 @@
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center font-bold text-sm">
-            👤
+            
           </div>
           <div>
             <h3 class="font-bold text-slate-900 text-base">Pilih Data Pelanggan</h3>
@@ -17,7 +17,7 @@
           @click="$emit('close')"
           class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
-          ✕
+          
         </button>
       </div>
 
@@ -29,7 +29,7 @@
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
           :class="mode === 'search' ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
-          🔍 Cari Pelanggan
+          <AppIcon name="search" class="w-4 h-4" /> Cari Pelanggan
         </button>
         <button
           type="button"
@@ -37,7 +37,7 @@
           class="flex-1 py-1.5 text-xs font-bold rounded-lg transition"
           :class="mode === 'create' ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
         >
-          ➕ Pelanggan Baru
+           Pelanggan Baru
         </button>
       </div>
 
@@ -52,7 +52,7 @@
             class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
             autofocus
           />
-          <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+          <span class="absolute left-3 top-2.5 text-slate-400 text-sm"><AppIcon name="search" class="w-4 h-4" /></span>
         </div>
 
         <div v-if="loading" class="py-10 text-center text-slate-400 text-sm">
@@ -61,12 +61,12 @@
         </div>
 
         <div v-else-if="errorMsg" class="py-10 text-center text-rose-600 text-sm">
-          <div class="text-3xl mb-1.5">⚠️</div>
+          <div class="text-3xl mb-1.5"><AppIcon name="alert" class="w-4 h-4" /></div>
           <div class="font-medium">{{ errorMsg }}</div>
         </div>
 
         <div v-else-if="customers.length === 0" class="py-10 text-center text-slate-400 text-sm">
-          <div class="text-3xl mb-1.5">👥</div>
+          <div class="text-3xl mb-1.5"><AppIcon name="users" class="w-5 h-5" /></div>
           <div class="font-medium text-slate-600">
             {{ searchQuery.trim().length >= 2 ? 'Pelanggan tidak ditemukan' : 'Belum ada pelanggan terdaftar' }}
           </div>
@@ -83,7 +83,7 @@
             <div>
               <div class="font-semibold text-slate-800 text-sm group-hover:text-teal-600 transition">{{ c.name }}</div>
               <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                <span>📱 {{ c.phone }}</span>
+                <span> {{ c.phone }}</span>
                 <span v-if="c.customer_code" class="text-slate-300">•</span>
                 <span v-if="c.customer_code" class="font-mono text-[11px] text-slate-400">{{ c.customer_code }}</span>
               </div>

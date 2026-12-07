@@ -264,7 +264,7 @@ const handleLogout = async () => {
     >
       <!-- Header: Logo & Nama + Toggle Buka/Tutup -->
       <div
-        class="h-16 px-4 border-b border-slate-200/70 flex items-center shrink-0"
+        class="h-16 px-4 flex items-center shrink-0"
         :class="isCollapsed ? 'justify-center' : 'justify-between'"
       >
         <div class="flex items-center gap-3 min-w-0">

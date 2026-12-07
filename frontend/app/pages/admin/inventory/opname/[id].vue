@@ -116,7 +116,7 @@
             </template>
             <tr v-if="!opname.items?.length">
               <td colspan="5" class="px-6 py-12 text-center text-slate-400">
-                <div class="text-4xl mb-2">📋</div>
+                <div class="text-4xl mb-2"><AppIcon name="receipt" class="w-4 h-4" /></div>
                 <div>Tidak ada item pada opname ini.</div>
               </td>
             </tr>

@@ -51,7 +51,7 @@
               <input v-model.number="item.quantity_requested" type="number" step="0.01" min="0.01" required placeholder="Jumlah" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-right font-bold" />
             </div>
             <button type="button" @click="removeItem(idx)" :disabled="form.items.length === 1" class="p-2 text-slate-400 hover:text-rose-500 disabled:opacity-30">
-              ✕
+              
             </button>
           </div>
         </div>

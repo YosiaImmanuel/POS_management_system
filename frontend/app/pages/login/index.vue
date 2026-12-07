@@ -109,7 +109,7 @@ const handleLogin = async () => {
           role="alert"
           class="flex items-start gap-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3 rounded-xl mb-5"
         >
-          <span class="text-base shrink-0">⚠️</span>
+          <span class="text-base shrink-0"><AppIcon name="alert" class="w-4 h-4" /></span>
           <span>{{ errorMessage }}</span>
         </div>
 

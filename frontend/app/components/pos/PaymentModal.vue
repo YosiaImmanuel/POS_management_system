@@ -6,7 +6,7 @@
           <h2 class="text-xl font-bold text-slate-800">Proses Pembayaran</h2>
           <p class="text-xs text-slate-500">Bisa satu metode atau dipecah beberapa metode (split payment)</p>
         </div>
-        <button @click="$emit('close')" class="text-slate-400 hover:text-slate-700 text-2xl cursor-pointer">✕</button>
+        <button @click="$emit('close')" class="text-slate-400 hover:text-slate-700 text-2xl cursor-pointer"></button>
       </div>
 
       <!-- Order total & sisa -->
@@ -14,7 +14,7 @@
         <div class="text-sm opacity-80 mb-1">Total Tagihan</div>
         <div class="text-5xl font-extrabold tracking-tight">{{ formatCurrency(totalAmount) }}</div>
         <div class="mt-2 text-sm font-semibold" :class="remaining > 0.009 ? 'text-amber-300' : 'text-emerald-300'">
-          {{ remaining > 0.009 ? `Belum teralokasi: ${formatCurrency(remaining)}` : '✓ Seluruh tagihan teralokasi' }}
+          {{ remaining > 0.009 ? `Belum teralokasi: ${formatCurrency(remaining)}` : ' Seluruh tagihan teralokasi' }}
         </div>
       </div>
 
@@ -35,7 +35,7 @@
               type="button"
               @click="removePayment(idx)"
               class="text-slate-300 hover:text-rose-500 transition cursor-pointer"
-            >✕</button>
+            ></button>
           </div>
         </div>
       </div>
@@ -142,7 +142,7 @@
         class="w-full py-4 bg-green-600 text-white rounded-xl font-bold text-lg hover:bg-green-700 disabled:opacity-50 transition-colors cursor-pointer"
       >
         <span v-if="loading">Memproses...</span>
-        <span v-else>✓ Konfirmasi Bayar {{ formatCurrency(totalAmount) }}</span>
+        <span v-else> Konfirmasi Bayar {{ formatCurrency(totalAmount) }}</span>
       </button>
 
       <p v-if="payments.length === 0" class="text-center text-xs text-slate-400 mt-2">

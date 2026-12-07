@@ -195,7 +195,7 @@
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 bg-slate-100 rounded-lg overflow-hidden flex-shrink-0">
                   <img v-if="product.image_url" :src="product.image_url" class="w-full h-full object-cover" />
-                  <div v-else class="w-full h-full flex items-center justify-center text-lg">🍽️</div>
+                  <div v-else class="w-full h-full flex items-center justify-center text-lg"></div>
                 </div>
                 <div>
                   <div class="font-medium text-slate-900">{{ product.name }}</div>
@@ -248,7 +248,7 @@
           </tr>
           <tr v-if="products.length === 0">
             <td colspan="8" class="px-6 py-12 text-center text-slate-400">
-              <div class="text-4xl mb-2">📦</div>
+              <div class="text-4xl mb-2"><AppIcon name="box" class="w-5 h-5" /></div>
               <div>Belum ada produk</div>
             </td>
           </tr>

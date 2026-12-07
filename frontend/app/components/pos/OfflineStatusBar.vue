@@ -7,7 +7,7 @@
     <div class="flex items-center gap-2">
       <span class="inline-block w-2.5 h-2.5 rounded-full animate-ping" :class="!isOnline ? 'bg-slate-950' : 'bg-emerald-200'"></span>
       <span>
-        {{ !isOnline ? '⚠️ MODE OFFLINE — Transaksi tetap dapat dibuat & disimpan di antrean lokal' : '✓ Jaringan Online Pulih' }}
+        {{ !isOnline ? '<AppIcon name="alert" class="w-4 h-4" /> MODE OFFLINE — Transaksi tetap dapat dibuat & disimpan di antrean lokal' : ' Jaringan Online Pulih' }}
       </span>
       <span v-if="pendingCount > 0" class="px-2 py-0.5 rounded-full bg-slate-950/20 text-white font-mono text-[11px]">
         {{ pendingCount }} pesanan tersimpan
@@ -22,7 +22,7 @@
         :disabled="syncing"
         class="px-3 py-1 bg-white text-emerald-800 rounded-lg text-xs font-bold hover:bg-emerald-50 transition cursor-pointer"
       >
-        {{ syncing ? 'Menyinkronkan...' : 'Sinkronkan Sekarang ➔' }}
+        {{ syncing ? 'Menyinkronkan...' : 'Sinkronkan Sekarang ' }}
       </button>
     </div>
   </div>

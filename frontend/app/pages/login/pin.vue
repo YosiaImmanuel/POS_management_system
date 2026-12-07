@@ -161,7 +161,7 @@ const handleVerifyPin = async () => {
           role="alert"
           class="flex items-center gap-2 bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3 rounded-xl mt-5 text-left"
         >
-          <span>⚠️</span>
+          <span><AppIcon name="alert" class="w-4 h-4" /></span>
           <span>{{ errorMessage }}</span>
         </div>
 

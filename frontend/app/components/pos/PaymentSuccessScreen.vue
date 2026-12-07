@@ -56,14 +56,14 @@
               @click="$emit('print')"
               class="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-extrabold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
-              🧾 Lihat & Cetak Struk
+              <AppIcon name="receipt" class="w-4 h-4" /> Lihat & Cetak Struk
             </button>
             <button
               type="button"
               @click="$emit('done')"
               class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-sm transition-colors cursor-pointer"
             >
-              ✓ Transaksi Baru
+               Transaksi Baru
             </button>
           </div>
         </div>

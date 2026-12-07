@@ -47,7 +47,7 @@
             <td class="px-6 py-4 text-sm text-slate-700">{{ customer.phone }}</td>
             <td class="px-6 py-4 text-sm text-slate-600">{{ customer.email ?? '—' }}</td>
             <td class="px-6 py-4 text-center">
-              <span class="text-lg">{{ customer.consent_data_privacy ? '✅' : '❌' }}</span>
+              <span class="text-lg">{{ customer.consent_data_privacy ? '<AppIcon name="check" class="w-4 h-4" />' : '<AppIcon name="x" class="w-4 h-4" />' }}</span>
             </td>
             <td class="px-6 py-4 text-center">
               <span class="text-xs px-2 py-1 rounded-full font-medium"
@@ -63,7 +63,7 @@
           </tr>
           <tr v-if="customers.length === 0">
             <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-              <div class="text-4xl mb-2">👥</div>
+              <div class="text-4xl mb-2"><AppIcon name="users" class="w-5 h-5" /></div>
               <div>Belum ada pelanggan</div>
             </td>
           </tr>

@@ -711,7 +711,7 @@ onBeforeUnmount(() => {
             style="margin-bottom: 16px; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px 12px; border-radius: 6px;"
           >
             <span style="color: #15803d; font-size: 13px; font-weight: 500;">
-              ✅ Role ini tidak terikat cabang — otomatis punya akses ke semua cabang organisasi.
+              <AppIcon name="check" class="w-4 h-4" /> Role ini tidak terikat cabang — otomatis punya akses ke semua cabang organisasi.
             </span>
           </div>
 

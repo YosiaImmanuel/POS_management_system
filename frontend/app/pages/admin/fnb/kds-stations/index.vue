@@ -230,7 +230,7 @@ onMounted(load)
           </div>
 
           <div v-else-if="!stations.length" class="rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-            <div class="text-4xl mb-2">🍳</div>
+            <div class="text-4xl mb-2"><AppIcon name="fire" class="w-4 h-4" /></div>
             <p class="text-sm font-bold text-slate-700">Belum ada stasiun dapur</p>
             <p class="mt-1 text-xs text-slate-500">
               Buat minimal satu stasiun ber-KDS agar tiket dapur bisa terbit saat kasir submit pesanan.

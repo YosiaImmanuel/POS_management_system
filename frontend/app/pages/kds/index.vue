@@ -508,7 +508,7 @@ onUnmounted(() => {
               <button
                 v-else
                 class="h-10 flex-1 cursor-default bg-emerald-100 text-xs font-extrabold uppercase tracking-wider text-emerald-700"
-              >✓ Selesai</button>
+              > Selesai</button>
             </div>
           </article>
 

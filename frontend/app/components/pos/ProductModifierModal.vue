@@ -4,7 +4,7 @@
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-6">
         <h2 class="text-xl font-bold text-slate-800">Modifier: {{ productName }}</h2>
-        <button @click="$emit('close')" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">✕</button>
+        <button @click="$emit('close')" class="text-slate-400 hover:text-slate-700 text-2xl leading-none"></button>
       </div>
 
       <!-- Modifier Groups -->

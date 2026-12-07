@@ -129,7 +129,7 @@ onMounted(async () => {
         v-if="can('device:pair')"
         style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;"
       >
-        <h2 style="font-size: 16px; font-weight: 600; margin: 0 0 12px;">🔗 Aktivasi Perangkat Baru (Pairing)</h2>
+        <h2 style="font-size: 16px; font-weight: 600; margin: 0 0 12px;"> Aktivasi Perangkat Baru (Pairing)</h2>
         <div style="margin-bottom: 10px;">
           <label style="display: block; font-size: 12px; margin-bottom: 4px;">Nama Perangkat Mesin</label>
           <input v-model="newDeviceName" placeholder="Misal: Tablet Kasir 1" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />

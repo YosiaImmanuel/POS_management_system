@@ -5,7 +5,7 @@
       <!-- Top Action Bar -->
       <div class="p-4 bg-slate-900 text-white flex items-center justify-between print:hidden">
         <div class="flex items-center gap-2">
-          <span class="text-teal-400 font-bold">📊</span>
+          <span class="text-teal-400 font-bold"><AppIcon name="chart-bar" class="w-5 h-5" /></span>
           <span class="text-xs font-bold uppercase tracking-wider">
             {{ isZReport ? 'Laporan Tutup Shift (Z-Report)' : 'Laporan Ringkasan Shift (X-Report)' }}
           </span>
@@ -15,7 +15,7 @@
           @click="$emit('close')"
           class="text-slate-400 hover:text-white p-1 rounded-lg text-lg leading-none cursor-pointer"
         >
-          ✕
+          
         </button>
       </div>
 
@@ -120,7 +120,7 @@
           @click="printReport"
           class="flex-1 py-3 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
         >
-          <span>🖨️</span>
+          <span><AppIcon name="printer" class="w-4 h-4" /></span>
           <span>Cetak Laporan</span>
         </button>
         <button

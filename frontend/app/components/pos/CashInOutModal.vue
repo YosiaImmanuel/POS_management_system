@@ -8,7 +8,7 @@
             class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm"
             :class="type === 'CASH_IN' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'"
           >
-            {{ type === 'CASH_IN' ? '📥' : '📤' }}
+            {{ type === 'CASH_IN' ? '' : '' }}
           </div>
           <div>
             <h3 class="font-bold text-slate-900 text-base">
@@ -22,7 +22,7 @@
           @click="$emit('close')"
           class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
-          ✕
+          
         </button>
       </div>
 
@@ -36,7 +36,7 @@
             class="py-2 text-xs font-bold rounded-lg transition"
             :class="type === 'CASH_IN' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
           >
-            📥 Kas Masuk (+)
+             Kas Masuk (+)
           </button>
           <button
             type="button"
@@ -44,7 +44,7 @@
             class="py-2 text-xs font-bold rounded-lg transition"
             :class="type === 'CASH_OUT' ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
           >
-            📤 Kas Keluar (−)
+             Kas Keluar (−)
           </button>
         </div>
 

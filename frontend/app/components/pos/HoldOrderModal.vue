@@ -18,7 +18,7 @@
           @click="$emit('close')"
           class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
-          ✕
+          
         </button>
       </div>
 
@@ -51,7 +51,7 @@
         </div>
 
         <div v-else-if="heldOrders.length === 0" class="py-12 text-center text-slate-400">
-          <div class="text-3xl mb-2">📭</div>
+          <div class="text-3xl mb-2"></div>
           <div class="font-medium text-slate-600 text-sm">Tidak ada pesanan tertahan</div>
           <p class="text-xs text-slate-400 mt-1">Gunakan tombol "Tahan Keranjang" untuk menyimpan sementara</p>
         </div>
@@ -79,7 +79,7 @@
               @click="resumeOrder(h)"
               class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
             >
-              Lanjutkan ➔
+              Lanjutkan 
             </button>
           </div>
         </div>

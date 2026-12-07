@@ -4,7 +4,7 @@
       <!-- Header -->
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center font-bold text-sm">🧾</div>
+          <div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center font-bold text-sm"><AppIcon name="receipt" class="w-4 h-4" /></div>
           <div>
             <h3 class="font-bold text-slate-900 text-base">Pesanan Aktif</h3>
             <p class="text-xs text-slate-500">Pecah tagihan (split bill) atau batalkan pesanan (void)</p>
@@ -15,7 +15,7 @@
           @click="$emit('close')"
           class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
-          ✕
+          
         </button>
       </div>
 
@@ -27,7 +27,7 @@
           class="px-3 py-2 rounded-t-lg text-xs font-bold transition cursor-pointer"
           :class="mode === 'active' ? 'bg-teal-50 text-teal-700 border-b-2 border-teal-600' : 'text-slate-500 hover:text-slate-700'"
         >
-          🧾 Pesanan Aktif
+          <AppIcon name="receipt" class="w-4 h-4" /> Pesanan Aktif
         </button>
         <button
           type="button"
@@ -61,7 +61,7 @@
         <div v-if="loading" class="py-10 text-center text-sm text-slate-400">Memuat pesanan aktif...</div>
 
         <div v-else-if="orders.length === 0" class="py-10 text-center">
-          <div class="text-4xl mb-2">📭</div>
+          <div class="text-4xl mb-2"></div>
           <div class="text-sm font-semibold text-slate-500">Tidak ada pesanan aktif</div>
           <div class="text-xs text-slate-400 mt-1">Semua pesanan sudah lunas atau dibatalkan</div>
         </div>
@@ -97,7 +97,7 @@
               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
               title="Proses pembayaran tagihan ini"
             >
-              💳 Bayar Tagihan
+              <AppIcon name="credit-card" class="w-5 h-5" /> Bayar Tagihan
             </button>
             <button
               type="button"
@@ -106,7 +106,7 @@
               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-700 disabled:opacity-40 text-white transition cursor-pointer"
               :title="activeItems(order).length <= 1 ? 'Minimal 2 item untuk split bill' : 'Pecah sebagian item ke tagihan baru'"
             >
-              ✂️ Split Bill
+               Split Bill
             </button>
             <button
               type="button"
@@ -114,14 +114,14 @@
               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
               title="Batalkan satu atau beberapa item saja"
             >
-              🧹 Void Item
+               Void Item
             </button>
             <button
               type="button"
               @click="toggleVoid(order.id)"
               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
             >
-              🗑️ Void
+              <AppIcon name="trash" class="w-4 h-4" /> Void
             </button>
           </div>
 
@@ -142,7 +142,7 @@
                     class="h-3.5 w-3.5 accent-rose-600"
                   >
                   <span class="font-bold text-slate-800 truncate">{{ item.product?.name ?? 'Produk #' + item.product_id }}</span>
-                  <span v-if="item.notes" class="text-amber-600 italic truncate">📝 {{ item.notes }}</span>
+                  <span v-if="item.notes" class="text-amber-600 italic truncate"> {{ item.notes }}</span>
                 </label>
                 <span class="font-extrabold text-slate-700 shrink-0">{{ item.quantity }}x</span>
               </div>
@@ -209,7 +209,7 @@
           <div v-if="loadingHistory" class="py-10 text-center text-sm text-slate-400">Memuat riwayat...</div>
 
           <div v-else-if="historyOrders.length === 0" class="py-10 text-center">
-            <div class="text-4xl mb-2">🔍</div>
+            <div class="text-4xl mb-2"><AppIcon name="search" class="w-4 h-4" /></div>
             <div class="text-sm font-semibold text-slate-500">Tidak ada transaksi lunas ditemukan</div>
             <div class="text-xs text-slate-400 mt-1">Cari dengan nomor order atau nomor HP pelanggan</div>
           </div>
@@ -270,7 +270,7 @@
                 @click="$emit('receipt', order)"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer"
               >
-                🧾 Lihat Struk
+                <AppIcon name="receipt" class="w-4 h-4" /> Lihat Struk
               </button>
             </div>
 

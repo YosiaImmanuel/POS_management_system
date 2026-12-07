@@ -167,9 +167,9 @@ const formatCurrency = (v: number) =>
           <div class="grid grid-cols-3 gap-2 mb-3">
             <button
               v-for="t in [
-                { value: 'REFUND_CASH', label: '💸 Kembalikan Uang' },
-                { value: 'EXCHANGE', label: '🔁 Tukar Barang' },
-                { value: 'REFUND_VOUCHER', label: '🎟️ Voucher' },
+                { value: 'REFUND_CASH', label: ' Kembalikan Uang' },
+                { value: 'EXCHANGE', label: ' Tukar Barang' },
+                { value: 'REFUND_VOUCHER', label: ' Voucher' },
               ]"
               :key="t.value"
               class="py-2.5 rounded-xl text-xs font-bold border-2 transition cursor-pointer"

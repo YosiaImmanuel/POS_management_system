@@ -47,7 +47,7 @@
                 v-if="stock.quantity <= stock.min_stock_alert"
                 class="text-xs px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full font-bold inline-flex items-center gap-1"
               >
-                <span>⚠️</span>
+                <span><AppIcon name="alert" class="w-4 h-4" /></span>
                 <span>Menipis</span>
               </span>
               <span
@@ -60,7 +60,7 @@
           </tr>
           <tr v-if="stocks.length === 0">
             <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-              <div class="text-4xl mb-2">📦</div>
+              <div class="text-4xl mb-2"><AppIcon name="box" class="w-5 h-5" /></div>
               <div>Belum ada data stok produk</div>
             </td>
           </tr>

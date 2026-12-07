@@ -37,7 +37,7 @@
           </tr>
           <tr v-if="movements.length === 0">
             <td colspan="8" class="px-6 py-12 text-center text-slate-400">
-              <div class="text-4xl mb-2">📋</div>
+              <div class="text-4xl mb-2"><AppIcon name="receipt" class="w-4 h-4" /></div>
               <div>Belum ada mutasi stok tercatat</div>
             </td>
           </tr>

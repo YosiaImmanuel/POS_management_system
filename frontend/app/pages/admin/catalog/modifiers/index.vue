@@ -34,7 +34,7 @@
             class="flex items-center justify-between text-sm"
           >
             <span class="text-slate-700">
-              <span v-if="option.is_default" class="text-blue-500 mr-1">★</span>
+              <span v-if="option.is_default" class="text-blue-500 mr-1"></span>
               {{ option.name }}
             </span>
             <span v-if="option.additional_price > 0" class="text-green-600 font-medium">
@@ -45,7 +45,7 @@
         </div>
       </div>
       <div v-if="modifierGroups.length === 0 && !loading" class="col-span-full flex flex-col items-center justify-center h-48 text-slate-400">
-        <div class="text-4xl mb-2">🎛️</div>
+        <div class="text-4xl mb-2"></div>
         <div>Belum ada modifier group</div>
       </div>
     </div>
