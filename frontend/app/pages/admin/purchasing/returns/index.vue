@@ -254,7 +254,7 @@ onMounted(async () => {
         </select>
         <button
           v-if="can('purchasing:manage')"
-          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+          class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
           @click="openForm"
         >+ Retur Baru</button>
       </div>
@@ -310,7 +310,7 @@ onMounted(async () => {
               v-if="item.status === 'PENDING'"
               :disabled="!canShip(item)"
               :title="shipHint(item)"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               @click="act(item, 'SHIPPED')"
             >{{ item.requires_approval ? 'Setujui & Kirim' : 'Kirim Barang' }}</button>
             <button
@@ -420,7 +420,7 @@ onMounted(async () => {
           <button class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer" @click="showForm = false">Batal</button>
           <button
             :disabled="saving || !form.goods_receipt_id"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
+            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
             @click="createReturn"
           >{{ saving ? 'Menyimpan...' : 'Catat Retur' }}</button>
         </div>

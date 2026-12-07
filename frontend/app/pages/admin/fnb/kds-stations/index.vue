@@ -214,7 +214,7 @@ onMounted(load)
 
             <button
               type="button"
-              class="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-40"
+              class="w-full rounded-xl bg-teal-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-700 disabled:opacity-40"
               :disabled="saving || !form.name.trim() || selectedOutletId === ''"
               @click="save"
             >
@@ -264,7 +264,7 @@ onMounted(load)
             </div>
 
             <div class="mt-4 flex flex-wrap gap-3">
-              <button class="text-xs font-bold text-blue-600 hover:underline" @click="edit(station)">Edit</button>
+              <button class="text-xs font-bold text-teal-600 hover:underline" @click="edit(station)">Edit</button>
               <button class="text-xs font-bold text-amber-600 hover:underline" @click="toggleEnabled(station)">
                 {{ station.is_kds_enabled ? 'Nonaktifkan KDS' : 'Aktifkan KDS' }}
               </button>

@@ -153,7 +153,7 @@ onMounted(async () => {
         </select>
         <button
           v-if="can('purchasing:manage')"
-          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+          class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
           @click="showForm = true"
         >+ PO Baru</button>
       </div>
@@ -184,7 +184,7 @@ onMounted(async () => {
             <button v-if="po.status === 'DRAFT' && can('purchasing:manage')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer" @click="act(po, 'submit')">Ajukan</button>
             <button
               v-if="po.status === 'SUBMITTED' && can('purchasing:approve') && po.created_by !== user?.id"
-               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer" @click="act(po, 'approve')">Setujui</button>
+               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 cursor-pointer" @click="act(po, 'approve')">Setujui</button>
             <button v-if="['DRAFT','SUBMITTED'].includes(po.status) && can('purchasing:manage')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 cursor-pointer" @click="act(po, 'cancel')">Batal</button>
             <!-- Penerimaan hanya untuk PO yang sudah disetujui (FR-PUR-04). -->
             <NuxtLink
@@ -236,7 +236,7 @@ onMounted(async () => {
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <label class="text-xs font-bold text-slate-600">Item Pesanan *</label>
-            <button class="text-xs font-bold text-blue-600 hover:underline cursor-pointer" @click="addItem">+ Baris</button>
+            <button class="text-xs font-bold text-teal-600 hover:underline cursor-pointer" @click="addItem">+ Baris</button>
           </div>
           <div v-for="(item, idx) in form.items" :key="idx" class="grid grid-cols-12 gap-2 items-center">
             <select v-model.number="item.product_id" class="col-span-6 border border-slate-200 rounded-lg px-3 py-2 text-sm">
@@ -264,7 +264,7 @@ onMounted(async () => {
           <button class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer" @click="showForm = false">Batal</button>
           <button
             :disabled="saving || !form.supplier_id || !form.warehouse_id"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
+            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
             @click="createOrder"
           >{{ saving ? 'Menyimpan...' : 'Buat PO' }}</button>
         </div>

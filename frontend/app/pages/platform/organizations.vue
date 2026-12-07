@@ -207,7 +207,7 @@ onMounted(() => {
     <header class="bg-slate-900 text-white">
       <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-black">P</div>
+          <div class="w-9 h-9 rounded-lg bg-teal-600 flex items-center justify-center font-black">P</div>
           <div>
             <div class="font-bold text-sm leading-tight">Panel Platform SaaS</div>
             <div class="text-[11px] text-slate-400">Manajemen Tenant Organisasi</div>
@@ -234,7 +234,7 @@ onMounted(() => {
           </p>
         </div>
         <button
-          class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
+          class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
           @click="showCreateModal = true"
         >
           + Onboarding Tenant Baru
@@ -399,7 +399,7 @@ onMounted(() => {
             </button>
             <button
               :disabled="submitting || !form.name || !form.code || !form.admin_name || !form.admin_email"
-              class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
+              class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
               @click="submitOnboarding"
             >
               {{ submitting ? 'Memproses...' : 'Daftarkan Organisasi' }}

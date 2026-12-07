@@ -28,7 +28,7 @@
             <button
               type="button"
               class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-              :class="!filterCategory ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              :class="!filterCategory ? 'text-teal-700 font-semibold' : 'text-slate-600'"
               @click="selectCategory('')"
             >
               Semua Kategori
@@ -41,7 +41,7 @@
               :key="cat.id"
               type="button"
               class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-              :class="filterCategory === String(cat.id) ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              :class="filterCategory === String(cat.id) ? 'text-teal-700 font-semibold' : 'text-slate-600'"
               @click="selectCategory(cat.id)"
             >
               <span class="truncate text-left">{{ cat.name }}</span>
@@ -75,7 +75,7 @@
             <button
               type="button"
               class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-              :class="!filterBrand ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              :class="!filterBrand ? 'text-teal-700 font-semibold' : 'text-slate-600'"
               @click="selectBrand('')"
             >
               Semua Brand
@@ -88,7 +88,7 @@
               :key="b.id"
               type="button"
               class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-              :class="filterBrand === String(b.id) ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              :class="filterBrand === String(b.id) ? 'text-teal-700 font-semibold' : 'text-slate-600'"
               @click="selectBrand(b.id)"
             >
               <span class="truncate text-left">{{ b.name }}</span>
@@ -124,7 +124,7 @@
               :key="opt.value"
               type="button"
               class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-              :class="filterStatus === opt.value ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+              :class="filterStatus === opt.value ? 'text-teal-700 font-semibold' : 'text-slate-600'"
               @click="selectStatus(opt.value)"
             >
               {{ opt.label }}
@@ -160,7 +160,7 @@
         <NuxtLink
           v-if="can('product:create')"
           to="/admin/catalog/products/create"
-          class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
+          class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
@@ -173,7 +173,7 @@
     <!-- Table -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <div v-if="loading" class="flex items-center justify-center h-48">
-        <div class="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+        <div class="animate-spin w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full"></div>
       </div>
 
       <table v-else class="w-full">
@@ -216,7 +216,7 @@
             <td class="px-6 py-4 text-center">
               <span class="text-xs px-2 py-1 rounded-full font-medium"
                 :class="{
-                  'bg-blue-100 text-blue-700': product.type === 'STANDARD',
+                  'bg-teal-100 text-teal-700': product.type === 'STANDARD',
                   'bg-purple-100 text-purple-700': product.type === 'VARIANT_PARENT',
                   'bg-amber-100 text-amber-700': product.type === 'COMBO',
                   'bg-slate-100 text-slate-700': product.type === 'INGREDIENT',
@@ -236,7 +236,7 @@
                 <NuxtLink
                   v-if="canEditProduct(product)"
                   :to="`/admin/catalog/products/${product.id}/edit`"
-                  class="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                  class="text-sm text-teal-600 hover:text-teal-800 font-medium"
                 >Edit</NuxtLink>
                 <button
                   v-if="canDeleteProduct(product)"

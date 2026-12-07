@@ -111,7 +111,7 @@ onMounted(async () => {
         <div style="display: flex; gap: 8px; margin-bottom: 8px;">
           <input v-model="newRegisterNumber" placeholder="No (REG-02)" style="width: 100px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
           <input v-model="newRegisterName" placeholder="Nama Kasir (Kasir Bar)" style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
-          <button type="button" @click="handleCreateRegister" style="background: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 4px; font-weight: 600; cursor: pointer;">
+          <button type="button" @click="handleCreateRegister" style="background: #0d9488; color: white; border: none; padding: 8px 14px; border-radius: 4px; font-weight: 600; cursor: pointer;">
             Tambah
           </button>
         </div>

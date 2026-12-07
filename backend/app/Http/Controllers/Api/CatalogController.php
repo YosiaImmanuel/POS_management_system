@@ -281,7 +281,7 @@ class CatalogController extends Controller
             'base_cost'           => 'numeric|min:0',
             'base_price'          => 'required|numeric|min:0',
             'unit'                => 'string|max:20',
-            'image_url'           => 'nullable|url',
+            'image_url'           => 'nullable|string|max:500',
             'is_track_stock'      => 'boolean',
             'tax_included'        => 'boolean',
             'is_active'           => 'boolean',
@@ -321,7 +321,7 @@ class CatalogController extends Controller
             'base_cost'           => 'numeric|min:0',
             'base_price'          => 'numeric|min:0',
             'unit'                => 'string|max:20',
-            'image_url'           => 'nullable|url',
+            'image_url'           => 'nullable|string|max:500',
             'is_track_stock'      => 'boolean',
             'tax_included'        => 'boolean',
             'is_active'           => 'boolean',
@@ -345,6 +345,24 @@ class CatalogController extends Controller
         $updated = $this->catalogService->upsertProduct($validated, $product);
 
         return response()->json(['data' => $updated]);
+    }
+
+    public function uploadProductImage(Request $request): JsonResponse
+    {
+        $request->validate([
+            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ]);
+
+        $path = $request->file('image')->store('products', 'public');
+        $url = asset('storage/' . $path);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'image_url' => $url,
+                'path' => $path,
+            ],
+        ]);
     }
 
     public function destroyProduct(int $id): JsonResponse

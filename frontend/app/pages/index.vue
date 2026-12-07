@@ -144,7 +144,7 @@ onMounted(async () => {
         </div>
         <button
           type="button"
-          class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition"
+          class="px-4 py-2 bg-teal-600 text-white text-sm font-semibold rounded-xl hover:bg-teal-700 transition"
           @click="fetchSummary"
         >
           Terapkan

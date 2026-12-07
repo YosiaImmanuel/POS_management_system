@@ -127,7 +127,7 @@ onMounted(() => {
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Kelola Metode Pembayaran</h1>
       <button
-        class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         :disabled="remainingTypes.length === 0"
         @click="openAddModal"
       >
@@ -246,7 +246,7 @@ onMounted(() => {
           </button>
           <button
             :disabled="submitting || !form.type || !form.name"
-            class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
+            class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
             @click="submitAdd"
           >
             {{ submitting ? 'Menyimpan...' : 'Simpan' }}

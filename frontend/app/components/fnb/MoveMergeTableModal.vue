@@ -36,7 +36,7 @@ async function submit() {
       <select v-if="mode === 'move'" v-model="targetTableId" class="mt-5 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm"><option :value="null">Pilih meja</option><option v-for="table in availableTables" :key="table.id" :value="table.id">Meja {{ table.table_number }}</option></select>
       <select v-else v-model="sourceOrderId" class="mt-5 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm"><option :value="null">Pilih pesanan</option><option v-for="table in occupiedOrders" :key="table.current_order_id" :value="table.current_order_id">Meja {{ table.table_number }} · Order #{{ table.current_order_id }}</option></select>
       <p v-if="error" class="mt-3 text-sm font-semibold text-rose-600">{{ error }}</p>
-      <button class="mt-5 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="loading || (mode === 'move' ? !targetTableId : !sourceOrderId)" @click="submit">{{ loading ? 'Memproses...' : 'Konfirmasi' }}</button>
+      <button class="mt-5 w-full rounded-xl bg-teal-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-40" :disabled="loading || (mode === 'move' ? !targetTableId : !sourceOrderId)" @click="submit">{{ loading ? 'Memproses...' : 'Konfirmasi' }}</button>
     </div>
   </div>
 </template>

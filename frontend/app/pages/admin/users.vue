@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
       <button
         v-if="can('user:create')"
         type="button"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
         @click="openCreate"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -401,7 +401,7 @@ onBeforeUnmount(() => {
               Filter
               <span
                 v-if="activeFilterCount"
-                class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-blue-600 text-white text-[10px] font-bold"
+                class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-teal-600 text-white text-[10px] font-bold"
               >
                 {{ activeFilterCount }}
               </span>
@@ -587,7 +587,7 @@ onBeforeUnmount(() => {
               v-else
               type="button"
               class="w-8 h-8 rounded-lg text-xs font-semibold transition"
-              :class="item === page ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+              :class="item === page ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
               @click="goToPage(item)"
             >
               {{ pad(item) }}
@@ -751,7 +751,7 @@ onBeforeUnmount(() => {
 
           <div style="display: flex; justify-content: flex-end; gap: 8px;">
             <button type="button" @click="showModal = false" style="background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Batal</button>
-            <button type="submit" :disabled="saving" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+            <button type="submit" :disabled="saving" style="background: #0d9488; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">
               {{ saving ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Simpan') }}
             </button>
           </div>

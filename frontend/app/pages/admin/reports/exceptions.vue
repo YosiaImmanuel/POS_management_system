@@ -118,7 +118,7 @@ const formatCurrency = (amount: number) => {
           type="button"
           @click="activeTab = 'void_items'"
           class="pb-3 px-4 text-xs font-bold transition border-b-2 whitespace-nowrap cursor-pointer"
-          :class="activeTab === 'void_items' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+          :class="activeTab === 'void_items' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
         >
           Void Item Kasir ({{ reportData.void_items.length }})
         </button>
@@ -126,7 +126,7 @@ const formatCurrency = (amount: number) => {
           type="button"
           @click="activeTab = 'cancelled_orders'"
           class="pb-3 px-4 text-xs font-bold transition border-b-2 whitespace-nowrap cursor-pointer"
-          :class="activeTab === 'cancelled_orders' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+          :class="activeTab === 'cancelled_orders' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
         >
           Pesanan Dibatalkan ({{ reportData.cancelled_orders.length }})
         </button>
@@ -134,7 +134,7 @@ const formatCurrency = (amount: number) => {
           type="button"
           @click="activeTab = 'refunds'"
           class="pb-3 px-4 text-xs font-bold transition border-b-2 whitespace-nowrap cursor-pointer"
-          :class="activeTab === 'refunds' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+          :class="activeTab === 'refunds' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
         >
           Pengembalian Dana / Refund ({{ reportData.refunded_payments.length }})
         </button>
@@ -142,7 +142,7 @@ const formatCurrency = (amount: number) => {
           type="button"
           @click="activeTab = 'shift_discrepancies'"
           class="pb-3 px-4 text-xs font-bold transition border-b-2 whitespace-nowrap cursor-pointer"
-          :class="activeTab === 'shift_discrepancies' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+          :class="activeTab === 'shift_discrepancies' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
         >
           Selisih Kasir ({{ reportData.shift_discrepancies.length }})
         </button>
@@ -150,7 +150,7 @@ const formatCurrency = (amount: number) => {
           type="button"
           @click="activeTab = 'approvals'"
           class="pb-3 px-4 text-xs font-bold transition border-b-2 whitespace-nowrap cursor-pointer"
-          :class="activeTab === 'approvals' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+          :class="activeTab === 'approvals' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
         >
           Otorisasi Supervisor ({{ reportData.approval_requests.length }})
         </button>

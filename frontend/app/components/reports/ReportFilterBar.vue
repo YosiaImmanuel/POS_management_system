@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
               :key="preset.key"
               type="button"
               class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg transition"
-              :class="activePreset === preset.key ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+              :class="activePreset === preset.key ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
               @click="applyPreset(preset.key); closePanels()"
             >
               {{ preset.label }}
@@ -282,7 +282,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-            :class="!selectedOutletId ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+            :class="!selectedOutletId ? 'text-teal-700 font-semibold' : 'text-slate-600'"
             @click="selectOutlet(null)"
           >
             Semua Cabang
@@ -296,7 +296,7 @@ onBeforeUnmount(() => {
             :key="outlet.id"
             type="button"
             class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-            :class="selectedOutletId === outlet.id ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+            :class="selectedOutletId === outlet.id ? 'text-teal-700 font-semibold' : 'text-slate-600'"
             @click="selectOutlet(outlet.id)"
           >
             <span class="truncate text-left">{{ outlet.name }}</span>

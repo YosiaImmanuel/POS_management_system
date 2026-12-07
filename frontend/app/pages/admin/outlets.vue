@@ -197,7 +197,7 @@ onMounted(() => {
         </h1>
         <button
           v-if="can('outlet:manage')"
-          class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
+          class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
           @click="openCreate"
         >
           + Tambah Outlet Baru
@@ -336,7 +336,7 @@ onMounted(() => {
             <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showCreateModal = false">
               Batal
             </button>
-            <button type="submit" :disabled="submitting" class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition">
+            <button type="submit" :disabled="submitting" class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition">
               {{ submitting ? 'Menyimpan...' : 'Simpan (DRAFT)' }}
             </button>
           </div>
@@ -422,7 +422,7 @@ onMounted(() => {
             <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showEditModal = false">
               Batal
             </button>
-            <button type="submit" :disabled="submitting" class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition">
+            <button type="submit" :disabled="submitting" class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition">
               {{ submitting ? 'Menyimpan...' : 'Simpan Perubahan' }}
             </button>
           </div>

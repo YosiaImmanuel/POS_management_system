@@ -2,7 +2,7 @@
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Modifier & Opsi Pilihan</h1>
-      <button @click="openCreate" class="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors">
+      <button @click="openCreate" class="px-4 py-2 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 transition-colors">
         + Tambah Modifier Group
       </button>
     </div>
@@ -23,7 +23,7 @@
             </p>
           </div>
           <div class="flex gap-2">
-            <button @click="openEdit(group)" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+            <button @click="openEdit(group)" class="text-xs text-teal-600 hover:text-teal-800 font-medium">Edit</button>
             <button @click="deleteGroup(group)" class="text-xs text-red-500 hover:text-red-700 font-medium">Hapus</button>
           </div>
         </div>
@@ -84,7 +84,7 @@
           <div class="border-t border-slate-100 pt-4">
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-medium text-slate-800">Opsi</h3>
-              <button type="button" @click="addOption" class="text-sm text-blue-600 hover:text-blue-800 font-medium">+ Tambah Opsi</button>
+              <button type="button" @click="addOption" class="text-sm text-teal-600 hover:text-teal-800 font-medium">+ Tambah Opsi</button>
             </div>
             <div v-for="(opt, i) in form.options" :key="i" class="flex gap-2 mb-2 items-center">
               <input v-model="opt.name" type="text" placeholder="Nama opsi" required class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none" />
@@ -96,7 +96,7 @@
           <div v-if="formError" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{{ formError }}</div>
           <div class="flex gap-3 pt-2">
             <button type="button" @click="showModal = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors">
+            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50 transition-colors">
               {{ saving ? 'Menyimpan...' : 'Simpan' }}
             </button>
           </div>

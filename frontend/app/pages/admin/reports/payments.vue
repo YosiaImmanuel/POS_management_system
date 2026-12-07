@@ -153,7 +153,7 @@ const formatCurrency = (amount: number) => {
                 <td class="py-3 px-4 text-center">
                   <div class="font-bold text-slate-800">{{ m.share_percent }}%</div>
                   <div class="w-16 bg-slate-100 rounded-full h-1.5 mx-auto mt-1 overflow-hidden">
-                    <div class="bg-blue-600 h-1.5 rounded-full" :style="{ width: `${m.share_percent}%` }"></div>
+                    <div class="bg-teal-600 h-1.5 rounded-full" :style="{ width: `${m.share_percent}%` }"></div>
                   </div>
                 </td>
               </tr>

@@ -5,7 +5,7 @@
       <button
         v-if="can('customer:create')"
         @click="openCreate"
-        class="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
+        class="px-4 py-2 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 transition-colors"
       >
         + Tambah Pelanggan
       </button>
@@ -56,7 +56,7 @@
             </td>
             <td class="px-6 py-4">
               <div v-if="can('customer:update') || can('customer:delete')" class="flex gap-2 justify-end">
-                <button v-if="can('customer:update')" @click="openEdit(customer)" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+                <button v-if="can('customer:update')" @click="openEdit(customer)" class="text-sm text-teal-600 hover:text-teal-800 font-medium">Edit</button>
                 <button v-if="can('customer:delete')" @click="deleteCustomer(customer)" class="text-sm text-red-500 hover:text-red-700 font-medium">Hapus</button>
               </div>
             </td>
@@ -121,7 +121,7 @@
           <div v-if="formError" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{{ formError }}</div>
           <div class="flex gap-3 pt-2">
             <button type="button" @click="showModal = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors">
+            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50 transition-colors">
               {{ saving ? 'Menyimpan...' : 'Simpan' }}
             </button>
           </div>

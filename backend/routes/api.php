@@ -131,6 +131,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/import', [CatalogController::class, 'importProducts'])->middleware(CheckUserPermission::class . ':product:create');
             Route::get('/', [CatalogController::class, 'indexProducts'])->middleware(CheckUserPermission::class . ':product:view');
             Route::post('/', [CatalogController::class, 'storeProduct'])->middleware(CheckUserPermission::class . ':product:create');
+            Route::post('/upload-image', [CatalogController::class, 'uploadProductImage'])->middleware(CheckUserPermission::class . ':product:create');
             Route::get('/{id}', [CatalogController::class, 'showProduct'])->middleware(CheckUserPermission::class . ':product:view');
             Route::put('/{id}', [CatalogController::class, 'updateProduct'])->middleware(CheckUserPermission::class . ':product:update');
             Route::delete('/{id}', [CatalogController::class, 'destroyProduct'])->middleware(CheckUserPermission::class . ':product:delete');

@@ -103,7 +103,7 @@ onMounted(() => {
         <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Kelola Brand</h1>
         <button
           v-if="can('org:manage')"
-          class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
+          class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
           @click="openAdd"
         >
           + Tambah Brand
@@ -199,7 +199,7 @@ onMounted(() => {
           </button>
           <button
             :disabled="submitting || !form.name || !form.code"
-            class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
+            class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
             @click="submit"
           >
             {{ submitting ? 'Menyimpan...' : 'Simpan' }}

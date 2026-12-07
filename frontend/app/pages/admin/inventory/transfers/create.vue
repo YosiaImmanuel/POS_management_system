@@ -34,7 +34,7 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
         <div class="flex items-center justify-between mb-4">
           <h2 class="font-bold text-slate-900 text-base">Item yang Ditransfer</h2>
-          <button type="button" @click="addItem" class="text-xs font-bold text-blue-600 hover:text-blue-800">
+          <button type="button" @click="addItem" class="text-xs font-bold text-teal-600 hover:text-teal-800">
             + Tambah Baris
           </button>
         </div>
@@ -63,7 +63,7 @@
         <NuxtLink to="/admin/inventory/transfers" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl transition">
           Batal
         </NuxtLink>
-        <button type="submit" :disabled="submitting" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition shadow-xs">
+        <button type="submit" :disabled="submitting" class="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition shadow-xs">
           {{ submitting ? 'Membuat Transfer...' : 'Kirim Permintaan Transfer' }}
         </button>
       </div>

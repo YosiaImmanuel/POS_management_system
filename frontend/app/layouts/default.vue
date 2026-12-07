@@ -475,13 +475,13 @@ const handleLogout = async () => {
         >
           <div class="flex items-center gap-3 min-w-0" :class="isCollapsed ? 'justify-center' : ''">
             <!-- Avatar Placeholder Bundar -->
-            <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 group-hover:border-blue-500 group-hover:text-blue-600 group-hover:bg-blue-50 transition-all shadow-2xs">
+            <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 group-hover:border-teal-500 group-hover:text-teal-600 group-hover:bg-teal-50 transition-all shadow-2xs">
               {{ userInitials }}
             </div>
 
             <!-- Hanya Nama Saja (Tanpa Role) -->
             <div v-if="!isCollapsed" class="min-w-0">
-              <div class="text-xs font-bold text-slate-800 truncate group-hover:text-blue-600 transition-colors">
+              <div class="text-xs font-bold text-slate-800 truncate group-hover:text-teal-600 transition-colors">
                 {{ user?.name || 'Pengguna' }}
               </div>
             </div>
@@ -592,7 +592,7 @@ const handleLogout = async () => {
         <NuxtLink
           v-if="can('pos:access')"
           to="/pos"
-          class="text-xs bg-blue-600 text-white font-bold px-3 py-1.5 rounded-lg shadow-xs"
+          class="text-xs bg-teal-600 text-white font-bold px-3 py-1.5 rounded-lg shadow-xs"
         >
           POS
         </NuxtLink>

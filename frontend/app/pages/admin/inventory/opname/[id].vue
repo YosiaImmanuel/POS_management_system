@@ -37,7 +37,7 @@
             v-if="canEdit"
             @click="saveItems"
             :disabled="saving"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition"
+            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition"
           >
             {{ saving ? 'Menyimpan...' : 'Simpan Hasil Hitung' }}
           </button>

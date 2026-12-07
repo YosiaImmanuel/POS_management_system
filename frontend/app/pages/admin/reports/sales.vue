@@ -156,7 +156,7 @@ const formatCurrency = (amount: number) => {
               class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100"
             >
               <div class="flex items-center gap-2.5">
-                <span class="w-3 h-3 rounded-full" :class="item.order_type === 'DINE_IN' ? 'bg-blue-600' : item.order_type === 'TAKE_AWAY' ? 'bg-amber-500' : 'bg-emerald-500'"></span>
+                <span class="w-3 h-3 rounded-full" :class="item.order_type === 'DINE_IN' ? 'bg-teal-600' : item.order_type === 'TAKE_AWAY' ? 'bg-amber-500' : 'bg-emerald-500'"></span>
                 <span class="font-bold text-xs text-slate-800">{{ item.order_type.replace('_', ' ') }}</span>
               </div>
               <div class="text-right">
@@ -181,7 +181,7 @@ const formatCurrency = (amount: number) => {
                 <div class="text-[11px] text-slate-500">{{ outlet.total_orders }} pesanan selesai</div>
               </div>
               <div class="text-right">
-                <div class="font-black text-xs text-blue-600">{{ formatCurrency(outlet.net_sales) }}</div>
+                <div class="font-black text-xs text-teal-600">{{ formatCurrency(outlet.net_sales) }}</div>
               </div>
             </div>
           </div>
@@ -215,7 +215,7 @@ const formatCurrency = (amount: number) => {
                 <td class="py-3 px-4 text-center font-bold text-slate-700">{{ day.total_orders }}</td>
                 <td class="py-3 px-4 text-right text-slate-600">{{ formatCurrency(day.gross_sales) }}</td>
                 <td class="py-3 px-4 text-right text-rose-600">{{ formatCurrency(day.discount_amount) }}</td>
-                <td class="py-3 px-4 text-right font-black text-blue-600">{{ formatCurrency(day.net_sales) }}</td>
+                <td class="py-3 px-4 text-right font-black text-teal-600">{{ formatCurrency(day.net_sales) }}</td>
               </tr>
             </tbody>
           </table>

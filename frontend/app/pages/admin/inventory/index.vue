@@ -64,7 +64,7 @@
               aria-label="Filter"
               class="relative p-2 rounded-lg transition"
               :class="stockFilter.low_stock
-                ? 'text-blue-600 bg-blue-50'
+                ? 'text-teal-600 bg-teal-50'
                 : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'"
               @click="toggleStockFilter"
             >
@@ -73,7 +73,7 @@
               </svg>
               <span
                 v-if="stockFilter.low_stock"
-                class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-blue-600"
+                class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-teal-600"
               />
             </button>
 
@@ -113,7 +113,7 @@
               <button
                 type="button"
                 class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-                :class="!stockFilter.warehouse_id ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                :class="!stockFilter.warehouse_id ? 'text-teal-700 font-semibold' : 'text-slate-600'"
                 @click="selectStockWarehouse('')"
               >
                 Semua Gudang
@@ -126,7 +126,7 @@
                 :key="w.id"
                 type="button"
                 class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-                :class="stockFilter.warehouse_id === String(w.id) ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                :class="stockFilter.warehouse_id === String(w.id) ? 'text-teal-700 font-semibold' : 'text-slate-600'"
                 @click="selectStockWarehouse(w.id)"
               >
                 <span class="truncate text-left">{{ w.name }}</span>
@@ -140,7 +140,7 @@
           <button
             v-if="can('inventory:adjust')"
             @click="openAdjust"
-            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+            class="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-semibold hover:bg-teal-700 transition-colors"
           >
             + Penyesuaian Stok
           </button>
@@ -204,7 +204,7 @@
               <button
                 type="button"
                 class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-                :class="!movementFilter.warehouse_id ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                :class="!movementFilter.warehouse_id ? 'text-teal-700 font-semibold' : 'text-slate-600'"
                 @click="selectMovementWarehouse('')"
               >
                 Semua Gudang
@@ -217,7 +217,7 @@
                 :key="w.id"
                 type="button"
                 class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-                :class="movementFilter.warehouse_id === String(w.id) ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                :class="movementFilter.warehouse_id === String(w.id) ? 'text-teal-700 font-semibold' : 'text-slate-600'"
                 @click="selectMovementWarehouse(w.id)"
               >
                 <span class="truncate text-left">{{ w.name }}</span>
@@ -248,7 +248,7 @@
               <button
                 type="button"
                 class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-                :class="!movementFilter.type ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                :class="!movementFilter.type ? 'text-teal-700 font-semibold' : 'text-slate-600'"
                 @click="selectMovementType('')"
               >
                 Semua Tipe
@@ -261,7 +261,7 @@
                 :key="type"
                 type="button"
                 class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-                :class="movementFilter.type === type ? 'text-blue-700 font-semibold' : 'text-slate-600'"
+                :class="movementFilter.type === type ? 'text-teal-700 font-semibold' : 'text-slate-600'"
                 @click="selectMovementType(type)"
               >
                 {{ type }}
@@ -278,7 +278,7 @@
           <NuxtLink
             v-if="can('inventory:transfer')"
             to="/admin/inventory/transfers/create"
-            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+            class="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-semibold hover:bg-teal-700 transition-colors"
           >
             + Buat Transfer
           </NuxtLink>
@@ -289,7 +289,7 @@
           <button
             v-if="can('inventory:opname')"
             @click="openOpname"
-            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+            class="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-semibold hover:bg-teal-700 transition-colors"
           >
             + Buat Opname
           </button>
@@ -549,7 +549,7 @@
           </div>
           <div class="flex gap-3 pt-2">
             <button type="button" @click="showAdjust = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50">
+            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50">
               {{ saving ? 'Menyimpan...' : 'Simpan' }}
             </button>
           </div>
@@ -606,7 +606,7 @@
           </div>
           <div class="flex gap-3 pt-2">
             <button type="button" @click="showOpname = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50">
+            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50">
               {{ saving ? 'Membuat...' : 'Buat Opname' }}
             </button>
           </div>

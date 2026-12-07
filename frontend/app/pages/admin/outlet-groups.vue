@@ -129,7 +129,7 @@ onMounted(() => {
         <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Kelompok Outlet (PRD-02)</h1>
         <button
           v-if="canManage"
-          class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
+          class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
           @click="openAdd"
         >
           + Tambah Kelompok
@@ -162,7 +162,7 @@ onMounted(() => {
                 <div v-if="group.description" class="text-xs text-slate-500">{{ group.description }}</div>
               </td>
               <td class="px-6 py-4 text-center">
-                <span class="inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700">
+                <span class="inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700">
                   {{ group.outlets_count }}
                 </span>
               </td>
@@ -245,7 +245,7 @@ onMounted(() => {
             <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showModal = false">
               Batal
             </button>
-            <button type="submit" :disabled="submitting || !form.name || !form.code" class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition">
+            <button type="submit" :disabled="submitting || !form.name || !form.code" class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition">
               {{ submitting ? 'Menyimpan...' : 'Simpan' }}
             </button>
           </div>

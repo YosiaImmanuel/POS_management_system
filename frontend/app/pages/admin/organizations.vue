@@ -135,7 +135,7 @@ onMounted(() => {
         <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Struktur Organisasi</h1>
         <button
           v-if="canCreateOrg"
-          class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
+          class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition shadow-sm"
           @click="openCreateModal"
         >
           + Tambah Organisasi Baru
@@ -222,7 +222,7 @@ onMounted(() => {
               <button
                 type="submit"
                 :disabled="saving"
-                class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition"
+                class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition"
               >
                 {{ saving ? 'Menyimpan...' : 'Simpan' }}
               </button>
@@ -325,7 +325,7 @@ onMounted(() => {
             </button>
             <button
               :disabled="creating || !createForm.name || !createForm.code || !createForm.admin_name || !createForm.admin_email"
-              class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
+              class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
               @click="submitCreate"
             >
               {{ creating ? 'Membuat...' : 'Buat Organisasi' }}
@@ -346,7 +346,7 @@ onMounted(() => {
           </div>
           <div class="flex justify-end mt-7">
             <button
-              class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition"
+              class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition"
               @click="closeCreateModal"
             >
               Selesai

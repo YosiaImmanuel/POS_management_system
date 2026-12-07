@@ -94,7 +94,7 @@ onMounted(load)
       <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Suppliers</h1>
       <button
         v-if="can('purchasing:manage')"
-        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+        class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
         @click="openCreate"
       >+ Supplier Baru</button>
     </header>
@@ -145,7 +145,7 @@ onMounted(load)
                 >{{ s.is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
               </td>
               <td v-if="can('purchasing:manage')" class="px-4 py-3 text-right space-x-2">
-                <button class="text-xs font-bold text-blue-600 hover:underline cursor-pointer" @click="openEdit(s)">Edit</button>
+                <button class="text-xs font-bold text-teal-600 hover:underline cursor-pointer" @click="openEdit(s)">Edit</button>
                 <button class="text-xs font-bold text-slate-500 hover:underline cursor-pointer" @click="toggleActive(s)">
                   {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                 </button>
@@ -200,7 +200,7 @@ onMounted(load)
           <button class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer" @click="showForm = false">Batal</button>
           <button
             :disabled="saving || !form.code || !form.name"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
+            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
             @click="save"
           >{{ saving ? 'Menyimpan...' : 'Simpan' }}</button>
         </div>

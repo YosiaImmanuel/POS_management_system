@@ -67,6 +67,35 @@
             </select>
           </div>
           <div class="col-span-2">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Gambar Produk (opsional)</label>
+            <div class="flex items-center gap-4">
+              <div class="w-20 h-20 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                <img v-if="form.image_url" :src="form.image_url" alt="Preview" class="w-full h-full object-cover" />
+                <AppIcon v-else name="tag" class="w-7 h-7 text-slate-300" />
+              </div>
+              <div class="flex-1 space-y-1.5">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/jpg,image/webp"
+                  @change="handleImageUpload"
+                  :disabled="uploadingImage"
+                  class="block w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer"
+                />
+                <p class="text-xs text-slate-400">
+                  {{ uploadingImage ? 'Mengunggah gambar...' : 'Format JPG, PNG, atau WEBP (maks. 2MB).' }}
+                </p>
+                <button
+                  v-if="form.image_url"
+                  type="button"
+                  @click="form.image_url = ''"
+                  class="text-xs text-rose-600 hover:underline font-medium cursor-pointer"
+                >
+                  Hapus gambar
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="col-span-2">
             <label class="block text-sm font-medium text-slate-700 mb-1">Deskripsi</label>
             <textarea v-model="form.description" rows="3" class="input-field resize-none" placeholder="Deskripsi singkat produk..."></textarea>
           </div>
@@ -126,7 +155,7 @@
                 type="button"
                 :disabled="row.saving"
                 @click="saveOutletPrice(row)"
-                class="px-3 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
+                class="px-3 py-2 bg-teal-600 text-white text-xs font-bold rounded-lg hover:bg-teal-700 disabled:opacity-50 transition-colors cursor-pointer"
               >
                 {{ row.saving ? '...' : 'Simpan' }}
               </button>
@@ -199,7 +228,7 @@
         <NuxtLink to="/admin/catalog/products" class="px-6 py-3 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
           Batal
         </NuxtLink>
-        <button type="submit" :disabled="saving" class="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors">
+        <button type="submit" :disabled="saving" class="px-6 py-3 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50 transition-colors">
           <span v-if="saving">Menyimpan...</span>
           <span v-else>{{ isEdit ? 'Update Produk' : 'Simpan Produk' }}</span>
         </button>
@@ -305,6 +334,30 @@ async function saveOutletPrice(row: any) {
   }
 }
 
+const uploadingImage = ref(false)
+
+async function handleImageUpload(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  uploadingImage.value = true
+  try {
+    const formData = new FormData()
+    formData.append('image', file)
+    const res = await $api('/products/upload-image', {
+      method: 'POST',
+      body: formData,
+    })
+    form.value.image_url = res.data.image_url
+  } catch (e: any) {
+    alert(e?.data?.message ?? 'Gagal mengunggah gambar.')
+  } finally {
+    uploadingImage.value = false
+    input.value = ''
+  }
+}
+
 const form = ref({
   name: '',
   sku: '',
@@ -315,6 +368,7 @@ const form = ref({
   base_price: 0,
   base_cost: 0,
   unit: 'PCS',
+  image_url: '',
   description: '',
   is_track_stock: true,
   tax_included: false,
@@ -350,6 +404,7 @@ onMounted(async () => {
       base_price: p.base_price,
       base_cost: p.base_cost,
       unit: p.unit,
+      image_url: p.image_url ?? '',
       description: p.description ?? '',
       is_track_stock: p.is_track_stock,
       tax_included: p.tax_included,
