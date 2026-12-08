@@ -155,9 +155,9 @@
           <div class="flex items-center gap-1">
             <button
               type="button"
-              @click="showHoldModal = true"
+              @click="openHoldFromCart"
               class="flex items-center justify-center w-7 h-7 rounded-lg text-teal-600 hover:text-teal-700 hover:bg-teal-100 active:scale-95 transition cursor-pointer"
-              title="Tahan atau Buka Pesanan Tertahan"
+              title="Tahan Keranjang Saat Ini"
             >
               <svg
                 class="w-4 h-4"
@@ -426,6 +426,7 @@
 
     <HoldOrderModal
       :show="showHoldModal"
+      :initial-mode="holdModalMode"
       :has-active-cart="cart.items.length > 0"
       :cart-data="{ items: cart.items, customer_id: cart.customerId, order_type: cart.orderType }"
       :register-id="registerId"
@@ -433,6 +434,54 @@
       @held="onOrderHeld"
       @resumed="onOrderResumed"
     />
+
+    <!-- Toast Alert Notification (POS) -->
+    <div
+      v-if="posAlert"
+      class="fixed top-5 right-5 z-[60] w-full max-w-sm bg-white border border-slate-200 border-l-4 rounded-xl shadow-lg p-4 flex items-start gap-3"
+      :class="{
+        'border-l-emerald-500': posAlert.type === 'success',
+        'border-l-blue-500': posAlert.type === 'info',
+        'border-l-amber-500': posAlert.type === 'warning',
+        'border-l-rose-500': posAlert.type === 'error',
+      }"
+    >
+      <div
+        class="shrink-0 mt-0.5"
+        :class="{
+          'text-emerald-600': posAlert.type === 'success',
+          'text-blue-600': posAlert.type === 'info',
+          'text-amber-500': posAlert.type === 'warning',
+          'text-rose-600': posAlert.type === 'error',
+        }"
+      >
+        <AppIcon
+          :name="posAlert.type === 'success' ? 'check' : posAlert.type === 'warning' ? 'alert' : posAlert.type === 'error' ? 'x' : 'info'"
+          class="w-5 h-5"
+        />
+      </div>
+      <div class="flex-1 min-w-0">
+        <div
+          class="text-sm font-semibold leading-snug"
+          :class="{
+            'text-emerald-700': posAlert.type === 'success',
+            'text-blue-700': posAlert.type === 'info',
+            'text-amber-700': posAlert.type === 'warning',
+            'text-rose-700': posAlert.type === 'error',
+          }"
+        >
+          {{ posAlert.title }}
+        </div>
+        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">{{ posAlert.message }}</p>
+      </div>
+      <button
+        type="button"
+        @click="posAlert = null"
+        class="shrink-0 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+      >
+        <AppIcon name="x" class="w-4 h-4" />
+      </button>
+    </div>
 
     <ActiveOrdersModal
       ref="activeOrdersRef"
@@ -567,7 +616,7 @@
         <!-- Held Orders -->
         <button
           type="button"
-          @click="showHoldModal = true; isPosDrawerOpen = false"
+          @click="holdModalMode = 'list'; showHoldModal = true; isPosDrawerOpen = false"
           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition text-left cursor-pointer"
         >
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -729,6 +778,35 @@ const showReceipt = ref(false)
 const showCashInOut = ref(false)
 const showShiftSummary = ref(false)
 const showHoldModal = ref(false)
+const holdModalMode = ref<'list' | 'hold'>('list')
+
+const posAlert = ref<{
+  type: 'success' | 'info' | 'warning' | 'error'
+  title: string
+  message: string
+} | null>(null)
+let posAlertTimer: ReturnType<typeof setTimeout> | null = null
+
+function showPosAlert(
+  type: 'success' | 'info' | 'warning' | 'error',
+  title: string,
+  message: string,
+) {
+  posAlert.value = { type, title, message }
+  if (posAlertTimer) clearTimeout(posAlertTimer)
+  posAlertTimer = setTimeout(() => {
+    posAlert.value = null
+  }, 3500)
+}
+
+function openHoldFromCart() {
+  if (cart.items.length === 0) {
+    showPosAlert('warning', 'Keranjang Masih Kosong', 'Pilih produk terlebih dahulu sebelum menahan pesanan.')
+    return
+  }
+  holdModalMode.value = 'hold'
+  showHoldModal.value = true
+}
 const showActiveOrders = ref(false)
 const showSplitBill = ref(false)
 const showSupervisorOverride = ref(false)
@@ -956,6 +1034,22 @@ function isOutOfStock(product: any) {
 function openModifierModal(product: any) {
   if (isOutOfStock(product)) {
     alert(`Stok ${product.name} habis di gudang outlet ini.`)
+    return
+  }
+
+  // Untuk outlet tipe RETAIL, langsung tambahkan ke keranjang tanpa membuka modal modifier/catatan.
+  if (isRetail.value) {
+    cart.addItem({
+      product_id: product.id,
+      variant_id: product.variant_id ?? null,
+      name: product.name,
+      quantity: 1,
+      unit_price: Number(product.price) || 0,
+      discount_amount: 0,
+      notes: '',
+      modifiers: [],
+      stock_available: product.stock_available ?? null,
+    })
     return
   }
 

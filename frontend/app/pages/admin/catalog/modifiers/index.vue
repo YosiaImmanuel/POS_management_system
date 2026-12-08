@@ -1,52 +1,202 @@
 <template>
-  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Modifier & Opsi Pilihan</h1>
-      <button @click="openCreate" class="px-4 py-2 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 transition-colors">
-        + Tambah Modifier Group
-      </button>
-    </div>
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto" @click="openPanel = null">
+    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight mb-4">Modifier & Opsi Pilihan</h1>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      <div v-for="group in modifierGroups" :key="group.id" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
-        <div class="flex items-start justify-between mb-3">
-          <div>
-            <h3 class="font-semibold text-slate-900">{{ group.name }}</h3>
-            <p class="text-[11px] text-indigo-600 mt-0.5">
-              {{ group.brand?.name ?? 'Katalog bersama' }}
-            </p>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Pilih {{ group.min_selection }}–{{ group.max_selection }} •
-              <span :class="group.is_required ? 'text-red-500' : 'text-slate-400'">
-                {{ group.is_required ? 'Wajib' : 'Opsional' }}
-              </span>
-            </p>
-          </div>
-          <div class="flex gap-2">
-            <button @click="openEdit(group)" class="text-xs text-teal-600 hover:text-teal-800 font-medium">Edit</button>
-            <button @click="deleteGroup(group)" class="text-xs text-red-500 hover:text-red-700 font-medium">Hapus</button>
+    <!-- Toolbar: filter di kiri, pencarian + aksi di kanan (di luar border tabel) -->
+    <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Aturan Pilih -->
+        <div class="relative" @click.stop>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition max-w-[16rem]"
+            @click="togglePanel('required')"
+          >
+            <AppIcon name="tag" class="w-4 h-4 text-slate-400 shrink-0" />
+            <span class="truncate">{{ requiredLabel }}</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            v-if="openPanel === 'required'"
+            class="absolute left-0 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+          >
+            <button
+              v-for="opt in [
+                { value: 'ALL', label: 'Semua Aturan' },
+                { value: 'REQUIRED', label: 'Wajib Dipilih' },
+                { value: 'OPTIONAL', label: 'Opsional' },
+              ]"
+              :key="opt.value"
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="requiredFilter === opt.value ? 'text-teal-700 font-semibold' : 'text-slate-600'"
+              @click="selectRequired(opt.value as any)"
+            >
+              <span>{{ opt.label }}</span>
+              <svg v-if="requiredFilter === opt.value" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
           </div>
         </div>
-        <div class="space-y-1.5">
-          <div
-            v-for="option in group.options"
-            :key="option.id"
-            class="flex items-center justify-between text-sm"
+
+        <!-- Brand (tanpa opsi Katalog Bersama, cukup Semua Brand) -->
+        <div v-if="!brandScoped" class="relative" @click.stop>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition max-w-[16rem]"
+            @click="togglePanel('brand')"
           >
-            <span class="text-slate-700">
-              <span v-if="option.is_default" class="text-blue-500 mr-1"></span>
-              {{ option.name }}
-            </span>
-            <span v-if="option.additional_price > 0" class="text-green-600 font-medium">
-              +{{ formatCurrency(option.additional_price) }}
-            </span>
-            <span v-else class="text-slate-400">Gratis</span>
+            <AppIcon name="store" class="w-4 h-4 text-slate-400 shrink-0" />
+            <span class="truncate">{{ brandLabel }}</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            v-if="openPanel === 'brand'"
+            class="absolute left-0 mt-2 w-56 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+          >
+            <button
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="brandFilter === 'ALL' ? 'text-teal-700 font-semibold' : 'text-slate-600'"
+              @click="selectBrand('ALL')"
+            >
+              <span>Semua Brand</span>
+              <svg v-if="brandFilter === 'ALL'" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+            <button
+              v-for="b in brands"
+              :key="b.id"
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="brandFilter === b.id ? 'text-teal-700 font-semibold' : 'text-slate-600'"
+              @click="selectBrand(b.id)"
+            >
+              <span class="truncate text-left">{{ b.name }}</span>
+              <svg v-if="brandFilter === b.id" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
-      <div v-if="modifierGroups.length === 0 && !loading" class="col-span-full flex flex-col items-center justify-center h-48 text-slate-400">
-        <div class="text-4xl mb-2"></div>
-        <div>Belum ada modifier group</div>
+
+      <!-- Search + Tambah Modifier Group di kanan -->
+      <div class="flex flex-1 items-center justify-end gap-2">
+        <div class="relative flex-1 sm:flex-initial sm:w-64">
+          <AppIcon name="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Cari nama group atau opsi..."
+            class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+          />
+        </div>
+        <button @click="openCreate" class="px-4 py-2 bg-teal-600 text-white text-sm rounded-lg font-semibold hover:bg-teal-700 transition-colors cursor-pointer shrink-0">
+          + Tambah Modifier Group
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabel Terstruktur -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div v-if="loading" class="p-12 text-center text-sm text-slate-400">
+        Memuat data modifier...
+      </div>
+
+      <div v-else-if="filteredGroups.length === 0" class="p-12 flex flex-col items-center justify-center text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+          <AppIcon name="tag" class="w-6 h-6" />
+        </div>
+        <div class="font-semibold text-slate-700 text-sm">
+          {{ modifierGroups.length === 0 ? 'Belum ada modifier group' : 'Tidak ada modifier yang sesuai filter' }}
+        </div>
+        <p class="text-xs text-slate-400 mt-1 mb-4">
+          {{ modifierGroups.length === 0 ? 'Tambahkan grup opsi seperti Ukuran Gelas atau Level Pedas untuk menu Anda.' : 'Coba ubah kata kunci pencarian atau filter.' }}
+        </p>
+        <button
+          v-if="modifierGroups.length === 0"
+          @click="openCreate"
+          class="px-4 py-2 bg-teal-600 text-white text-xs font-semibold rounded-xl hover:bg-teal-700 transition-colors cursor-pointer"
+        >
+          + Tambah Modifier Group
+        </button>
+      </div>
+
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="px-6 py-3.5">Nama Group & Brand</th>
+              <th class="px-6 py-3.5">Aturan Pilih</th>
+              <th class="px-6 py-3.5">Daftar Opsi & Harga</th>
+              <th class="px-6 py-3.5 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-sm">
+            <tr v-for="group in filteredGroups" :key="group.id" class="hover:bg-slate-50/70 transition-colors">
+              <td class="px-6 py-4 align-top">
+                <div class="font-semibold text-slate-900">{{ group.name }}</div>
+                <span
+                  class="inline-block mt-1 px-2 py-0.5 rounded-md text-[11px] font-medium"
+                  :class="group.brand ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'"
+                >
+                  {{ group.brand?.name ?? 'Katalog Bersama' }}
+                </span>
+              </td>
+              <td class="px-6 py-4 align-top whitespace-nowrap">
+                <span
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                  :class="group.is_required ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600'"
+                >
+                  {{ group.is_required ? 'Wajib' : 'Opsional' }}
+                </span>
+                <div class="text-xs text-slate-500 mt-1">
+                  Pilih {{ group.min_selection }}–{{ group.max_selection }}
+                </div>
+              </td>
+              <td class="px-6 py-4 align-top">
+                <div class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="option in group.options"
+                    :key="option.id"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border border-slate-200 bg-slate-50 text-slate-700"
+                  >
+                    <span class="font-medium">{{ option.name }}</span>
+                    <span v-if="option.additional_price > 0" class="text-teal-700 font-semibold">
+                      +{{ formatCurrency(option.additional_price) }}
+                    </span>
+                    <span v-else class="text-slate-400">Gratis</span>
+                  </span>
+                </div>
+              </td>
+              <td class="px-6 py-4 align-top text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
+                  <button
+                    @click="openEdit(group)"
+                    class="px-3 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    @click="deleteGroup(group)"
+                    class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -116,6 +266,50 @@ const { $api } = useNuxtApp()
 const { user } = useAuth()
 const modifierGroups = ref<any[]>([])
 const brands = ref<any[]>([])
+const searchQuery = ref('')
+const requiredFilter = ref<'ALL' | 'REQUIRED' | 'OPTIONAL'>('ALL')
+const brandFilter = ref<string | number>('ALL')
+const openPanel = ref<'required' | 'brand' | null>(null)
+
+const togglePanel = (panel: 'required' | 'brand') => {
+  openPanel.value = openPanel.value === panel ? null : panel
+}
+
+const selectRequired = (val: 'ALL' | 'REQUIRED' | 'OPTIONAL') => {
+  requiredFilter.value = val
+  openPanel.value = null
+}
+
+const selectBrand = (val: string | number) => {
+  brandFilter.value = val
+  openPanel.value = null
+}
+
+const requiredLabel = computed(() => {
+  if (requiredFilter.value === 'REQUIRED') return 'Wajib Dipilih'
+  if (requiredFilter.value === 'OPTIONAL') return 'Opsional'
+  return 'Semua Aturan'
+})
+
+const brandLabel = computed(() => {
+  if (brandFilter.value === 'ALL') return 'Semua Brand'
+  return brands.value.find((b: any) => Number(b.id) === Number(brandFilter.value))?.name ?? 'Semua Brand'
+})
+
+const filteredGroups = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return modifierGroups.value.filter((g: any) => {
+    if (requiredFilter.value === 'REQUIRED' && !g.is_required) return false
+    if (requiredFilter.value === 'OPTIONAL' && g.is_required) return false
+    if (brandFilter.value !== 'ALL' && Number(g.brand_id) !== Number(brandFilter.value)) {
+      return false
+    }
+    if (!q) return true
+    const matchName = g.name?.toLowerCase().includes(q)
+    const matchOption = (g.options || []).some((o: any) => o.name?.toLowerCase().includes(q))
+    return matchName || matchOption
+  })
+})
 
 // Brand Manager tidak memilih brand — backend mengisi brand-nya otomatis.
 const brandScoped = computed(() => {

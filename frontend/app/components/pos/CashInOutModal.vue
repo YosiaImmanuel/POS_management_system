@@ -1,111 +1,91 @@
 <template>
-  <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
-      <!-- Header -->
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-        <div class="flex items-center gap-2.5">
-          <div
-            class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm"
-            :class="type === 'CASH_IN' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'"
-          >
-            {{ type === 'CASH_IN' ? '' : '' }}
-          </div>
-          <div>
-            <h3 class="font-bold text-slate-900 text-base">
-              {{ type === 'CASH_IN' ? 'Kas Masuk (Cash In)' : 'Kas Keluar (Cash Out)' }}
-            </h3>
-            <p class="text-xs text-slate-500">Catat transaksi kas operasional kasir</p>
-          </div>
+  <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col border border-slate-200 p-6">
+      <!-- Title & Subtitle + Close Button -->
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h3 class="font-bold text-slate-900 text-lg leading-tight">
+            {{ type === 'CASH_IN' ? 'Kas Masuk' : 'Kas Keluar' }}
+          </h3>
+          <p class="text-xs text-slate-500 mt-1">Catat transaksi kas operasional kasir</p>
         </div>
         <button
           type="button"
           @click="$emit('close')"
-          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
         >
-          
+          <AppIcon name="x" class="w-4 h-4" />
         </button>
       </div>
 
       <!-- Form Body -->
-      <form @submit.prevent="submit" class="p-5 space-y-4">
+      <form @submit.prevent="submit" class="space-y-4">
         <!-- Type Selection Toggle -->
-        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-xl">
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200/60">
           <button
             type="button"
             @click="type = 'CASH_IN'"
-            class="py-2 text-xs font-bold rounded-lg transition"
-            :class="type === 'CASH_IN' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+            class="py-2 text-xs font-semibold rounded-md transition cursor-pointer"
+            :class="type === 'CASH_IN' ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
           >
-             Kas Masuk (+)
+            Kas Masuk
           </button>
           <button
             type="button"
             @click="type = 'CASH_OUT'"
-            class="py-2 text-xs font-bold rounded-lg transition"
+            class="py-2 text-xs font-semibold rounded-md transition cursor-pointer"
             :class="type === 'CASH_OUT' ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
           >
-             Kas Keluar (−)
+            Kas Keluar
           </button>
         </div>
 
         <!-- Amount -->
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Tunai (Rp) *</label>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Nominal Tunai*</label>
           <div class="relative">
-            <span class="absolute left-3.5 top-2.5 text-slate-400 font-bold text-sm">Rp</span>
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">Rp</span>
             <input
               v-model.number="amount"
               type="number"
               min="1"
               required
               placeholder="0"
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-2.5 text-base font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              class="w-full bg-white border border-slate-200 rounded-lg pl-10 pr-3.5 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
               autofocus
             />
-          </div>
-          <!-- Quick Amount Buttons -->
-          <div class="flex gap-2 mt-2">
-            <button
-              v-for="preset in [20000, 50000, 100000, 200000]"
-              :key="preset"
-              type="button"
-              @click="amount = preset"
-              class="px-2.5 py-1 bg-slate-100 hover:bg-teal-50 hover:text-teal-600 text-slate-600 text-xs font-semibold rounded-lg transition"
-            >
-              {{ (preset / 1000) }}rb
-            </button>
           </div>
         </div>
 
         <!-- Reason -->
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Alasan *</label>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Keterangan*</label>
           <input
             v-model="reason"
             type="text"
             required
-            placeholder="Contoh: Tambah modal koin, Beli es batu, dsb."
-            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+            placeholder="Keterangan.."
+            class="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
           />
         </div>
 
-        <div v-if="error" class="p-3 bg-rose-50 text-rose-600 text-xs rounded-xl font-medium">
+        <div v-if="error" class="p-3 bg-rose-50 border border-rose-200 text-rose-600 text-xs rounded-lg font-medium">
           {{ error }}
         </div>
 
-        <div class="pt-2 flex gap-2.5">
+        <!-- Footer Actions -->
+        <div class="pt-2 grid grid-cols-2 gap-3">
           <button
             type="button"
             @click="$emit('close')"
-            class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl transition"
+            class="py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition cursor-pointer"
           >
             Batal
           </button>
           <button
             type="submit"
             :disabled="loading || amount <= 0 || !reason.trim()"
-            class="flex-1 py-2.5 text-white text-xs font-bold rounded-xl shadow-xs transition disabled:opacity-50 cursor-pointer"
-            :class="type === 'CASH_IN' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'"
+            class="py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg shadow-xs transition disabled:opacity-50 cursor-pointer"
           >
             {{ loading ? 'Menyimpan...' : 'Simpan Transaksi Kas' }}
           </button>
