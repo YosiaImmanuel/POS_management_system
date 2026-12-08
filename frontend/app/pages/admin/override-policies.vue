@@ -67,7 +67,7 @@ onMounted(() => {
   <div class="min-h-screen bg-white">
     <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
       <div class="mb-6">
-        <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Kebijakan Override Outlet (PRD-02 BR-HQ-07)</h1>
+        <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Kebijakan Override Outlet</h1>
       </div>
 
       <div v-if="errorMessage" class="mt-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
