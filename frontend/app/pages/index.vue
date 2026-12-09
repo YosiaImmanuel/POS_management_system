@@ -95,6 +95,31 @@ const formatDateTime = (iso: string | null) => {
   return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }
 
+// Pencarian, filter, dan urutan tabel outlet
+const outletSearch = ref('')
+const outletFilter = ref('all')
+const outletSort = ref('default')
+
+const outletRows = computed(() => {
+  const keyword = outletSearch.value.trim().toLowerCase()
+  const result = (summary.value?.outlets ?? []).filter((o) => {
+    if (!o.name.toLowerCase().includes(keyword)) return false
+    if (outletFilter.value === 'active') return o.is_active
+    if (outletFilter.value === 'inactive') return !o.is_active
+    if (outletFilter.value === 'no_trx') return !o.has_transaction_today
+    return true
+  })
+
+  const time = (iso: string | null) => (iso ? new Date(iso).getTime() : 0)
+  if (outletSort.value === 'name') result.sort((a, b) => a.name.localeCompare(b.name, 'id'))
+  if (outletSort.value === 'newest') result.sort((a, b) => time(b.last_transaction_at) - time(a.last_transaction_at))
+  if (outletSort.value === 'oldest') result.sort((a, b) => time(a.last_transaction_at) - time(b.last_transaction_at))
+  return result
+})
+
+const controlClass =
+  'border border-slate-200 rounded-full bg-white text-sm text-slate-600 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400'
+
 onMounted(async () => {
   await fetchMe()
   if (!user.value) {
@@ -240,47 +265,80 @@ onMounted(async () => {
         </div>
 
         <!-- Status operasional outlet (FR-RPT-02) -->
-        <section v-if="summary.outlets.length > 1" class="mt-8">
-          <div class="flex items-center justify-between mb-3">
+        <section
+          v-if="summary.outlets.length > 1"
+          class="mt-8 bg-white rounded-3xl border border-slate-200 px-4 sm:px-6 pt-5 pb-2"
+        >
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Status Operasional Outlet</h2>
-              <p class="text-xs text-slate-500">
-                Pantau outlet yang belum mengirim transaksi hari ini. Angka penjualan per outlet ada di Laporan Sales.
+              <h2 class="text-xl font-semibold text-slate-900">Status Operasional Outlet</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                {{ summary.outlets.length }} outlet. Angka penjualan per outlet ada di Laporan Sales.
               </p>
             </div>
-            <span class="text-xs font-semibold text-slate-500 shrink-0">{{ summary.outlets.length }} outlet</span>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                v-model="outletSearch"
+                type="search"
+                placeholder="Cari outlet"
+                aria-label="Cari outlet"
+                class="w-full sm:w-48 px-4"
+                :class="controlClass"
+              />
+              <select v-model="outletFilter" aria-label="Filter outlet" class="px-3" :class="controlClass">
+                <option value="all">Semua outlet</option>
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+                <option value="no_trx">Belum ada transaksi hari ini</option>
+              </select>
+              <select v-model="outletSort" aria-label="Urutkan outlet" class="px-3" :class="controlClass">
+                <option value="default">Urutkan</option>
+                <option value="name">Nama A–Z</option>
+                <option value="newest">Transaksi terbaru</option>
+                <option value="oldest">Transaksi terlama</option>
+              </select>
+            </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[560px] text-sm text-left">
+              <thead class="text-xs text-slate-500">
                 <tr>
-                  <th class="px-5 py-3 font-semibold">Outlet</th>
-                  <th class="px-5 py-3 font-semibold">Status</th>
-                  <th class="px-5 py-3 font-semibold">Transaksi Terakhir</th>
-                  <th class="px-5 py-3 font-semibold text-right">Hari Ini</th>
+                  <th class="py-2 pr-4 font-medium">Outlet</th>
+                  <th class="py-2 pr-4 font-medium">Status</th>
+                  <th class="py-2 pr-4 font-medium">Transaksi Terakhir</th>
+                  <th class="py-2 font-medium">Hari Ini</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">
-                <tr v-for="outlet in summary.outlets" :key="outlet.id" class="hover:bg-slate-50/70">
-                  <td class="px-5 py-3.5 font-semibold text-slate-900">{{ outlet.name }}</td>
-                  <td class="px-5 py-3.5">
+              <tbody>
+                <tr
+                  v-for="outlet in outletRows"
+                  :key="outlet.id"
+                  class="border-t border-slate-100 first:border-t-0 hover:bg-slate-50/70"
+                >
+                  <td class="py-3.5 pr-4 font-medium text-slate-900">{{ outlet.name }}</td>
+                  <td class="py-3.5 pr-4">
                     <span
-                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                      class="inline-block px-3 py-1 rounded-full text-xs font-semibold"
                       :class="outlet.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
                     >
-                      <span class="w-1.5 h-1.5 rounded-full" :class="outlet.is_active ? 'bg-emerald-500' : 'bg-slate-400'" />
                       {{ outlet.is_active ? 'Aktif' : 'Nonaktif' }}
                     </span>
                   </td>
-                  <td class="px-5 py-3.5 text-slate-600">{{ formatDateTime(outlet.last_transaction_at) }}</td>
-                  <td class="px-5 py-3.5 text-right">
+                  <td class="py-3.5 pr-4 text-slate-600">{{ formatDateTime(outlet.last_transaction_at) }}</td>
+                  <td class="py-3.5">
                     <span
-                      class="text-[11px] font-bold px-2.5 py-1 rounded-full"
+                      class="inline-block px-3 py-1 rounded-full text-xs font-semibold"
                       :class="outlet.has_transaction_today ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
                     >
                       {{ outlet.has_transaction_today ? 'Ada' : 'Belum ada' }}
                     </span>
+                  </td>
+                </tr>
+                <tr v-if="outletRows.length === 0">
+                  <td colspan="4" class="py-6 text-center text-slate-500">
+                    Tidak ada outlet yang cocok. Ubah pencarian atau filter.
                   </td>
                 </tr>
               </tbody>
