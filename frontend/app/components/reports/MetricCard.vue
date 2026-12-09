@@ -9,11 +9,13 @@ const props = withDefaults(
     badgeType?: 'positive' | 'negative' | 'neutral'
     icon?: string
     color?: 'blue' | 'emerald' | 'indigo' | 'amber' | 'rose' | 'purple'
+    variant?: 'default' | 'plain'
   }>(),
   {
     isCurrency: true,
     color: 'blue',
     badgeType: 'neutral',
+    variant: 'default',
   },
 )
 
@@ -73,16 +75,23 @@ const currentStyle = computed(() => colorMap[props.color || 'blue'])
 
 <template>
   <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between">
-    <div class="flex items-start justify-between gap-3 mb-3">
+    <div class="flex items-start justify-between gap-3" :class="variant === 'plain' ? 'mb-1' : 'mb-3'">
       <div class="min-w-0">
-        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block truncate">
+        <span
+          class="block truncate"
+          :class="variant === 'plain' ? 'text-sm font-medium text-slate-500' : 'text-xs font-semibold text-slate-500 uppercase tracking-wider'"
+        >
           {{ title }}
         </span>
-        <div class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-1 truncate">
+        <div
+          class="text-slate-900 tracking-tight mt-1 truncate"
+          :class="variant === 'plain' ? 'text-xl sm:text-2xl font-semibold' : 'text-xl sm:text-2xl font-black'"
+        >
           {{ isCurrency ? formatCurrency(value) : formatNumber(value) }}
         </div>
       </div>
       <div
+        v-if="variant !== 'plain'"
         class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
         :class="currentStyle.iconBg"
       >
@@ -112,7 +121,11 @@ const currentStyle = computed(() => colorMap[props.color || 'blue'])
     </div>
 
     <!-- Subtitle / Badge -->
-    <div v-if="subtitle || badge" class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+    <div
+      v-if="subtitle || badge"
+      class="flex items-center justify-between text-xs"
+      :class="variant === 'plain' ? '' : 'pt-2 border-t border-slate-100'"
+    >
       <span v-if="subtitle" class="text-slate-500 truncate">{{ subtitle }}</span>
       <span
         v-if="badge"

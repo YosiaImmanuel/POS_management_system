@@ -51,17 +51,17 @@ const monthToDate = () => {
 
 const filters = ref(monthToDate())
 
-const presets = [
-  { label: 'Hari Ini', days: 1 },
-  { label: '7 Hari', days: 7 },
-  { label: '30 Hari', days: 30 },
-]
+const formatDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(
+    new Date(y, m - 1, d),
+  )
+}
 
-const applyPreset = (days: number) => {
-  const end = new Date()
-  const start = new Date()
-  start.setDate(end.getDate() - (days - 1))
-  filters.value = { start_date: toLocalDate(start), end_date: toLocalDate(end) }
+const periodLabel = computed(() => `${formatDate(filters.value.start_date)} – ${formatDate(filters.value.end_date)}`)
+
+const applyFilter = () => {
+  closePanels()
   fetchSummary()
 }
 
@@ -116,8 +116,8 @@ const outletRows = computed(() => {
 })
 
 // Panel dropdown filter: satu panel terbuka dalam satu waktu.
-const openPanel = ref<'status' | null>(null)
-const togglePanel = (panel: 'status') => {
+const openPanel = ref<'period' | 'status' | null>(null)
+const togglePanel = (panel: 'period' | 'status') => {
   openPanel.value = openPanel.value === panel ? null : panel
 }
 const closePanels = () => {
@@ -152,7 +152,67 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight mb-6">Dashboard</h1>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Dashboard</h1>
+
+      <!-- Filter periode (FR-RPT-12) -->
+      <div v-if="canView" class="flex flex-wrap items-center gap-2">
+        <div class="relative" @click.stop>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
+            @click="togglePanel('period')"
+          >
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>{{ periodLabel }}</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            v-if="openPanel === 'period'"
+            class="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg p-3 space-y-3 z-30"
+          >
+            <div>
+              <label for="start_date" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Dari</label>
+              <input
+                id="start_date"
+                v-model="filters.start_date"
+                type="date"
+                class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+            <div>
+              <label for="end_date" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Sampai</label>
+              <input
+                id="end_date"
+                v-model="filters.end_date"
+                type="date"
+                class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="px-4 py-2 bg-teal-600 text-white text-sm font-semibold rounded-lg hover:bg-teal-700 transition"
+          @click="applyFilter"
+        >
+          Terapkan
+        </button>
+        <button
+          type="button"
+          class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition"
+          @click="resetFilter"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
 
     <!-- Dashboard hanya untuk pemegang akses laporan. -->
     <div
@@ -163,54 +223,6 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-else-if="canView">
-      <!-- Filter periode (FR-RPT-12) -->
-      <div class="flex flex-wrap items-end gap-3 mb-6">
-        <div>
-          <label for="start_date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari</label>
-          <input
-            id="start_date"
-            v-model="filters.start_date"
-            type="date"
-            class="border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
-        </div>
-        <div>
-          <label for="end_date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai</label>
-          <input
-            id="end_date"
-            v-model="filters.end_date"
-            type="date"
-            class="border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
-        </div>
-        <button
-          type="button"
-          class="px-4 py-2 bg-teal-600 text-white text-sm font-semibold rounded-xl hover:bg-teal-700 transition"
-          @click="fetchSummary"
-        >
-          Terapkan
-        </button>
-        <button
-          type="button"
-          class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition"
-          @click="resetFilter"
-        >
-          Reset
-        </button>
-
-        <div class="flex items-center gap-1 sm:ml-auto">
-          <button
-            v-for="preset in presets"
-            :key="preset.label"
-            type="button"
-            class="px-3 py-1.5 text-xs font-semibold text-slate-600 rounded-lg hover:bg-slate-100 transition"
-            @click="applyPreset(preset.days)"
-          >
-            {{ preset.label }}
-          </button>
-        </div>
-      </div>
-
       <!-- Error state -->
       <div
         v-if="errorMessage"
@@ -231,32 +243,28 @@ onBeforeUnmount(() => {
           <MetricCard
             title="Penjualan Bersih"
             :value="summary.metrics.net_sales"
-            icon="sales"
-            color="blue"
+            variant="plain"
             subtitle="Setelah diskon, sebelum pajak"
           />
           <MetricCard
             title="Total Transaksi"
             :value="summary.metrics.total_orders"
             :is-currency="false"
-            icon="orders"
-            color="indigo"
+            variant="plain"
             subtitle="Pesanan selesai pada periode"
           />
           <MetricCard
             title="Total Pelanggan"
             :value="summary.metrics.total_customers"
             :is-currency="false"
-            icon="customers"
-            color="emerald"
+            variant="plain"
             subtitle="Pelanggan unik periode ini"
           />
           <MetricCard
             v-if="summary.can_view_financial"
             title="Laba Kotor"
             :value="summary.metrics.gross_profit ?? 0"
-            icon="profit"
-            color="emerald"
+            variant="plain"
             :badge="`${summary.metrics.gross_margin_percent ?? 0}%`"
             badge-type="positive"
             subtitle="Setelah potongan HPP"
@@ -266,8 +274,7 @@ onBeforeUnmount(() => {
             title="Total Outlet"
             :value="summary.metrics.active_outlets"
             :is-currency="false"
-            icon="orders"
-            color="amber"
+            variant="plain"
             subtitle="Outlet dalam cakupan akses"
           />
         </div>
