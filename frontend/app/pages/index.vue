@@ -95,32 +95,44 @@ const formatDateTime = (iso: string | null) => {
   return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }
 
-// Pencarian, filter, dan urutan tabel outlet
+// Pencarian (nama outlet) dan filter status tabel outlet
 const outletSearch = ref('')
-const outletFilter = ref('all')
-const outletSort = ref('default')
+const outletFilter = ref('')
+
+const statusOptions = [
+  { value: '', label: 'Semua Status' },
+  { value: 'true', label: 'Aktif' },
+  { value: 'false', label: 'Nonaktif' },
+]
 
 const outletRows = computed(() => {
   const keyword = outletSearch.value.trim().toLowerCase()
-  const result = (summary.value?.outlets ?? []).filter((o) => {
+  return (summary.value?.outlets ?? []).filter((o) => {
     if (!o.name.toLowerCase().includes(keyword)) return false
-    if (outletFilter.value === 'active') return o.is_active
-    if (outletFilter.value === 'inactive') return !o.is_active
-    if (outletFilter.value === 'no_trx') return !o.has_transaction_today
+    if (outletFilter.value === 'true') return o.is_active
+    if (outletFilter.value === 'false') return !o.is_active
     return true
   })
-
-  const time = (iso: string | null) => (iso ? new Date(iso).getTime() : 0)
-  if (outletSort.value === 'name') result.sort((a, b) => a.name.localeCompare(b.name, 'id'))
-  if (outletSort.value === 'newest') result.sort((a, b) => time(b.last_transaction_at) - time(a.last_transaction_at))
-  if (outletSort.value === 'oldest') result.sort((a, b) => time(a.last_transaction_at) - time(b.last_transaction_at))
-  return result
 })
 
-const controlClass =
-  'border border-slate-200 rounded-full bg-white text-sm text-slate-600 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400'
+// Panel dropdown filter: satu panel terbuka dalam satu waktu.
+const openPanel = ref<'status' | null>(null)
+const togglePanel = (panel: 'status') => {
+  openPanel.value = openPanel.value === panel ? null : panel
+}
+const closePanels = () => {
+  openPanel.value = null
+}
+const statusLabel = computed(
+  () => statusOptions.find((opt) => opt.value === outletFilter.value)?.label ?? 'Semua Status',
+)
+const selectStatus = (value: string) => {
+  outletFilter.value = value
+  closePanels()
+}
 
 onMounted(async () => {
+  document.addEventListener('click', closePanels)
   await fetchMe()
   if (!user.value) {
     navigateTo('/login')
@@ -131,6 +143,10 @@ onMounted(async () => {
     return
   }
   await fetchSummary()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closePanels)
 })
 </script>
 
@@ -278,26 +294,62 @@ onMounted(async () => {
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <input
-                v-model="outletSearch"
-                type="search"
-                placeholder="Cari outlet"
-                aria-label="Cari outlet"
-                class="w-full sm:w-48 px-4"
-                :class="controlClass"
-              />
-              <select v-model="outletFilter" aria-label="Filter outlet" class="px-3" :class="controlClass">
-                <option value="all">Semua outlet</option>
-                <option value="active">Aktif</option>
-                <option value="inactive">Nonaktif</option>
-                <option value="no_trx">Belum ada transaksi hari ini</option>
-              </select>
-              <select v-model="outletSort" aria-label="Urutkan outlet" class="px-3" :class="controlClass">
-                <option value="default">Urutkan</option>
-                <option value="name">Nama A–Z</option>
-                <option value="newest">Transaksi terbaru</option>
-                <option value="oldest">Transaksi terlama</option>
-              </select>
+              <!-- Pencarian outlet -->
+              <div class="relative w-full sm:w-64">
+                <svg
+                  class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+                </svg>
+                <input
+                  v-model="outletSearch"
+                  type="search"
+                  placeholder="Cari nama outlet..."
+                  aria-label="Cari outlet"
+                  class="w-full pl-9 pr-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+                />
+              </div>
+
+              <!-- Status dropdown -->
+              <div class="relative" @click.stop>
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
+                  @click="togglePanel('status')"
+                >
+                  <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M12 21a9 9 0 100-18 9 9 0 000 18z" />
+                  </svg>
+                  {{ statusLabel }}
+                  <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+
+                <div
+                  v-if="openPanel === 'status'"
+                  class="absolute right-0 mt-2 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+                >
+                  <button
+                    v-for="opt in statusOptions"
+                    :key="opt.value"
+                    type="button"
+                    class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+                    :class="outletFilter === opt.value ? 'text-teal-700 font-semibold' : 'text-slate-600'"
+                    @click="selectStatus(opt.value)"
+                  >
+                    {{ opt.label }}
+                    <svg v-if="outletFilter === opt.value" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
