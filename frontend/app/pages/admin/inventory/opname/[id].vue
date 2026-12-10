@@ -62,11 +62,11 @@
         <table class="w-full">
           <thead class="bg-slate-50 border-b border-slate-100">
             <tr>
-              <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Produk</th>
-              <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Stok Sistem</th>
-              <th class="text-center px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase w-40">Hitungan Fisik</th>
-              <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Selisih</th>
-              <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Alasan / Catatan</th>
+              <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500">Produk</th>
+              <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500">Stok Sistem</th>
+              <th class="text-center px-6 py-3.5 text-xs font-semibold text-slate-500 w-40">Hitungan Fisik</th>
+              <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500">Selisih</th>
+              <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500">Alasan / Catatan</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-50 text-sm">
@@ -74,7 +74,7 @@
               <tr v-if="group.label" class="bg-slate-50">
                 <td colspan="5" class="px-6 py-2.5">
                   <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">{{ group.label }}</span>
+                    <span class="text-[11px] font-extrabold tracking-wide text-slate-600">{{ group.label }}</span>
                     <span class="text-[11px] text-slate-400">{{ group.items.length }} item</span>
                   </div>
                 </td>

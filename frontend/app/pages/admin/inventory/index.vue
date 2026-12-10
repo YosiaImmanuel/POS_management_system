@@ -310,12 +310,12 @@
         <table class="w-full">
           <thead class="bg-slate-50 border-b border-slate-100">
             <tr>
-              <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Produk</th>
-              <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Gudang</th>
-              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Stok</th>
-              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Tersedia</th>
-              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Min Alert</th>
-              <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
+              <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Produk</th>
+              <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Gudang</th>
+              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Stok</th>
+              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Tersedia</th>
+              <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Min Alert</th>
+              <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Status</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-50">
@@ -359,14 +359,14 @@
         <table class="w-full">
           <thead class="bg-slate-50 border-b border-slate-100">
             <tr>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Waktu</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Produk</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Gudang</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Tipe</th>
-              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Perubahan</th>
-              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Sebelum</th>
-              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Sesudah</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Catatan</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500">Waktu</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500">Produk</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500">Gudang</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500">Tipe</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500">Perubahan</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500">Sebelum</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500">Sesudah</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500">Catatan</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-50 text-sm">

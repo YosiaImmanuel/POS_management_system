@@ -168,7 +168,7 @@ onMounted(() => {
 
           <!-- Status per outlet -->
           <table v-if="dist.outlet_statuses?.length" class="w-full text-sm text-left">
-            <thead class="bg-slate-50 border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-slate-50 border-b border-slate-100 text-xs tracking-wide text-slate-500">
               <tr>
                 <th class="px-6 py-2.5 font-semibold">Outlet</th>
                 <th class="px-6 py-2.5 font-semibold text-center">Status</th>

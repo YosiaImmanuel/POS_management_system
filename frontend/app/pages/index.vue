@@ -288,41 +288,31 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Status operasional outlet (FR-RPT-02) -->
-        <section
-          v-if="summary.outlets.length > 1"
-          class="mt-8 bg-white rounded-3xl border border-slate-200 px-4 sm:px-6 pt-5 pb-2"
-        >
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 class="text-xl font-semibold text-slate-900">Status Operasional Outlet</h2>
-              <p class="text-xs text-slate-500 mt-0.5">
-                {{ summary.outlets.length }} outlet. Angka penjualan per outlet ada di Laporan Sales.
-              </p>
+        <section v-if="summary.outlets.length > 1" class="mt-8 bg-white rounded-2xl shadow-sm border border-slate-100">
+          <!-- Header card: judul di kiri, pencarian + filter di kanan -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-6 py-4">
+          <div>
+            <h2 class="text-xl font-semibold text-slate-900 tracking-tight">Status Operasional Outlet</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              {{ summary.outlets.length }} outlet. Angka penjualan per outlet ada di Laporan Sales.
+            </p>
+          </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+            <div class="relative w-full sm:w-64">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+              </svg>
+              <input
+                v-model="outletSearch"
+                type="search"
+                placeholder="Cari nama outlet..."
+                aria-label="Cari outlet"
+                class="w-full pl-9 pr-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <!-- Pencarian outlet -->
-              <div class="relative w-full sm:w-64">
-                <svg
-                  class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
-                </svg>
-                <input
-                  v-model="outletSearch"
-                  type="search"
-                  placeholder="Cari nama outlet..."
-                  aria-label="Cari outlet"
-                  class="w-full pl-9 pr-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-                />
-              </div>
-
-              <!-- Status dropdown -->
               <div class="relative" @click.stop>
                 <button
                   type="button"
@@ -358,45 +348,50 @@ onBeforeUnmount(() => {
                 </div>
               </div>
             </div>
+            </div>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[560px] text-sm text-left">
-              <thead class="text-xs text-slate-500">
+          <!-- Table -->
+          <div class="overflow-x-auto border-t border-slate-100 rounded-b-2xl">
+            <table class="w-full min-w-[640px]">
+              <thead class="bg-slate-50 border-b border-slate-100">
                 <tr>
-                  <th class="py-2 pr-4 font-medium">Outlet</th>
-                  <th class="py-2 pr-4 font-medium">Status</th>
-                  <th class="py-2 pr-4 font-medium">Transaksi Terakhir</th>
-                  <th class="py-2 font-medium">Hari Ini</th>
+                  <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Outlet</th>
+                  <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Transaksi Terakhir</th>
+                  <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Hari Ini</th>
+                  <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Status</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr
-                  v-for="outlet in outletRows"
-                  :key="outlet.id"
-                  class="border-t border-slate-100 first:border-t-0 hover:bg-slate-50/70"
-                >
-                  <td class="py-3.5 pr-4 font-medium text-slate-900">{{ outlet.name }}</td>
-                  <td class="py-3.5 pr-4">
-                    <span
-                      class="inline-block px-3 py-1 rounded-full text-xs font-semibold"
-                      :class="outlet.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
-                    >
-                      {{ outlet.is_active ? 'Aktif' : 'Nonaktif' }}
-                    </span>
+              <tbody class="divide-y divide-slate-50">
+                <tr v-for="outlet in outletRows" :key="outlet.id" class="hover:bg-slate-50 transition-colors">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0 text-sm font-semibold text-slate-500" aria-hidden="true">
+                        {{ outlet.name.charAt(0).toUpperCase() }}
+                      </div>
+                      <div class="font-medium text-slate-900">{{ outlet.name }}</div>
+                    </div>
                   </td>
-                  <td class="py-3.5 pr-4 text-slate-600">{{ formatDateTime(outlet.last_transaction_at) }}</td>
-                  <td class="py-3.5">
+                  <td class="px-6 py-4 text-sm text-slate-600">{{ formatDateTime(outlet.last_transaction_at) }}</td>
+                  <td class="px-6 py-4 text-center">
                     <span
-                      class="inline-block px-3 py-1 rounded-full text-xs font-semibold"
-                      :class="outlet.has_transaction_today ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+                      class="text-xs px-2 py-1 rounded-full font-medium whitespace-nowrap"
+                      :class="outlet.has_transaction_today ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'"
                     >
                       {{ outlet.has_transaction_today ? 'Ada' : 'Belum ada' }}
                     </span>
                   </td>
+                  <td class="px-6 py-4 text-center">
+                    <span
+                      class="text-xs px-2 py-1 rounded-full font-medium"
+                      :class="outlet.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                    >
+                      {{ outlet.is_active ? 'Aktif' : 'Nonaktif' }}
+                    </span>
+                  </td>
                 </tr>
                 <tr v-if="outletRows.length === 0">
-                  <td colspan="4" class="py-6 text-center text-slate-500">
+                  <td colspan="4" class="px-6 py-12 text-center text-slate-400">
                     Tidak ada outlet yang cocok. Ubah pencarian atau filter.
                   </td>
                 </tr>

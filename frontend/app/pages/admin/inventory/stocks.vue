@@ -21,12 +21,12 @@
       <table class="w-full">
         <thead class="bg-slate-50 border-b border-slate-100">
           <tr>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Produk</th>
-            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Gudang</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Stok Fisik</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Tersedia</th>
-            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Min. Alert</th>
-            <th class="text-center px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Status</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500">Produk</th>
+            <th class="text-left px-6 py-3.5 text-xs font-semibold text-slate-500">Gudang</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500">Stok Fisik</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500">Tersedia</th>
+            <th class="text-right px-6 py-3.5 text-xs font-semibold text-slate-500">Min. Alert</th>
+            <th class="text-center px-6 py-3.5 text-xs font-semibold text-slate-500">Status</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-50">

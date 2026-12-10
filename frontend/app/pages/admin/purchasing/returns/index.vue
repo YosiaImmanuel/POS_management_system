@@ -366,7 +366,7 @@ onMounted(async () => {
         <div v-if="loadingLines" class="py-6 text-center text-xs text-slate-400">Memuat item surat jalan...</div>
 
         <div v-else-if="form.lines.length" class="space-y-2">
-          <div class="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase text-slate-400 px-1">
+          <div class="grid grid-cols-12 gap-2 text-[10px] font-semibold text-slate-400 px-1">
             <span class="col-span-5">Produk</span>
             <span class="col-span-2 text-right">Diterima</span>
             <span class="col-span-2 text-right">Sudah Retur</span>

@@ -122,7 +122,7 @@ onMounted(load)
 
       <div v-else class="bg-white rounded-2xl shadow-sm overflow-hidden">
         <table class="w-full text-sm">
-          <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+          <thead class="bg-slate-50 text-slate-500 text-xs">
             <tr>
               <th class="px-4 py-3 text-left">Produk</th>
               <th class="px-4 py-3 text-left">Batch</th>
