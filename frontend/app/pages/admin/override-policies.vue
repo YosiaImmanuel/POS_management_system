@@ -80,7 +80,7 @@ onMounted(() => {
       <div class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat kebijakan...</div>
         <table v-else class="w-full text-sm text-left">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
             <tr>
               <th class="px-6 py-3.5 font-semibold">Konfigurasi</th>
               <th class="px-6 py-3.5 font-semibold text-center">Diizinkan Override</th>
@@ -104,14 +104,17 @@ onMounted(() => {
                 </span>
               </td>
               <td v-if="canManage" class="px-6 py-4 text-center">
-                <button
-                  :disabled="savingKey === policy.config_key"
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md transition disabled:opacity-50"
-                  :class="policy.is_allowed ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'"
-                  @click="togglePolicy(policy)"
-                >
-                  {{ savingKey === policy.config_key ? 'Menyimpan...' : (policy.is_allowed ? 'Blokir' : 'Izinkan') }}
-                </button>
+                <TableActions>
+                  <button
+                    type="button"
+                    :disabled="savingKey === policy.config_key"
+                    class="w-full px-3 py-2 text-left text-sm transition disabled:opacity-50"
+                    :class="policy.is_allowed ? 'text-rose-600 hover:bg-rose-50' : 'text-emerald-600 hover:bg-emerald-50'"
+                    @click="togglePolicy(policy)"
+                  >
+                    {{ savingKey === policy.config_key ? 'Menyimpan...' : (policy.is_allowed ? 'Blokir' : 'Izinkan') }}
+                  </button>
+                </TableActions>
               </td>
             </tr>
           </tbody>

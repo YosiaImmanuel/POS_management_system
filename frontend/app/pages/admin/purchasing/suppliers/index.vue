@@ -116,7 +116,7 @@ onMounted(load)
 
       <div v-else class="bg-white rounded-2xl shadow-sm overflow-hidden">
         <table class="w-full text-sm">
-          <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+          <thead class="bg-slate-50 text-slate-500 text-xs">
             <tr>
               <th class="px-4 py-3 text-left">Kode</th>
               <th class="px-4 py-3 text-left">Nama</th>
@@ -144,11 +144,23 @@ onMounted(load)
                   :class="s.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'"
                 >{{ s.is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
               </td>
-              <td v-if="can('purchasing:manage')" class="px-4 py-3 text-right space-x-2">
-                <button class="text-xs font-bold text-teal-600 hover:underline cursor-pointer" @click="openEdit(s)">Edit</button>
-                <button class="text-xs font-bold text-slate-500 hover:underline cursor-pointer" @click="toggleActive(s)">
-                  {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                </button>
+              <td v-if="can('purchasing:manage')" class="px-4 py-3 text-right">
+                <TableActions>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                    @click="openEdit(s)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                    @click="toggleActive(s)"
+                  >
+                    {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                  </button>
+                </TableActions>
               </td>
             </tr>
           </tbody>

@@ -114,18 +114,18 @@ onMounted(() => {
         {{ errorMessage }}
       </div>
 
-      <div class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm">
         <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat data brand...</div>
         <div v-else-if="brands.length === 0" class="px-6 py-12 text-center text-sm text-slate-400">
           Belum ada brand. Klik "Tambah Brand" untuk membuat.
         </div>
         <table v-else class="w-full text-sm text-left">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
             <tr>
-              <th class="px-6 py-3.5 font-semibold">Kode</th>
+              <th class="px-6 py-3.5 font-semibold rounded-tl-xl">Kode</th>
               <th class="px-6 py-3.5 font-semibold">Nama Brand</th>
               <th class="px-6 py-3.5 font-semibold text-center">Status</th>
-              <th v-if="can('org:manage')" class="px-6 py-3.5 font-semibold text-right">Aksi</th>
+              <th v-if="can('org:manage')" class="px-6 py-3.5 font-semibold text-right rounded-tr-xl">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -141,19 +141,23 @@ onMounted(() => {
                   {{ brand.is_active ? 'Aktif' : 'Nonaktif' }}
                 </span>
               </td>
-              <td v-if="can('org:manage')" class="px-6 py-4 text-right whitespace-nowrap">
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md mr-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
-                  @click="openEdit(brand)"
-                >
-                  Edit
-                </button>
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 transition"
-                  @click="deleteBrand(brand)"
-                >
-                  Hapus
-                </button>
+              <td v-if="can('org:manage')" class="px-6 py-4 text-right">
+                <TableActions>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                    @click="openEdit(brand)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 transition"
+                    @click="deleteBrand(brand)"
+                  >
+                    Hapus
+                  </button>
+                </TableActions>
               </td>
             </tr>
           </tbody>

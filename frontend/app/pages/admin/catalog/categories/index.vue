@@ -16,12 +16,12 @@
       <table v-else class="w-full">
         <thead class="bg-slate-50 border-b border-slate-100">
           <tr>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Nama</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Kode</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Brand</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Slug</th>
-            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-            <th class="px-6 py-3"></th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Nama</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Kode</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Brand</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Slug</th>
+            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Status</th>
+            <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-50">
@@ -40,11 +40,23 @@
                   :class="cat.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                 >{{ cat.is_active ? 'Aktif' : 'Nonaktif' }}</span>
               </td>
-              <td class="px-6 py-4">
-                <div v-if="canEditCategory(cat)" class="flex gap-2 justify-end">
-                  <button @click="openEdit(cat)" class="text-sm text-teal-600 hover:text-teal-800 font-medium">Edit</button>
-                  <button @click="deleteCategory(cat)" class="text-sm text-red-500 hover:text-red-700 font-medium">Hapus</button>
-                </div>
+              <td class="px-6 py-4 text-right">
+                <TableActions v-if="canEditCategory(cat)">
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                    @click="openEdit(cat)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 transition"
+                    @click="deleteCategory(cat)"
+                  >
+                    Hapus
+                  </button>
+                </TableActions>
               </td>
             </tr>
             <!-- Children -->
@@ -61,11 +73,23 @@
                   :class="child.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                 >{{ child.is_active ? 'Aktif' : 'Nonaktif' }}</span>
               </td>
-              <td class="px-6 py-3">
-                <div v-if="canEditCategory(child)" class="flex gap-2 justify-end">
-                  <button @click="openEdit(child)" class="text-sm text-teal-600 hover:text-teal-800 font-medium">Edit</button>
-                  <button @click="deleteCategory(child)" class="text-sm text-red-500 hover:text-red-700 font-medium">Hapus</button>
-                </div>
+              <td class="px-6 py-3 text-right">
+                <TableActions v-if="canEditCategory(child)">
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                    @click="openEdit(child)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 transition"
+                    @click="deleteCategory(child)"
+                  >
+                    Hapus
+                  </button>
+                </TableActions>
               </td>
             </tr>
           </template>

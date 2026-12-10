@@ -87,7 +87,7 @@ onMounted(() => {
           Tidak ada override aktif. Semua konfigurasi mengikuti standar pusat.
         </div>
         <table v-else class="w-full text-sm text-left">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
             <tr>
               <th class="px-6 py-3.5 font-semibold">Outlet</th>
               <th class="px-6 py-3.5 font-semibold">Konfigurasi</th>
@@ -120,13 +120,16 @@ onMounted(() => {
                 {{ new Date(ovr.created_at).toLocaleString('id-ID') }}
               </td>
               <td v-if="canManage" class="px-6 py-4 text-right">
-                <button
-                  :disabled="revertingId === ovr.id"
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 transition disabled:opacity-50"
-                  @click="revertOverride(ovr)"
-                >
-                  {{ revertingId === ovr.id ? 'Memproses...' : 'Revert' }}
-                </button>
+                <TableActions>
+                  <button
+                    type="button"
+                    :disabled="revertingId === ovr.id"
+                    class="w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 transition disabled:opacity-50"
+                    @click="revertOverride(ovr)"
+                  >
+                    {{ revertingId === ovr.id ? 'Memproses...' : 'Revert' }}
+                  </button>
+                </TableActions>
               </td>
             </tr>
           </tbody>

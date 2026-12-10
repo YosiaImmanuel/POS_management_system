@@ -216,7 +216,7 @@ onMounted(() => {
             : 'Tidak ada outlet dalam cakupan Anda.' }}
         </div>
         <table v-else class="w-full text-sm text-left">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
             <tr>
               <th class="px-5 py-3.5 font-semibold">Kode</th>
               <th class="px-5 py-3.5 font-semibold">Nama Outlet</th>
@@ -248,13 +248,16 @@ onMounted(() => {
                   {{ outlet.status }}
                 </span>
               </td>
-              <td v-if="can('outlet:manage')" class="px-5 py-4 text-right whitespace-nowrap">
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
-                  @click="openEdit(outlet)"
-                >
-                  Edit
-                </button>
+              <td v-if="can('outlet:manage')" class="px-5 py-4 text-right">
+                <TableActions>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                    @click="openEdit(outlet)"
+                  >
+                    Edit
+                  </button>
+                </TableActions>
               </td>
             </tr>
           </tbody>

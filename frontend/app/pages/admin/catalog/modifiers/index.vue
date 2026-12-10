@@ -134,7 +134,7 @@
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 tracking-wider">
               <th class="px-6 py-3.5">Nama Group & Brand</th>
               <th class="px-6 py-3.5">Aturan Pilih</th>
               <th class="px-6 py-3.5">Daftar Opsi & Harga</th>
@@ -178,21 +178,23 @@
                   </span>
                 </div>
               </td>
-              <td class="px-6 py-4 align-top text-right whitespace-nowrap">
-                <div class="inline-flex items-center gap-2">
+              <td class="px-6 py-4 align-top text-right">
+                <TableActions>
                   <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
                     @click="openEdit(group)"
-                    class="px-3 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors cursor-pointer"
                   >
                     Edit
                   </button>
                   <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 transition"
                     @click="deleteGroup(group)"
-                    class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer"
                   >
                     Hapus
                   </button>
-                </div>
+                </TableActions>
               </td>
             </tr>
           </tbody>

@@ -145,7 +145,7 @@ onMounted(() => {
         Belum ada metode pembayaran. Klik "Tambah Metode" untuk mengonfigurasi.
       </div>
       <table v-else class="w-full text-sm text-left">
-        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+        <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
           <tr>
             <th class="px-6 py-3.5 font-semibold">Metode</th>
             <th class="px-6 py-3.5 font-semibold">Tipe</th>
@@ -170,22 +170,24 @@ onMounted(() => {
                 {{ method.is_active ? 'Aktif' : 'Nonaktif' }}
               </span>
             </td>
-            <td class="px-6 py-4 text-right whitespace-nowrap">
-              <button
-                class="text-xs font-semibold px-3 py-1.5 rounded-md mr-1.5 transition"
-                :class="method.is_active
-                  ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'"
-                @click="toggleActive(method)"
-              >
-                {{ method.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-              </button>
-              <button
-                class="text-xs font-semibold px-3 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 transition"
-                @click="deleteMethod(method)"
-              >
-                Hapus
-              </button>
+            <td class="px-6 py-4 text-right">
+              <TableActions>
+                <button
+                  type="button"
+                  class="w-full px-3 py-2 text-left text-sm transition"
+                  :class="method.is_active ? 'text-slate-700 hover:bg-slate-50' : 'text-emerald-600 hover:bg-emerald-50'"
+                  @click="toggleActive(method)"
+                >
+                  {{ method.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                </button>
+                <button
+                  type="button"
+                  class="w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 transition"
+                  @click="deleteMethod(method)"
+                >
+                  Hapus
+                </button>
+              </TableActions>
             </td>
           </tr>
         </tbody>

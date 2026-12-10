@@ -114,7 +114,7 @@ onMounted(() => {
           Belum ada region. Klik "Tambah Region" untuk membuat.
         </div>
         <table v-else class="w-full text-sm text-left">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
             <tr>
               <th class="px-6 py-3.5 font-semibold">Kode</th>
               <th class="px-6 py-3.5 font-semibold">Nama Region</th>
@@ -125,19 +125,23 @@ onMounted(() => {
             <tr v-for="region in regions" :key="region.id" class="hover:bg-slate-50/70">
               <td class="px-6 py-4 font-mono font-bold text-slate-900">{{ region.code }}</td>
               <td class="px-6 py-4 font-semibold text-slate-900">{{ region.name }}</td>
-              <td class="px-6 py-4 text-right whitespace-nowrap">
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md mr-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
-                  @click="openEdit(region)"
-                >
-                  Edit
-                </button>
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 transition"
-                  @click="deleteRegion(region)"
-                >
-                  Hapus
-                </button>
+              <td class="px-6 py-4 text-right">
+                <TableActions>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                    @click="openEdit(region)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 transition"
+                    @click="deleteRegion(region)"
+                  >
+                    Hapus
+                  </button>
+                </TableActions>
               </td>
             </tr>
           </tbody>

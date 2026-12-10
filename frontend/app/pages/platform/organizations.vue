@@ -256,20 +256,20 @@ onMounted(() => {
       </div>
 
       <!-- Table -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
         <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat data...</div>
         <div v-else-if="orgs.length === 0" class="px-6 py-12 text-center text-sm text-slate-400">
           Belum ada organisasi terdaftar.
         </div>
         <table v-else class="w-full text-sm text-left">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
             <tr>
-              <th class="px-6 py-3.5 font-semibold">Organisasi</th>
+              <th class="px-6 py-3.5 font-semibold rounded-tl-xl">Organisasi</th>
               <th class="px-6 py-3.5 font-semibold">Status</th>
               <th class="px-6 py-3.5 font-semibold text-center">Outlet</th>
               <th class="px-6 py-3.5 font-semibold text-center">User</th>
               <th class="px-6 py-3.5 font-semibold">Dibuat</th>
-              <th class="px-6 py-3.5 font-semibold text-right">Aksi</th>
+              <th class="px-6 py-3.5 font-semibold text-right rounded-tr-xl">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -292,22 +292,24 @@ onMounted(() => {
               <td class="px-6 py-4 text-center text-slate-600">{{ org.outlets_count }}</td>
               <td class="px-6 py-4 text-center text-slate-600">{{ org.users_count }}</td>
               <td class="px-6 py-4 text-slate-500">{{ formatDate(org.created_at) }}</td>
-              <td class="px-6 py-4 text-right whitespace-nowrap">
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md mr-1.5 transition"
-                  :class="org.is_active
-                    ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                    : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'"
-                  @click="confirmAction = { type: org.is_active ? 'suspend' : 'activate', org }"
-                >
-                  {{ org.is_active ? 'Suspend' : 'Aktifkan' }}
-                </button>
-                <button
-                  class="text-xs font-semibold px-3 py-1.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
-                  @click="resetSuperadminPassword(org)"
-                >
-                  Reset Password SA
-                </button>
+              <td class="px-6 py-4 text-right">
+                <TableActions>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm transition"
+                    :class="org.is_active ? 'text-rose-600 hover:bg-rose-50' : 'text-emerald-600 hover:bg-emerald-50'"
+                    @click="confirmAction = { type: org.is_active ? 'suspend' : 'activate', org }"
+                  >
+                    {{ org.is_active ? 'Suspend' : 'Aktifkan' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                    @click="resetSuperadminPassword(org)"
+                  >
+                    Reset Password SA
+                  </button>
+                </TableActions>
               </td>
             </tr>
           </tbody>
