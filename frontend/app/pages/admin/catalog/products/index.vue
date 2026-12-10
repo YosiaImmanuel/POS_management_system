@@ -171,7 +171,7 @@
     </div>
 
     <!-- Table -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100">
       <div v-if="loading" class="flex items-center justify-center h-48">
         <div class="animate-spin w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full"></div>
       </div>
@@ -179,14 +179,14 @@
       <table v-else class="w-full">
         <thead class="bg-slate-50 border-b border-slate-100">
           <tr>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Produk</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">SKU</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Kategori</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Brand</th>
-            <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Harga</th>
-            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Tipe</th>
-            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-            <th class="px-6 py-3"></th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide rounded-tl-2xl">Produk</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">SKU</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Kategori</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Brand</th>
+            <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Harga</th>
+            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Tipe</th>
+            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Status</th>
+            <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide rounded-tr-2xl">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-50">
@@ -231,18 +231,44 @@
                 {{ product.is_active ? 'Aktif' : 'Nonaktif' }}
               </span>
             </td>
-            <td class="px-6 py-4">
-              <div class="flex gap-2 justify-end">
-                <NuxtLink
-                  v-if="canEditProduct(product)"
-                  :to="`/admin/catalog/products/${product.id}/edit`"
-                  class="text-sm text-teal-600 hover:text-teal-800 font-medium"
-                >Edit</NuxtLink>
+            <td class="px-6 py-4 text-right">
+              <div class="relative inline-block text-left" @click.stop>
                 <button
-                  v-if="canDeleteProduct(product)"
-                  @click="confirmDelete(product)"
-                  class="text-sm text-red-500 hover:text-red-700 font-medium"
-                >Hapus</button>
+                  v-if="canEditProduct(product) || canDeleteProduct(product)"
+                  type="button"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+                  :aria-expanded="openActionsId === product.id"
+                  aria-label="Aksi"
+                  @click="toggleActions(product.id)"
+                >
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="4" cy="10" r="1.6" />
+                    <circle cx="10" cy="10" r="1.6" />
+                    <circle cx="16" cy="10" r="1.6" />
+                  </svg>
+                </button>
+                <span v-else class="text-xs text-slate-300">—</span>
+
+                <div
+                  v-if="openActionsId === product.id"
+                  class="absolute right-0 mt-1 w-32 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30 text-left"
+                >
+                  <NuxtLink
+                    v-if="canEditProduct(product)"
+                    :to="`/admin/catalog/products/${product.id}/edit`"
+                    class="block px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition"
+                  >
+                    Edit
+                  </NuxtLink>
+                  <button
+                    v-if="canDeleteProduct(product)"
+                    type="button"
+                    class="w-full text-left px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 transition"
+                    @click="confirmDelete(product)"
+                  >
+                    Hapus
+                  </button>
+                </div>
               </div>
             </td>
           </tr>
@@ -318,8 +344,14 @@ const openPanel = ref<'category' | 'brand' | 'status' | null>(null)
 const togglePanel = (panel: 'category' | 'brand' | 'status') => {
   openPanel.value = openPanel.value === panel ? null : panel
 }
+// Menu aksi (titik tiga) per baris tabel.
+const openActionsId = ref<number | null>(null)
+const toggleActions = (id: number) => {
+  openActionsId.value = openActionsId.value === id ? null : id
+}
 const closePanels = () => {
   openPanel.value = null
+  openActionsId.value = null
 }
 
 const statusOptions = [
