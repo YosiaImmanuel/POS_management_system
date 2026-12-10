@@ -104,48 +104,83 @@
     </div>
 
     <!-- Create/Edit Modal -->
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-        <h2 class="text-xl font-bold text-slate-800 mb-5">{{ editTarget ? 'Edit Kategori' : 'Tambah Kategori' }}</h2>
-        <form @submit.prevent="saveCategory" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Brand *</label>
-            <select v-model="form.brand_id" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-              <option v-if="!brandScoped" value="">Katalog Bersama (semua brand)</option>
-              <option v-for="b in brandOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Nama *</label>
-            <input v-model="form.name" type="text" required class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Kode</label>
-            <input v-model="form.code" type="text" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Parent (opsional)</label>
-            <select v-model="form.parent_id" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-              <option value="">Tidak ada (root)</option>
-              <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Urutan</label>
-            <input v-model.number="form.sort_order" type="number" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
-          </div>
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input v-model="form.is_active" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
-            <span class="text-sm text-slate-700">Aktif</span>
-          </label>
-          <div v-if="formError" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{{ formError }}</div>
-          <div class="flex gap-3 pt-2">
-            <button type="button" @click="showModal = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50 transition-colors">
-              {{ saving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
+    <div
+      v-if="showModal"
+      class="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-slate-900/40 p-4 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="category-modal-title"
+    >
+      <div class="flex max-h-full w-full max-w-md flex-col rounded-lg bg-white shadow-xl">
+        <div class="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 sm:px-6">
+          <h2 id="category-modal-title" class="text-lg font-semibold text-slate-900">
+            {{ editTarget ? 'Edit Kategori' : 'Tambah Kategori' }}
+          </h2>
+          <button
+            type="button"
+            class="-mr-1 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Tutup"
+            @click="showModal = false"
+          >
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+          <form @submit.prevent="saveCategory" class="space-y-4">
+            <div>
+              <label class="form-label">Nama *</label>
+              <input v-model="form.name" type="text" required class="input-field" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label class="form-label">Brand *</label>
+                <FormSelect v-model="form.brand_id" :options="brandSelectOptions" />
+              </div>
+              <div>
+                <label class="form-label">Parent</label>
+                <FormSelect v-model="form.parent_id" :options="parentSelectOptions" />
+              </div>
+              <div>
+                <label class="form-label">Kode</label>
+                <input v-model="form.code" type="text" class="input-field" />
+              </div>
+              <div>
+                <label class="form-label">Urutan</label>
+                <input v-model.number="form.sort_order" type="number" class="input-field" />
+              </div>
+            </div>
+
+            <label class="flex cursor-pointer items-center gap-2">
+              <input v-model="form.is_active" type="checkbox" class="h-4 w-4 rounded text-blue-600" />
+              <span class="text-sm text-slate-700">Aktif</span>
+            </label>
+
+            <div v-if="formError" class="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {{ formError }}
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                class="rounded-md border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                @click="showModal = false"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                :disabled="saving"
+                class="rounded-md bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+              >
+                {{ saving ? 'Menyimpan...' : 'Simpan' }}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   </div>
@@ -175,6 +210,19 @@ const brandOptions = computed(() =>
   brandScoped.value ? (user.value?.brands ?? []) : brands.value,
 )
 
+const brandSelectOptions = computed(() => {
+  const options = brandOptions.value.map((b: any) => ({ value: b.id as number, label: b.name }))
+
+  return brandScoped.value
+    ? options
+    : [{ value: '' as const, label: 'Katalog Bersama (semua brand)' }, ...options]
+})
+
+const parentSelectOptions = computed(() => [
+  { value: '' as const, label: 'Tidak ada (root)' },
+  ...categories.value.map((c: any) => ({ value: c.id as number, label: c.name })),
+])
+
 // Kategori bersama (brand NULL) hanya boleh diubah HQ.
 const canEditCategory = (category: any) =>
   !brandScoped.value || myBrandIds.value.includes(category.brand_id)
@@ -184,7 +232,7 @@ const saving = ref(false)
 const formError = ref('')
 const editTarget = ref<any>(null)
 
-const defaultForm = () => ({ brand_id: '' as number | '', name: '', code: '', parent_id: '', sort_order: 0, is_active: true })
+const defaultForm = () => ({ brand_id: '' as number | '', name: '', code: '', parent_id: '' as number | '', sort_order: 0, is_active: true })
 const form = ref(defaultForm())
 
 async function fetchCategories() {
@@ -251,3 +299,12 @@ async function deleteCategory(cat: any) {
 
 onMounted(fetchCategories)
 </script>
+
+<style scoped>
+.form-label {
+  @apply mb-1.5 block text-sm font-medium text-slate-700;
+}
+.input-field {
+  @apply w-full rounded-md border border-slate-200 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400;
+}
+</style>

@@ -203,56 +203,123 @@
     </div>
 
     <!-- Modal -->
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-        <h2 class="text-xl font-bold text-slate-800 mb-5">{{ editTarget ? 'Edit' : 'Tambah' }} Modifier Group</h2>
-        <form @submit.prevent="saveGroup" class="space-y-4">
-          <div v-if="!brandScoped">
-            <label class="block text-sm font-medium text-slate-700 mb-1">Brand</label>
-            <select v-model="form.brand_id" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none">
-              <option :value="null">Katalog bersama (semua brand)</option>
-              <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Nama Group *</label>
-            <input v-model="form.name" type="text" required class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="Contoh: Level Pedas" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Min Pilihan</label>
-              <input v-model.number="form.min_selection" type="number" min="0" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Max Pilihan *</label>
-              <input v-model.number="form.max_selection" type="number" min="1" required class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none" />
-            </div>
-          </div>
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input v-model="form.is_required" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
-            <span class="text-sm text-slate-700">Wajib dipilih</span>
-          </label>
+    <div
+      v-if="showModal"
+      class="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-slate-900/40 p-4 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modifier-modal-title"
+    >
+      <div class="flex max-h-full w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
+        <div class="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 sm:px-6">
+          <h2 id="modifier-modal-title" class="text-lg font-semibold text-slate-900">
+            {{ editTarget ? 'Edit' : 'Tambah' }} Modifier Group
+          </h2>
+          <button
+            type="button"
+            class="-mr-1 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Tutup"
+            @click="showModal = false"
+          >
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
 
-          <div class="border-t border-slate-100 pt-4">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-medium text-slate-800">Opsi</h3>
-              <button type="button" @click="addOption" class="text-sm text-teal-600 hover:text-teal-800 font-medium">+ Tambah Opsi</button>
+        <div class="flex-1 overflow-y-auto px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+          <form @submit.prevent="saveGroup" class="space-y-4">
+            <div v-if="!brandScoped">
+              <label class="form-label">Brand</label>
+              <FormSelect v-model="form.brand_id" :options="brandSelectOptions" />
             </div>
-            <div v-for="(opt, i) in form.options" :key="i" class="flex gap-2 mb-2 items-center">
-              <input v-model="opt.name" type="text" placeholder="Nama opsi" required class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none" />
-              <input v-model.number="opt.additional_price" type="number" min="0" placeholder="+ Harga" class="w-28 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none" />
-              <button type="button" @click="removeOption(i)" class="text-slate-300 hover:text-red-400 transition-colors text-lg">×</button>
-            </div>
-          </div>
 
-          <div v-if="formError" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{{ formError }}</div>
-          <div class="flex gap-3 pt-2">
-            <button type="button" @click="showModal = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50 transition-colors">
-              {{ saving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
+            <div>
+              <label class="form-label">Nama Group *</label>
+              <input
+                v-model="form.name"
+                type="text"
+                required
+                class="input-field"
+                placeholder="Contoh: Level Pedas"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="form-label">Min Pilihan</label>
+                <input v-model.number="form.min_selection" type="number" min="0" class="input-field" />
+              </div>
+              <div>
+                <label class="form-label">Max Pilihan *</label>
+                <input v-model.number="form.max_selection" type="number" min="1" required class="input-field" />
+              </div>
+            </div>
+
+            <label class="flex cursor-pointer items-center gap-2">
+              <input v-model="form.is_required" type="checkbox" class="h-4 w-4 rounded text-blue-600" />
+              <span class="text-sm text-slate-700">Wajib dipilih</span>
+            </label>
+
+            <div class="border-t border-slate-100 pt-4">
+              <div class="mb-3 flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-slate-900">Opsi</h3>
+                <button
+                  type="button"
+                  class="text-sm font-semibold text-teal-600 transition-colors hover:text-teal-700"
+                  @click="addOption"
+                >
+                  + Tambah Opsi
+                </button>
+              </div>
+              <div v-for="(opt, i) in form.options" :key="i" class="mb-2 flex items-center gap-2">
+                <input
+                  v-model="opt.name"
+                  type="text"
+                  placeholder="Nama opsi"
+                  required
+                  class="min-w-0 flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                />
+                <input
+                  v-model.number="opt.additional_price"
+                  type="number"
+                  min="0"
+                  placeholder="+ Harga"
+                  class="w-28 shrink-0 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                />
+                <button
+                  type="button"
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-lg leading-none text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                  aria-label="Hapus opsi"
+                  @click="removeOption(i)"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div v-if="formError" class="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {{ formError }}
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                class="rounded-md border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                @click="showModal = false"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                :disabled="saving"
+                class="rounded-md bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+              >
+                {{ saving ? 'Menyimpan...' : 'Simpan' }}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   </div>
@@ -318,6 +385,11 @@ const brandScoped = computed(() => {
   const roles = user.value?.roles ?? []
   return roles.includes('BRAND_MANAGER') && !roles.includes('SUPERADMIN_HQ')
 })
+
+const brandSelectOptions = computed(() => [
+  { value: '' as const, label: 'Katalog bersama (semua brand)' },
+  ...brands.value.map((b: any) => ({ value: b.id as number, label: b.name })),
+])
 const loading = ref(true)
 const showModal = ref(false)
 const saving = ref(false)
@@ -325,7 +397,7 @@ const formError = ref('')
 const editTarget = ref<any>(null)
 
 const defaultForm = () => ({
-  brand_id: null as number | null,
+  brand_id: '' as number | '',
   name: '', min_selection: 0, max_selection: 1, is_required: false,
   options: [{ name: '', additional_price: 0 }],
 })
@@ -348,7 +420,7 @@ function openCreate() { editTarget.value = null; form.value = defaultForm(); sho
 function openEdit(g: any) {
   editTarget.value = g
   form.value = {
-    brand_id: g.brand_id ?? null,
+    brand_id: g.brand_id ?? '',
     name: g.name, min_selection: g.min_selection, max_selection: g.max_selection, is_required: g.is_required,
     options: g.options.map((o: any) => ({ name: o.name, additional_price: o.additional_price })),
   }
@@ -360,10 +432,11 @@ function removeOption(i: number) { form.value.options.splice(i, 1) }
 async function saveGroup() {
   saving.value = true; formError.value = ''
   try {
+    const payload = { ...form.value, brand_id: form.value.brand_id || null }
     if (editTarget.value) {
-      await $api(`/modifier-groups/${editTarget.value.id}`, { method: 'PUT', body: form.value })
+      await $api(`/modifier-groups/${editTarget.value.id}`, { method: 'PUT', body: payload })
     } else {
-      await $api('/modifier-groups', { method: 'POST', body: form.value })
+      await $api('/modifier-groups', { method: 'POST', body: payload })
     }
     showModal.value = false; fetchGroups()
   } catch (e: any) { formError.value = e?.data?.message ?? 'Gagal menyimpan.' }
@@ -384,3 +457,12 @@ onMounted(() => {
   fetchBrands()
 })
 </script>
+
+<style scoped>
+.form-label {
+  @apply mb-1.5 block text-sm font-medium text-slate-700;
+}
+.input-field {
+  @apply w-full rounded-md border border-slate-200 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400;
+}
+</style>
