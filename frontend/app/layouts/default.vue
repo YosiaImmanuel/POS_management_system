@@ -8,7 +8,7 @@ const isCollapsed = useCookie<boolean>('sidebar_collapsed', {
   default: () => false,
   sameSite: 'lax',
 })
-const isProfileModalOpen = ref(false)
+const isProfileMenuOpen = ref(false)
 const openDropdowns = ref<Record<string, boolean>>({})
 
 type BusinessType = 'FNB' | 'RETAIL' | 'HYBRID'
@@ -239,10 +239,31 @@ const userInitials = computed(() => {
   return name.slice(0, 2).toUpperCase()
 })
 
+const toggleProfileMenu = () => {
+  isProfileMenuOpen.value = !isProfileMenuOpen.value
+}
+
+const closeProfileMenu = () => {
+  isProfileMenuOpen.value = false
+}
+
 const handleLogout = async () => {
-  isProfileModalOpen.value = false
+  isProfileMenuOpen.value = false
   await logout()
 }
+
+onMounted(() => {
+  document.addEventListener('click', closeProfileMenu)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeProfileMenu)
+})
+
+watch(
+  () => route.path,
+  () => closeProfileMenu(),
+)
 </script>
 
 <template>
@@ -464,14 +485,65 @@ const handleLogout = async () => {
         </template>
       </nav>
 
-      <!-- Bagian Bawah: Profile Kosongan & Hanya Nama Saja (Bisa diklik -> Buka Modal) -->
-      <div class="p-3 border-t border-slate-200/70 bg-slate-100 shrink-0">
+      <!-- Bagian Bawah: Profil Pengguna + Menu Popup di Atasnya -->
+      <div class="relative p-3 border-t border-slate-200/70 bg-slate-100 shrink-0">
+        <!-- Menu profil muncul di atas tombol (gaya sidebar ChatGPT) -->
+        <div
+          v-if="isProfileMenuOpen"
+          class="absolute bottom-full mb-2 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-50"
+          :class="isCollapsed ? 'left-3 w-64' : 'left-3 right-3'"
+          @click.stop
+        >
+          <!-- Header akun -->
+          <div class="px-2 py-2 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-teal-600 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+              {{ userInitials }}
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-900 truncate">{{ user?.name || 'Pengguna' }}</div>
+              <div class="text-xs text-slate-500 truncate">{{ user?.email || user?.username || '-' }}</div>
+            </div>
+          </div>
+
+          <div class="my-1 border-t border-slate-100"></div>
+
+          <!-- Info akun ringkas -->
+          <div class="px-2 py-1.5 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Organisasi</span>
+              <span class="font-medium text-slate-800 truncate max-w-[120px]">{{ user?.organization?.name || '-' }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Outlet Aktif</span>
+              <span class="font-medium text-slate-800 truncate max-w-[120px]">{{ user?.active_outlet?.name || 'Semua Cabang (HQ)' }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Hak Akses</span>
+              <span class="font-medium text-slate-800 truncate max-w-[120px]">{{ user?.roles?.join(', ') || 'Staff' }}</span>
+            </div>
+          </div>
+
+          <div class="my-1 border-t border-slate-100"></div>
+
+          <button
+            type="button"
+            class="w-full flex items-center gap-2.5 px-2 py-2 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+            @click="handleLogout"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Keluar
+          </button>
+        </div>
+
         <button
           type="button"
-          @click="isProfileModalOpen = true"
+          @click.stop="toggleProfileMenu"
           class="w-full flex items-center gap-3 p-2 rounded-2xl hover:bg-slate-200/70 transition-all text-left group cursor-pointer"
           :class="isCollapsed ? 'justify-center px-0' : 'justify-between'"
           :title="isCollapsed ? (user?.name || 'Profil Akun') : undefined"
+          :aria-expanded="isProfileMenuOpen"
         >
           <div class="flex items-center gap-3 min-w-0" :class="isCollapsed ? 'justify-center' : ''">
             <!-- Avatar Placeholder Bundar -->
@@ -496,82 +568,6 @@ const handleLogout = async () => {
         </button>
       </div>
     </aside>
-
-    <!-- Modal Profil & Logout -->
-    <Teleport to="body">
-      <div
-        v-if="isProfileModalOpen"
-        class="fixed inset-0 z-[100] flex items-center justify-center p-4 select-none"
-      >
-        <!-- Modal Backdrop -->
-        <div
-          class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
-          @click="isProfileModalOpen = false"
-        />
-
-        <!-- Modal Dialog Box -->
-        <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-sm w-full p-6 space-y-6 z-10 animate-in fade-in zoom-in-95 duration-150">
-          <!-- Tombol Tutup X -->
-          <button
-            type="button"
-            @click="isProfileModalOpen = false"
-            class="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-all cursor-pointer"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-
-          <!-- Profil Header / Avatar -->
-          <div class="flex flex-col items-center text-center space-y-3 pt-2">
-            <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white text-2xl font-black flex items-center justify-center shadow-lg shadow-blue-500/25 ring-4 ring-blue-50">
-              {{ userInitials }}
-            </div>
-            <div>
-              <h3 class="text-lg font-bold text-slate-900 leading-tight">{{ user?.name || 'Pengguna' }}</h3>
-              <p class="text-xs text-slate-500 mt-1">{{ user?.email || user?.username || '-' }}</p>
-            </div>
-          </div>
-
-          <!-- Informasi Akun -->
-          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-2.5 text-xs">
-            <div class="flex items-center justify-between py-1 border-b border-slate-200/60">
-              <span class="text-slate-500 font-medium">Organisasi</span>
-              <span class="text-slate-800 font-bold">{{ user?.organization?.name || '-' }}</span>
-            </div>
-            <div class="flex items-center justify-between py-1 border-b border-slate-200/60">
-              <span class="text-slate-500 font-medium">Outlet Aktif</span>
-              <span class="text-slate-800 font-bold truncate max-w-[170px]">{{ user?.active_outlet?.name || 'Semua Cabang (HQ)' }}</span>
-            </div>
-            <div class="flex items-center justify-between py-1">
-              <span class="text-slate-500 font-medium">Hak Akses</span>
-              <span class="text-blue-600 font-bold">{{ user?.roles?.join(', ') || 'Staff' }}</span>
-            </div>
-          </div>
-
-          <!-- Tombol Logout -->
-          <div class="space-y-2 pt-1">
-            <button
-              type="button"
-              @click="handleLogout"
-              class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-md shadow-rose-600/20 active:scale-98 transition-all cursor-pointer"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              <span>Keluar</span>
-            </button>
-            <button
-              type="button"
-              @click="isProfileModalOpen = false"
-              class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
 
     <!-- Main Content Area -->
     <div class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
