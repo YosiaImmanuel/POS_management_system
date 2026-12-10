@@ -79,24 +79,21 @@ const formatCurrency = (amount: number) => {
         <MetricCard
           title="Total Omzet Produk"
           :value="reportData.summary.total_revenue"
-          icon="sales"
-          color="blue"
+          variant="plain"
           subtitle="Total penjualan item aktif"
         />
         <MetricCard
           title="Total Kuantitas Terjual"
           :value="reportData.summary.total_quantity"
           :is-currency="false"
-          icon="orders"
-          color="indigo"
+          variant="plain"
           subtitle="Unit produk terlayani"
         />
         <MetricCard
           v-if="canViewFinancial"
           title="Estimasi Laba Kotor"
           :value="reportData.summary.total_gross_profit"
-          icon="profit"
-          color="emerald"
+          variant="plain"
           subtitle="Omzet dikurangi HPP (Cost)"
         />
         <MetricCard
@@ -104,23 +101,21 @@ const formatCurrency = (amount: number) => {
           title="Kategori Terjual"
           :value="reportData.categories.length"
           :is-currency="false"
-          icon="catalog"
-          color="emerald"
+          variant="plain"
           subtitle="Kategori dengan penjualan"
         />
         <MetricCard
           title="Varian Produk Terjual"
           :value="reportData.summary.total_products_sold"
           :is-currency="false"
-          icon="catalog"
-          color="purple"
+          variant="plain"
           subtitle="Jumlah SKU berbeda yang laku"
         />
       </div>
 
       <!-- Kategori Breakdown Cards -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-        <h2 class="text-base font-bold text-slate-900 mb-4">Penjualan Berdasarkan Kategori Menu</h2>
+      <div class="bg-white rounded-3xl border border-slate-200 px-4 sm:px-6 pt-5 pb-5">
+        <h2 class="text-xl font-semibold text-slate-900 mb-4">Penjualan Berdasarkan Kategori Menu</h2>
         <div v-if="reportData.categories.length === 0" class="text-center py-6 text-xs text-slate-400">
           Belum ada data kategori untuk periode ini.
         </div>
@@ -131,12 +126,12 @@ const formatCurrency = (amount: number) => {
             class="p-4 rounded-xl bg-slate-50 border border-slate-100 flex flex-col justify-between"
           >
             <div class="flex items-center justify-between mb-2">
-              <span class="font-bold text-xs text-slate-800 truncate">{{ cat.category_name }}</span>
+              <span class="font-medium text-sm text-slate-600 truncate">{{ cat.category_name }}</span>
               <span class="text-[11px] font-semibold text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">
                 {{ cat.total_quantity_sold }} pcs
               </span>
             </div>
-            <div class="text-base font-black text-blue-600">
+            <div class="text-lg font-semibold text-slate-900">
               {{ formatCurrency(cat.total_revenue) }}
             </div>
           </div>
@@ -144,47 +139,47 @@ const formatCurrency = (amount: number) => {
       </div>
 
       <!-- Tabel Daftar Produk (Best Sellers & Margin) -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs overflow-hidden">
-        <h2 class="text-base font-bold text-slate-900 mb-4">
+      <div class="bg-white rounded-3xl border border-slate-200 px-4 sm:px-6 pt-5 pb-2">
+        <h2 class="text-xl font-semibold text-slate-900 mb-3">
           {{ canViewFinancial ? 'Peringkat Penjualan Produk & Estimasi Margin' : 'Peringkat Penjualan Produk' }}
         </h2>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-slate-200 bg-slate-50/70 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                <th class="py-3 px-4">No</th>
-                <th class="py-3 px-4">SKU & Nama Menu</th>
-                <th class="py-3 px-4">Kategori</th>
-                <th class="py-3 px-4 text-center">Qty Terjual</th>
-                <th class="py-3 px-4 text-right">Total Omzet</th>
-                <th v-if="canViewFinancial" class="py-3 px-4 text-right">Total HPP</th>
-                <th v-if="canViewFinancial" class="py-3 px-4 text-right">Laba Kotor</th>
-                <th v-if="canViewFinancial" class="py-3 px-4 text-center">Margin</th>
+          <table class="w-full min-w-[720px] text-sm text-left">
+            <thead class="text-xs text-slate-500">
+              <tr>
+                <th class="py-2 pr-4 font-medium">No</th>
+                <th class="py-2 pr-4 font-medium">SKU & Nama Menu</th>
+                <th class="py-2 pr-4 font-medium">Kategori</th>
+                <th class="py-2 pr-4 text-center font-medium">Qty Terjual</th>
+                <th class="py-2 pr-4 text-right font-medium">Total Omzet</th>
+                <th v-if="canViewFinancial" class="py-2 pr-4 text-right font-medium">Total HPP</th>
+                <th v-if="canViewFinancial" class="py-2 pr-4 text-right font-medium">Laba Kotor</th>
+                <th v-if="canViewFinancial" class="py-2 text-center font-medium">Margin</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody>
               <tr v-if="reportData.products.length === 0">
-                <td :colspan="canViewFinancial ? 8 : 5" class="py-8 text-center text-slate-400">Tidak ada produk terjual pada rentang tanggal ini.</td>
+                <td :colspan="canViewFinancial ? 8 : 5" class="py-6 text-center text-slate-500">Tidak ada produk terjual pada rentang tanggal ini.</td>
               </tr>
               <tr
                 v-for="(p, index) in reportData.products"
                 :key="p.product_id"
-                class="hover:bg-slate-50/80 transition"
+                class="border-t border-slate-100 first:border-t-0 hover:bg-slate-50/70"
               >
-                <td class="py-3 px-4 font-bold text-slate-400">{{ index + 1 }}</td>
-                <td class="py-3 px-4">
-                  <div class="font-bold text-slate-800">{{ p.product_name }}</div>
-                  <div class="text-[11px] text-slate-400">{{ p.product_sku || '-' }}</div>
+                <td class="py-3.5 pr-4 font-medium text-slate-400">{{ index + 1 }}</td>
+                <td class="py-3.5 pr-4">
+                  <div class="font-medium text-slate-900">{{ p.product_name }}</div>
+                  <div class="text-xs text-slate-400">{{ p.product_sku || '-' }}</div>
                 </td>
-                <td class="py-3 px-4 text-slate-600 font-medium">{{ p.category_name }}</td>
-                <td class="py-3 px-4 text-center font-black text-slate-800">{{ p.total_quantity_sold }}</td>
-                <td class="py-3 px-4 text-right font-black text-blue-600">{{ formatCurrency(p.total_revenue) }}</td>
-                <td v-if="canViewFinancial" class="py-3 px-4 text-right text-slate-500">{{ formatCurrency(p.total_cost) }}</td>
-                <td v-if="canViewFinancial" class="py-3 px-4 text-right font-bold text-emerald-600">{{ formatCurrency(p.gross_profit) }}</td>
-                <td v-if="canViewFinancial" class="py-3 px-4 text-center">
+                <td class="py-3.5 pr-4 text-slate-600">{{ p.category_name }}</td>
+                <td class="py-3.5 pr-4 text-center text-slate-600">{{ p.total_quantity_sold }}</td>
+                <td class="py-3.5 pr-4 text-right font-semibold text-slate-900">{{ formatCurrency(p.total_revenue) }}</td>
+                <td v-if="canViewFinancial" class="py-3.5 pr-4 text-right text-slate-500">{{ formatCurrency(p.total_cost) }}</td>
+                <td v-if="canViewFinancial" class="py-3.5 pr-4 text-right font-semibold text-emerald-600">{{ formatCurrency(p.gross_profit) }}</td>
+                <td v-if="canViewFinancial" class="py-3.5 text-center">
                   <span
-                    class="px-2 py-0.5 rounded-full text-[11px] font-bold"
-                    :class="p.margin_percent >= 50 ? 'bg-emerald-100 text-emerald-700' : p.margin_percent >= 30 ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'"
+                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                    :class="p.margin_percent >= 50 ? 'bg-emerald-50 text-emerald-700' : p.margin_percent >= 30 ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'"
                   >
                     {{ p.margin_percent }}%
                   </span>

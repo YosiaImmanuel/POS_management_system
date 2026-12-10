@@ -76,32 +76,28 @@ const formatCurrency = (amount: number) => {
         <MetricCard
           title="Total Nilai Aset Stok"
           :value="reportData.summary.total_asset_value"
-          icon="sales"
-          color="blue"
+          variant="plain"
           subtitle="Valuasi modal persediaan (HPP)"
         />
         <MetricCard
           title="Gudang / Lokasi Penyimpanan"
           :value="reportData.summary.total_warehouses"
           :is-currency="false"
-          icon="orders"
-          color="indigo"
+          variant="plain"
           subtitle="Gudang cabang aktif"
         />
         <MetricCard
           title="Peringatan Stok Menipis"
           :value="reportData.summary.total_low_stock_alerts"
           :is-currency="false"
-          icon="alert"
-          color="amber"
+          variant="plain"
           subtitle="SKU di bawah batas minimum"
         />
         <MetricCard
           title="Tingkat Selisih Opname (KPI-04)"
           :value="`${reportData.summary.opname_variance_rate}%`"
           :is-currency="false"
-          icon="profit"
-          :color="reportData.summary.kpi_04_target_met ? 'emerald' : 'rose'"
+          variant="plain"
           :badge="reportData.summary.kpi_04_target_met ? 'Target Tercapai (≤1.5%)' : 'Melebihi Toleransi'"
           :badge-type="reportData.summary.kpi_04_target_met ? 'positive' : 'negative'"
           subtitle="Selisih fisik vs data sistem"
@@ -109,40 +105,40 @@ const formatCurrency = (amount: number) => {
       </div>
 
       <!-- Tabel Valuasi Gudang -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs overflow-hidden">
-        <h2 class="text-base font-bold text-slate-900 mb-4">Valuasi Persediaan per Gudang / Cabang</h2>
+      <div class="bg-white rounded-3xl border border-slate-200 px-4 sm:px-6 pt-5 pb-2">
+        <h2 class="text-xl font-semibold text-slate-900 mb-3">Valuasi Persediaan per Gudang / Cabang</h2>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-slate-200 bg-slate-50/70 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                <th class="py-3 px-4">Nama Gudang / Cabang</th>
-                <th class="py-3 px-4 text-center">Jumlah SKU</th>
-                <th class="py-3 px-4 text-center">Total Kuantitas Fisik</th>
-                <th class="py-3 px-4 text-right">Nilai Total Aset (HPP)</th>
-                <th class="py-3 px-4 text-center">Item Stok Kritis</th>
+          <table class="w-full min-w-[680px] text-sm text-left">
+            <thead class="text-xs text-slate-500">
+              <tr>
+                <th class="py-2 pr-4 font-medium">Nama Gudang / Cabang</th>
+                <th class="py-2 pr-4 text-center font-medium">Jumlah SKU</th>
+                <th class="py-2 pr-4 text-center font-medium">Total Kuantitas Fisik</th>
+                <th class="py-2 pr-4 text-right font-medium">Nilai Total Aset (HPP)</th>
+                <th class="py-2 text-center font-medium">Item Stok Kritis</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody>
               <tr v-if="reportData.warehouse_valuation.length === 0">
-                <td colspan="5" class="py-8 text-center text-slate-400">Tidak ada data gudang atau stok aktif.</td>
+                <td colspan="5" class="py-6 text-center text-slate-500">Tidak ada data gudang atau stok aktif.</td>
               </tr>
               <tr
                 v-for="w in reportData.warehouse_valuation"
                 :key="w.warehouse_id"
-                class="hover:bg-slate-50/80 transition"
+                class="border-t border-slate-100 first:border-t-0 hover:bg-slate-50/70"
               >
-                <td class="py-3 px-4 font-bold text-slate-800">{{ w.warehouse_name }}</td>
-                <td class="py-3 px-4 text-center font-semibold text-slate-700">{{ w.total_sku }} SKU</td>
-                <td class="py-3 px-4 text-center font-bold text-slate-800">{{ Number(w.total_units).toLocaleString('id-ID') }} unit</td>
-                <td class="py-3 px-4 text-right font-black text-blue-600">{{ formatCurrency(w.total_asset_value) }}</td>
-                <td class="py-3 px-4 text-center">
+                <td class="py-3.5 pr-4 font-medium text-slate-900">{{ w.warehouse_name }}</td>
+                <td class="py-3.5 pr-4 text-center text-slate-600">{{ w.total_sku }} SKU</td>
+                <td class="py-3.5 pr-4 text-center text-slate-600">{{ Number(w.total_units).toLocaleString('id-ID') }} unit</td>
+                <td class="py-3.5 pr-4 text-right font-semibold text-slate-900">{{ formatCurrency(w.total_asset_value) }}</td>
+                <td class="py-3.5 text-center">
                   <span
                     v-if="w.low_stock_items > 0"
-                    class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800"
+                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700"
                   >
                     {{ w.low_stock_items }} SKU perlu restock
                   </span>
-                  <span v-else class="text-emerald-600 font-semibold">Aman</span>
+                  <span v-else class="text-emerald-600 font-medium">Aman</span>
                 </td>
               </tr>
             </tbody>
@@ -151,40 +147,40 @@ const formatCurrency = (amount: number) => {
       </div>
 
       <!-- Riwayat Stock Opname & Akurasi -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs overflow-hidden">
-        <h2 class="text-base font-bold text-slate-900 mb-4">Riwayat Pelaksanaan Stock Opname</h2>
+      <div class="bg-white rounded-3xl border border-slate-200 px-4 sm:px-6 pt-5 pb-2">
+        <h2 class="text-xl font-semibold text-slate-900 mb-3">Riwayat Pelaksanaan Stock Opname</h2>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-slate-200 bg-slate-50/70 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                <th class="py-3 px-4">No. Opname</th>
-                <th class="py-3 px-4">Gudang</th>
-                <th class="py-3 px-4">Tanggal Pelaksanaan</th>
-                <th class="py-3 px-4 text-center">Status</th>
-                <th class="py-3 px-4 text-center">Total Item Dihitung</th>
+          <table class="w-full min-w-[680px] text-sm text-left">
+            <thead class="text-xs text-slate-500">
+              <tr>
+                <th class="py-2 pr-4 font-medium">No. Opname</th>
+                <th class="py-2 pr-4 font-medium">Gudang</th>
+                <th class="py-2 pr-4 font-medium">Tanggal Pelaksanaan</th>
+                <th class="py-2 pr-4 text-center font-medium">Status</th>
+                <th class="py-2 text-center font-medium">Total Item Dihitung</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody>
               <tr v-if="reportData.recent_opnames.length === 0">
-                <td colspan="5" class="py-8 text-center text-slate-400">Tidak ada riwayat opname pada periode ini.</td>
+                <td colspan="5" class="py-6 text-center text-slate-500">Tidak ada riwayat opname pada periode ini.</td>
               </tr>
               <tr
                 v-for="op in reportData.recent_opnames"
                 :key="op.id"
-                class="hover:bg-slate-50/80 transition"
+                class="border-t border-slate-100 first:border-t-0 hover:bg-slate-50/70"
               >
-                <td class="py-3 px-4 font-mono font-bold text-blue-600">{{ op.opname_number }}</td>
-                <td class="py-3 px-4 font-semibold text-slate-700">{{ op.warehouse_name }}</td>
-                <td class="py-3 px-4 text-slate-500">{{ op.scheduled_date }}</td>
-                <td class="py-3 px-4 text-center">
+                <td class="py-3.5 pr-4 font-mono font-medium text-slate-900">{{ op.opname_number }}</td>
+                <td class="py-3.5 pr-4 text-slate-600">{{ op.warehouse_name }}</td>
+                <td class="py-3.5 pr-4 text-slate-500">{{ op.scheduled_date }}</td>
+                <td class="py-3.5 pr-4 text-center">
                   <span
-                    class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                    :class="op.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : op.status === 'REJECTED' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'"
+                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                    :class="op.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' : op.status === 'REJECTED' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'"
                   >
                     {{ op.status }}
                   </span>
                 </td>
-                <td class="py-3 px-4 text-center font-bold text-slate-800">{{ op.items?.length || 0 }} item</td>
+                <td class="py-3.5 text-center text-slate-600">{{ op.items?.length || 0 }} item</td>
               </tr>
             </tbody>
           </table>

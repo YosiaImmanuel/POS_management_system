@@ -76,22 +76,19 @@ const formatCurrency = (amount: number) => {
         <MetricCard
           title="Penjualan Bersih (Net Sales)"
           :value="reportData.financial_summary.net_sales"
-          icon="sales"
-          color="blue"
+          variant="plain"
           subtitle="Omzet kotor dikurangi diskon"
         />
         <MetricCard
           title="Total HPP (COGS)"
           :value="reportData.financial_summary.total_cogs"
-          icon="orders"
-          color="indigo"
+          variant="plain"
           subtitle="Biaya modal bahan / produk terjual"
         />
         <MetricCard
           title="Estimasi Laba Kotor"
           :value="reportData.financial_summary.gross_profit"
-          icon="profit"
-          color="emerald"
+          variant="plain"
           :badge="`${reportData.financial_summary.gross_margin_percent}%`"
           badge-type="positive"
           subtitle="Net Sales dikurangi Total HPP"
@@ -99,53 +96,52 @@ const formatCurrency = (amount: number) => {
         <MetricCard
           title="Total Penerimaan Bruto"
           :value="reportData.financial_summary.total_revenue"
-          icon="sales"
-          color="purple"
+          variant="plain"
           subtitle="Termasuk Pajak & Service Charge"
         />
       </div>
 
       <!-- Detail Laporan Laba Rugi Operasional Sederhana -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs">
-        <h2 class="text-base font-bold text-slate-900 mb-4">Ringkasan Laba Rugi Kasir Operasional (Operational P&L)</h2>
-        <div class="space-y-3 divide-y divide-slate-100 text-xs">
+      <div class="bg-white rounded-3xl border border-slate-200 px-4 sm:px-6 pt-5 pb-5">
+        <h2 class="text-xl font-semibold text-slate-900 mb-4">Ringkasan Laba Rugi Kasir Operasional (Operational P&L)</h2>
+        <div class="space-y-3 divide-y divide-slate-100 text-sm">
           <!-- Gross Sales -->
           <div class="flex items-center justify-between pt-3">
-            <span class="font-bold text-slate-700">1. Penjualan Kotor (Gross Sales)</span>
-            <span class="font-bold text-slate-800">{{ formatCurrency(reportData.financial_summary.gross_sales) }}</span>
+            <span class="font-medium text-slate-700">1. Penjualan Kotor (Gross Sales)</span>
+            <span class="font-semibold text-slate-900">{{ formatCurrency(reportData.financial_summary.gross_sales) }}</span>
           </div>
           <!-- Discount -->
           <div class="flex items-center justify-between pt-3 text-rose-600">
             <span class="font-medium pl-4">(-) Potongan Diskon & Promosi</span>
-            <span class="font-bold">- {{ formatCurrency(reportData.financial_summary.total_discount) }}</span>
+            <span class="font-semibold">- {{ formatCurrency(reportData.financial_summary.total_discount) }}</span>
           </div>
           <!-- Net Sales -->
-          <div class="flex items-center justify-between pt-3 bg-slate-50 p-2.5 rounded-xl font-bold">
-            <span class="text-slate-900">2. Penjualan Bersih (Net Sales)</span>
-            <span class="text-blue-600 text-sm font-black">{{ formatCurrency(reportData.financial_summary.net_sales) }}</span>
+          <div class="flex items-center justify-between pt-3 bg-slate-50 p-2.5 rounded-xl">
+            <span class="font-medium text-slate-900">2. Penjualan Bersih (Net Sales)</span>
+            <span class="font-semibold text-slate-900">{{ formatCurrency(reportData.financial_summary.net_sales) }}</span>
           </div>
           <!-- COGS -->
           <div class="flex items-center justify-between pt-3 text-slate-600">
             <span class="font-medium pl-4">(-) Harga Pokok Penjualan (Total HPP)</span>
-            <span class="font-bold text-rose-700">- {{ formatCurrency(reportData.financial_summary.total_cogs) }}</span>
+            <span class="font-semibold text-rose-700">- {{ formatCurrency(reportData.financial_summary.total_cogs) }}</span>
           </div>
           <!-- Gross Profit -->
           <div class="flex items-center justify-between pt-3 bg-emerald-50 p-3 rounded-xl border border-emerald-100">
             <div>
-              <span class="text-emerald-900 font-black text-sm block">3. Laba Kotor (Gross Profit)</span>
-              <span class="text-[11px] text-emerald-700 font-semibold">Margin Efektif: {{ reportData.financial_summary.gross_margin_percent }}%</span>
+              <span class="text-emerald-900 font-medium block">3. Laba Kotor (Gross Profit)</span>
+              <span class="text-xs text-emerald-700">Margin Efektif: {{ reportData.financial_summary.gross_margin_percent }}%</span>
             </div>
-            <span class="text-emerald-700 text-base font-black">{{ formatCurrency(reportData.financial_summary.gross_profit) }}</span>
+            <span class="text-emerald-700 text-lg font-semibold">{{ formatCurrency(reportData.financial_summary.gross_profit) }}</span>
           </div>
           <!-- Tax Collected -->
           <div class="flex items-center justify-between pt-3">
             <span class="font-medium text-slate-600 pl-4">(+) Pajak Restoran Terkumpul (PB1)</span>
-            <span class="font-bold text-slate-800">{{ formatCurrency(reportData.financial_summary.total_tax) }}</span>
+            <span class="font-semibold text-slate-900">{{ formatCurrency(reportData.financial_summary.total_tax) }}</span>
           </div>
           <!-- Service Charge -->
           <div class="flex items-center justify-between pt-3">
             <span class="font-medium text-slate-600 pl-4">(+) Biaya Layanan Terkumpul (Service Charge)</span>
-            <span class="font-bold text-slate-800">{{ formatCurrency(reportData.financial_summary.total_service_charge) }}</span>
+            <span class="font-semibold text-slate-900">{{ formatCurrency(reportData.financial_summary.total_service_charge) }}</span>
           </div>
           <!-- Rounding -->
           <div class="flex items-center justify-between pt-3">
@@ -156,29 +152,29 @@ const formatCurrency = (amount: number) => {
       </div>
 
       <!-- Arus Kas Shift Operasional (Cash Flow Kasir) -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs">
-        <h2 class="text-base font-bold text-slate-900 mb-4">Arus Kas Tambahan di Kasir (Cash In / Cash Out)</h2>
+      <div class="bg-white rounded-3xl border border-slate-200 px-4 sm:px-6 pt-5 pb-5">
+        <h2 class="text-xl font-semibold text-slate-900 mb-4">Arus Kas Tambahan di Kasir (Cash In / Cash Out)</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="text-xs font-semibold text-slate-500 uppercase block">Total Kas Masuk (Cash In)</span>
-            <div class="text-lg font-black text-emerald-600 mt-1">
+            <span class="text-sm font-medium text-slate-500 block">Total Kas Masuk (Cash In)</span>
+            <div class="text-xl sm:text-2xl font-semibold text-emerald-600 mt-1">
               {{ formatCurrency(reportData.financial_summary.shift_cash_in) }}
             </div>
-            <p class="text-[11px] text-slate-400 mt-1">Modal tambahan / setoran uang receh kasir</p>
+            <p class="text-xs text-slate-400 mt-1">Modal tambahan / setoran uang receh kasir</p>
           </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="text-xs font-semibold text-slate-500 uppercase block">Total Kas Keluar (Cash Out)</span>
-            <div class="text-lg font-black text-rose-600 mt-1">
+            <span class="text-sm font-medium text-slate-500 block">Total Kas Keluar (Cash Out)</span>
+            <div class="text-xl sm:text-2xl font-semibold text-rose-600 mt-1">
               {{ formatCurrency(reportData.financial_summary.shift_cash_out) }}
             </div>
-            <p class="text-[11px] text-slate-400 mt-1">Pengeluaran operasional kecil / petty cash</p>
+            <p class="text-xs text-slate-400 mt-1">Pengeluaran operasional kecil / petty cash</p>
           </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="text-xs font-semibold text-slate-500 uppercase block">Net Arus Kas Kasir</span>
-            <div class="text-lg font-black text-slate-900 mt-1">
+            <span class="text-sm font-medium text-slate-500 block">Net Arus Kas Kasir</span>
+            <div class="text-xl sm:text-2xl font-semibold text-slate-900 mt-1">
               {{ formatCurrency(reportData.financial_summary.net_shift_cash_flow) }}
             </div>
-            <p class="text-[11px] text-slate-400 mt-1">Selisih kas masuk dikurangi kas keluar</p>
+            <p class="text-xs text-slate-400 mt-1">Selisih kas masuk dikurangi kas keluar</p>
           </div>
         </div>
       </div>
