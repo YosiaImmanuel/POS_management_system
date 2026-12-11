@@ -36,6 +36,15 @@ const form = ref({
   notes: '',
 })
 
+const configTypeOptions = [
+  { value: 'TAX_SERVICE', label: 'Pajak & Service Charge' },
+  { value: 'CATALOG', label: 'Katalog Produk & Harga' },
+]
+
+const outletGroupSelectOptions = computed(() =>
+  groups.value.map((g: any) => ({ value: g.id, label: `${g.name} (${g.outlets_count} outlet)` })),
+)
+
 const canManage = computed(() => can('distribution:manage'))
 
 const TYPE_LABELS: Record<string, string> = {
@@ -218,20 +227,17 @@ onMounted(() => {
 
       <div>
         <label class="form-label">Jenis Konfigurasi *</label>
-        <select v-model="form.config_type" class="input-field">
-          <option value="TAX_SERVICE">Pajak & Service Charge</option>
-          <option value="CATALOG">Katalog Produk & Harga</option>
-        </select>
+        <FormSelect v-model="form.config_type" :options="configTypeOptions" />
       </div>
 
       <div>
         <label class="form-label">Kelompok Outlet Target *</label>
-        <select v-model="form.outlet_group_id" required class="input-field">
-          <option value="" disabled>Pilih kelompok...</option>
-          <option v-for="g in groups" :key="g.id" :value="g.id">
-            {{ g.name }} ({{ g.outlets_count }} outlet)
-          </option>
-        </select>
+        <FormSelect
+          v-model="form.outlet_group_id"
+          :options="outletGroupSelectOptions"
+          placeholder="Pilih kelompok..."
+          required
+        />
       </div>
 
       <!-- Payload TAX_SERVICE -->

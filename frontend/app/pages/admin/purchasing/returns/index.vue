@@ -62,6 +62,13 @@ interface ReturnableLine {
 
 const returns = ref<PurchaseReturn[]>([])
 const receipts = ref<GoodsReceipt[]>([])
+
+const receiptSelectOptions = computed(() =>
+  receipts.value.map((r: any) => ({
+    value: r.id,
+    label: `${r.grn_number} · ${r.purchase_order?.supplier?.name} · ${r.purchase_order?.po_number}`,
+  })),
+)
 const loading = ref(true)
 const error = ref('')
 const notice = ref('')
@@ -140,14 +147,15 @@ async function loadReceipts() {
   }
 }
 
-async function pickReceipt() {
+async function pickReceipt(value?: string | number | null) {
+  const receiptId = value ?? form.value.goods_receipt_id
   form.value.lines = []
-  if (!form.value.goods_receipt_id) return
+  if (!receiptId) return
 
   loadingLines.value = true
   error.value = ''
   try {
-    const res = await $api(`/purchasing/goods-receipts/${form.value.goods_receipt_id}/returnable`)
+    const res = await $api(`/purchasing/goods-receipts/${receiptId}/returnable`)
     form.value.lines = (res.data?.lines || []).map((l: ReturnableLine) => ({ ...l, quantity: 0 }))
   } catch (e: any) {
     error.value = firstError(e)
@@ -349,12 +357,12 @@ onMounted(async () => {
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="form-label">Surat Jalan (GRN) *</label>
-          <select v-model.number="form.goods_receipt_id" class="input-field" @change="pickReceipt">
-            <option :value="null" disabled>Pilih surat jalan</option>
-            <option v-for="r in receipts" :key="r.id" :value="r.id">
-              {{ r.grn_number }} · {{ r.purchase_order?.supplier?.name }} · {{ r.purchase_order?.po_number }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="form.goods_receipt_id"
+            :options="receiptSelectOptions"
+            placeholder="Pilih surat jalan"
+            @update:model-value="pickReceipt"
+          />
         </div>
         <div>
           <label class="form-label">Alasan Retur</label>

@@ -61,6 +61,10 @@ const remainingTypes = computed(() =>
   availableTypes.value.filter((t) => !methods.value.some((m) => m.type === t.type)),
 )
 
+const typeSelectOptions = computed(() =>
+  remainingTypes.value.map((t: any) => ({ value: t.type, label: TYPE_LABELS[t.type] || t.type })),
+)
+
 const openAddModal = () => {
   form.value = { type: '', name: '' }
   errorMessage.value = ''
@@ -214,12 +218,12 @@ onMounted(() => {
 
       <div>
         <label class="form-label">Tipe Metode *</label>
-        <select v-model="form.type" required class="input-field">
-          <option value="" disabled>Pilih tipe...</option>
-          <option v-for="t in remainingTypes" :key="t.type" :value="t.type">
-            {{ TYPE_LABELS[t.type] || t.type }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="form.type"
+          :options="typeSelectOptions"
+          placeholder="Pilih tipe..."
+          required
+        />
       </div>
       <div>
         <label class="form-label">Label Tampilan *</label>

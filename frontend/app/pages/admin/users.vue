@@ -6,6 +6,15 @@ const roles = ref<any[]>([])
 const outlets = ref<any[]>([])
 const brands = ref<any[]>([])
 const regions = ref<any[]>([])
+
+const roleSelectOptions = computed(() => [
+  { value: '', label: '— Pilih role —' },
+  ...roles.value.map((r: any) => ({ value: r.id, label: r.name })),
+])
+const outletSelectOptions = computed(() => [
+  { value: '', label: '— Pilih outlet —' },
+  ...outlets.value.map((o: any) => ({ value: o.id, label: o.name })),
+])
 const loading = ref(true)
 const saving = ref(false)
 
@@ -680,19 +689,18 @@ onBeforeUnmount(() => {
 
       <div>
         <label class="form-label">Pilih Role</label>
-        <select v-model="selectedRoleId" class="input-field" @change="onRoleChange">
-          <option value="">— Pilih role —</option>
-          <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
-        </select>
+        <FormSelect v-model="selectedRoleId" :options="roleSelectOptions" @update:model-value="onRoleChange" />
       </div>
 
       <!-- [SCOPE-001] Field outlet hanya muncul untuk role yang terikat ke cabang tertentu. -->
       <div v-if="showOutletScope">
         <label class="form-label">Tugaskan ke Outlet (Cabang) <span class="text-rose-600">*</span></label>
-        <select v-model="selectedOutletId" class="input-field">
-          <option value="">— Pilih outlet —</option>
-          <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.name }}</option>
-        </select>
+        <FormSelect
+          v-model="selectedOutletId"
+          :options="outletSelectOptions"
+          placeholder="Pilih outlet"
+          :required="showOutletScope"
+        />
         <div class="mt-1 text-[11px] text-slate-500">
           Role ini terikat ke satu cabang — wajib dipilih minimal 1 outlet.
         </div>

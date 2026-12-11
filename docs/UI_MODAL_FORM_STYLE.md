@@ -151,6 +151,12 @@ Gunakan komponen `FormSelect` (sudah mengikuti style ini):
 <FormSelect v-model="form.brand_id" :options="brandSelectOptions" placeholder="Pilih Brand" />
 ```
 
+- `options`: array `{ value, label }`; `value` boleh `string`, `number`, atau `null`.
+- `placeholder`: teks abu-abu saat belum ada nilai.
+- `required`: mempertahankan validasi form (submit diblokir bila kosong).
+- Untuk select `multiple`, tetap gunakan `<select multiple class="input-field">`
+  karena `FormSelect` hanya single-select.
+
 ### Checkbox
 
 ```vue

@@ -41,6 +41,14 @@ const form = ref({
 
 // PO wajib punya outlet; gudang pusat (outlet_id null) tidak bisa jadi tujuan PO.
 const poWarehouses = computed(() => warehouses.value.filter((w: any) => w.outlet_id))
+const supplierSelectOptions = computed(() => suppliers.value.map((s: any) => ({ value: s.id, label: s.name })))
+const warehouseSelectOptions = computed(() => poWarehouses.value.map((w: any) => ({ value: w.id, label: w.name })))
+const productSelectOptions = computed(() =>
+  products.value.map((p: any) => ({
+    value: p.id,
+    label: `${p.name} (stok: ${p.is_track_stock ? 'ya' : 'tidak'})`,
+  })),
+)
 const selectedOutletId = computed(
   () => poWarehouses.value.find((w: any) => w.id === form.value.warehouse_id)?.outlet_id ?? null,
 )
@@ -218,17 +226,11 @@ onMounted(async () => {
       <div class="grid grid-cols-3 gap-3">
         <div>
           <label class="form-label">Supplier *</label>
-          <select v-model.number="form.supplier_id" class="input-field">
-            <option :value="null" disabled>Pilih supplier</option>
-            <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
+          <FormSelect v-model="form.supplier_id" :options="supplierSelectOptions" placeholder="Pilih supplier" />
         </div>
         <div>
           <label class="form-label">Gudang Tujuan *</label>
-          <select v-model.number="form.warehouse_id" class="input-field">
-            <option :value="null" disabled>Pilih gudang</option>
-            <option v-for="w in poWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-          </select>
+          <FormSelect v-model="form.warehouse_id" :options="warehouseSelectOptions" placeholder="Pilih gudang" />
         </div>
         <div>
           <label class="form-label">Est. Tanggal Datang</label>
@@ -242,10 +244,9 @@ onMounted(async () => {
           <button type="button" class="text-sm font-semibold text-teal-600 transition-colors hover:text-teal-700" @click="addItem">+ Baris</button>
         </div>
         <div v-for="(item, idx) in form.items" :key="idx" class="grid grid-cols-12 items-center gap-2">
-          <select v-model.number="item.product_id" class="input-field col-span-6">
-            <option :value="null" disabled>Pilih produk</option>
-            <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} (stok: {{ p.is_track_stock ? 'ya' : 'tidak' }})</option>
-          </select>
+          <div class="col-span-6">
+            <FormSelect v-model="item.product_id" :options="productSelectOptions" placeholder="Pilih produk" />
+          </div>
           <input v-model.number="item.quantity_ordered" type="number" min="0.001" step="0.001" placeholder="Qty" class="input-field col-span-2">
           <input v-model.number="item.unit_cost" type="number" min="0" placeholder="Harga modal" class="input-field col-span-3">
           <button v-if="form.items.length > 1" type="button" class="col-span-1 font-bold text-rose-500 hover:text-rose-700" aria-label="Hapus baris" @click="removeItem(idx)">✕</button>

@@ -530,17 +530,11 @@
     >
       <div>
         <label class="form-label">Gudang *</label>
-        <select v-model="adjustForm.warehouse_id" required class="input-field">
-          <option value="">Pilih gudang</option>
-          <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-        </select>
+        <FormSelect v-model="adjustForm.warehouse_id" :options="warehouseSelectOptions" placeholder="Pilih gudang" required />
       </div>
       <div>
         <label class="form-label">Produk *</label>
-        <select v-model="adjustForm.product_id" required class="input-field">
-          <option value="">Pilih produk</option>
-          <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} ({{ p.sku }})</option>
-        </select>
+        <FormSelect v-model="adjustForm.product_id" :options="productSelectOptions" placeholder="Pilih produk" required />
       </div>
       <div>
         <label class="form-label">Perubahan Qty *</label>
@@ -565,10 +559,7 @@
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="form-label">Gudang *</label>
-          <select v-model="opnameForm.warehouse_id" required class="input-field">
-            <option value="">Pilih gudang</option>
-            <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-          </select>
+          <FormSelect v-model="opnameForm.warehouse_id" :options="warehouseSelectOptions" placeholder="Pilih gudang" required />
         </div>
         <div>
           <label class="form-label">Tanggal *</label>
@@ -577,17 +568,11 @@
       </div>
       <div>
         <label class="form-label">Tipe Opname *</label>
-        <select v-model="opnameForm.type" class="input-field">
-          <option value="FULL">Full Count</option>
-          <option value="CYCLE">Cycle Count</option>
-        </select>
+        <FormSelect v-model="opnameForm.type" :options="opnameTypeOptions" />
       </div>
       <div v-if="opnameForm.type === 'FULL'">
         <label class="form-label">Kategori Produk (opsional)</label>
-        <select v-model="opnameForm.category_id" class="input-field">
-          <option value="">Semua kategori</option>
-          <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-        </select>
+        <FormSelect v-model="opnameForm.category_id" :options="categorySelectOptions" />
         <p class="mt-1 text-[11px] text-slate-400">
           Produk di luar kategori tetap dihitung bila masih punya stok di gudang ini.
         </p>
@@ -673,6 +658,21 @@ const tabs = [
 const warehouses = ref<any[]>([])
 const products = ref<any[]>([])
 const categories = ref<any[]>([])
+
+const warehouseSelectOptions = computed(() =>
+  warehouses.value.map((w: any) => ({ value: w.id, label: w.name })),
+)
+const productSelectOptions = computed(() =>
+  products.value.map((p: any) => ({ value: p.id, label: `${p.name} (${p.sku})` })),
+)
+const categorySelectOptions = computed(() => [
+  { value: '', label: 'Semua kategori' },
+  ...categories.value.map((c: any) => ({ value: c.id, label: c.name })),
+])
+const opnameTypeOptions = [
+  { value: 'FULL', label: 'Full Count' },
+  { value: 'CYCLE', label: 'Cycle Count' },
+]
 const saving = ref(false)
 const error = ref('')
 const success = ref('')

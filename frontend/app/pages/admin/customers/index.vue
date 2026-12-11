@@ -127,11 +127,7 @@
         </div>
         <div>
           <label class="form-label">Jenis Kelamin</label>
-          <select v-model="form.gender" class="input-field">
-            <option value="">Tidak disebutkan</option>
-            <option value="MALE">Laki-laki</option>
-            <option value="FEMALE">Perempuan</option>
-          </select>
+          <FormSelect v-model="form.gender" :options="genderOptions" />
         </div>
         <div>
           <label class="form-label">Tanggal Lahir</label>
@@ -173,6 +169,12 @@ const debouncedFetch = () => { clearTimeout(searchTimeout); searchTimeout = setT
 
 const defaultForm = () => ({ name: '', phone: '', email: '', gender: '', birth_date: '', address: '', consent_data_privacy: false })
 const form = ref(defaultForm())
+
+const genderOptions = [
+  { value: '', label: 'Tidak disebutkan' },
+  { value: 'MALE', label: 'Laki-laki' },
+  { value: 'FEMALE', label: 'Perempuan' },
+]
 
 async function fetchCustomers(page = 1) {
   loading.value = true

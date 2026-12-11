@@ -31,6 +31,14 @@ const typeOptions = computed(() =>
 
 const warehouses = ref<Warehouse[]>([])
 const outlets = ref<Outlet[]>([])
+
+const warehouseTypeSelectOptions = computed(() =>
+  typeOptions.value.map(([key, label]) => ({ value: key, label })),
+)
+const outletSelectOptions = computed(() => [
+  ...(isHq.value ? [{ value: '', label: '— Pusat (tanpa outlet) —' }] : []),
+  ...outlets.value.map((o: any) => ({ value: String(o.id), label: `${o.name} (${o.code})` })),
+])
 const loading = ref(true)
 const errorMessage = ref('')
 
@@ -224,9 +232,7 @@ onMounted(() => {
         </div>
         <div>
           <label class="form-label">Tipe *</label>
-          <select v-model="form.type" class="input-field">
-            <option v-for="[key, label] in typeOptions" :key="key" :value="key">{{ label }}</option>
-          </select>
+          <FormSelect v-model="form.type" :options="warehouseTypeSelectOptions" />
         </div>
       </div>
       <div>
@@ -235,12 +241,7 @@ onMounted(() => {
       </div>
       <div>
         <label class="form-label">Terikat Outlet (khusus Store Storage)</label>
-        <select v-model="form.outlet_id" class="input-field">
-          <option v-if="isHq" value="">— Pusat (tanpa outlet) —</option>
-          <option v-for="outlet in outlets" :key="outlet.id" :value="String(outlet.id)">
-            {{ outlet.name }} ({{ outlet.code }})
-          </option>
-        </select>
+        <FormSelect v-model="form.outlet_id" :options="outletSelectOptions" placeholder="Tanpa outlet" />
       </div>
     </AppModal>
   </div>

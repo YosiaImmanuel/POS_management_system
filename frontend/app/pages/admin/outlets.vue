@@ -27,6 +27,21 @@ const blankForm = () => ({
 
 const form = ref(blankForm())
 
+const brandSelectOptions = computed(() => brands.value.map((b: any) => ({ value: b.id, label: b.name })))
+const regionSelectOptions = computed(() => regions.value.map((r: any) => ({ value: r.id, label: r.name })))
+const createTemplateSelectOptions = computed(() => [
+  { value: '', label: '— Tanpa template (isi manual) —' },
+  ...templates.value
+    .filter((t: any) => t.is_active)
+    .map((t: any) => ({ value: t.id, label: `${t.name} (${t.code})` })),
+])
+const editTemplateSelectOptions = computed(() => [
+  { value: '', label: '— Tanpa template (Hybrid) —' },
+  ...templates.value
+    .filter((t: any) => t.is_active)
+    .map((t: any) => ({ value: t.id, label: `${t.name} (${t.code}) — ${businessTypeLabel(t.config?.business_type)}` })),
+])
+
 const STATUS_BADGES: Record<string, { bg: string; text: string; dot: string }> = {
   DRAFT: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
   ACTIVE: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
@@ -64,8 +79,9 @@ const fetchRefs = async () => {
 }
 
 // PRD-02 BR-HQ-04: Apply Template — isi form dari config template terpilih.
-const applyTemplate = () => {
-  const tpl = templates.value.find((t) => t.id === Number(form.value.configuration_template_id))
+const applyTemplate = (value?: string | number | null) => {
+  const templateId = value ?? form.value.configuration_template_id
+  const tpl = templates.value.find((t) => t.id === Number(templateId))
   if (!tpl?.config) return
   if (tpl.config.tax_rate != null) form.value.tax_rate = Number(tpl.config.tax_rate)
   if (tpl.config.service_charge_rate != null) form.value.service_charge_rate = Number(tpl.config.service_charge_rate)
@@ -281,28 +297,17 @@ onMounted(() => {
 
       <div>
         <label class="form-label">Template Konfigurasi (opsional)</label>
-        <select v-model="form.configuration_template_id" class="input-field" @change="applyTemplate">
-          <option value="">— Tanpa template (isi manual) —</option>
-          <option v-for="tpl in templates.filter((t) => t.is_active)" :key="tpl.id" :value="tpl.id">
-            {{ tpl.name }} ({{ tpl.code }})
-          </option>
-        </select>
+        <FormSelect v-model="form.configuration_template_id" :options="createTemplateSelectOptions" @update:model-value="applyTemplate" />
         <p class="mt-1 text-xs text-slate-400">Pilih template untuk mengisi otomatis pajak, service charge, timezone, dan currency.</p>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="form-label">Brand *</label>
-          <select v-model="form.brand_id" required class="input-field">
-            <option value="" disabled>Pilih brand...</option>
-            <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
-          </select>
+          <FormSelect v-model="form.brand_id" :options="brandSelectOptions" placeholder="Pilih brand..." required />
         </div>
         <div>
           <label class="form-label">Region *</label>
-          <select v-model="form.region_id" required class="input-field">
-            <option value="" disabled>Pilih region...</option>
-            <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
-          </select>
+          <FormSelect v-model="form.region_id" :options="regionSelectOptions" placeholder="Pilih region..." required />
         </div>
       </div>
       <div>
@@ -354,12 +359,7 @@ onMounted(() => {
       </label>
       <div>
         <label class="form-label">Template Konfigurasi</label>
-        <select v-model="form.configuration_template_id" class="input-field">
-          <option value="">— Tanpa template (Hybrid) —</option>
-          <option v-for="tpl in templates.filter((t) => t.is_active)" :key="tpl.id" :value="tpl.id">
-            {{ tpl.name }} ({{ tpl.code }}) — {{ businessTypeLabel(tpl.config?.business_type) }}
-          </option>
-        </select>
+        <FormSelect v-model="form.configuration_template_id" :options="editTemplateSelectOptions" />
         <p class="mt-1 text-xs text-slate-400">
           Menentukan profil operasional outlet (modul F&amp;B / Retail). Pajak &amp; service charge tidak diubah otomatis.
         </p>
@@ -367,17 +367,11 @@ onMounted(() => {
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="form-label">Brand *</label>
-          <select v-model="form.brand_id" required class="input-field">
-            <option value="" disabled>Pilih brand...</option>
-            <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
-          </select>
+          <FormSelect v-model="form.brand_id" :options="brandSelectOptions" placeholder="Pilih brand..." required />
         </div>
         <div>
           <label class="form-label">Region *</label>
-          <select v-model="form.region_id" required class="input-field">
-            <option value="" disabled>Pilih region...</option>
-            <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
-          </select>
+          <FormSelect v-model="form.region_id" :options="regionSelectOptions" placeholder="Pilih region..." required />
         </div>
       </div>
       <div>

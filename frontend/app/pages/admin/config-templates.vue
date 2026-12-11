@@ -32,6 +32,10 @@ const businessTypeOptions: Array<{ value: BusinessType; label: string; hint: str
   { value: 'HYBRID', label: 'Hybrid (Keduanya)', hint: 'Semua modul tampil' },
 ]
 
+const businessTypeSelectOptions = computed(() =>
+  businessTypeOptions.map((opt) => ({ value: opt.value, label: `${opt.label} — ${opt.hint}` })),
+)
+
 const businessTypeLabel = (type?: BusinessType) =>
   businessTypeOptions.find((o) => o.value === type)?.label ?? 'Hybrid (Keduanya)'
 
@@ -275,11 +279,7 @@ onMounted(() => {
       </div>
       <div>
         <label class="form-label">Tipe Operasional *</label>
-        <select v-model="form.business_type" class="input-field">
-          <option v-for="opt in businessTypeOptions" :key="opt.value" :value="opt.value">
-            {{ opt.label }} — {{ opt.hint }}
-          </option>
-        </select>
+        <FormSelect v-model="form.business_type" :options="businessTypeSelectOptions" />
         <p class="mt-1.5 text-[11px] text-slate-500">
           Menentukan modul yang tampil untuk outlet pemakai template ini. Outlet tanpa template dianggap Hybrid.
         </p>
