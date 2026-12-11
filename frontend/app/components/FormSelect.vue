@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
   <button
     ref="triggerRef"
     type="button"
-    class="flex w-full items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-400"
+    class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-slate-50 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
     aria-haspopup="listbox"
     :aria-expanded="open"
     @click.stop="toggle"

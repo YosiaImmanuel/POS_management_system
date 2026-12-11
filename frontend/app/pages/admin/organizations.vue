@@ -261,99 +261,108 @@ onMounted(() => {
     </main>
 
     <!-- Modal Create Organisasi Baru (fitur tambahan) -->
-    <div
-      v-if="showCreateModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
-      @click.self="closeCreateModal"
+    <AppModal
+      v-model="showCreateModal"
+      :title="createdPassword ? 'Organisasi Berhasil Dibuat' : 'Tambah Organisasi Baru'"
+      :subtitle="createdPassword ? undefined : 'Fitur tambahan di luar PRD-02. Buat organisasi (tenant) baru lengkap dengan superadmin pertamanya.'"
+      max-width="lg"
+      :saving="creating"
+      submit-label="Buat Organisasi"
+      @submit="submitCreate"
+      @close="closeCreateModal"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-7 my-8">
-        <template v-if="!createdPassword">
-          <h2 class="text-lg font-bold text-slate-900">Tambah Organisasi Baru</h2>
-          <p class="text-sm text-slate-500 mt-1 mb-6">
-            Fitur tambahan di luar PRD-02. Buat organisasi (tenant) baru lengkap dengan superadmin pertamanya.
-          </p>
+      <template v-if="!createdPassword">
+        <div v-if="createError" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {{ createError }}
+        </div>
 
-          <div v-if="createError" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-            {{ createError }}
-          </div>
-
-          <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
-            <div class="text-xs font-bold text-slate-400 uppercase tracking-wide">Data Organisasi</div>
+        <div>
+          <h3 class="mb-3 text-sm font-semibold text-slate-900">Data Organisasi</h3>
+          <div class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Organisasi *</label>
-              <input v-model="createForm.name" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <label class="form-label">Nama Organisasi *</label>
+              <input v-model="createForm.name" type="text" required class="input-field" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kode (Huruf Besar) *</label>
-                <input v-model="createForm.code" type="text" placeholder="GEN" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <label class="form-label">Kode (Huruf Besar) *</label>
+                <input v-model="createForm.code" type="text" placeholder="GEN" required class="input-field font-mono uppercase" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">NPWP / Tax ID</label>
-                <input v-model="createForm.tax_id" type="text" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <label class="form-label">NPWP / Tax ID</label>
+                <input v-model="createForm.tax_id" type="text" class="input-field" />
               </div>
             </div>
+          </div>
+        </div>
 
-            <div class="text-xs font-bold text-slate-400 uppercase tracking-wide pt-2 border-t border-slate-100">Superadmin Pertama</div>
+        <div class="border-t border-slate-100 pt-4">
+          <h3 class="mb-3 text-sm font-semibold text-slate-900">Superadmin Pertama</h3>
+          <div class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Superadmin *</label>
-              <input v-model="createForm.admin_name" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <label class="form-label">Nama Superadmin *</label>
+              <input v-model="createForm.admin_name" type="text" required class="input-field" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Superadmin *</label>
-              <input v-model="createForm.admin_email" type="email" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <label class="form-label">Email Superadmin *</label>
+              <input v-model="createForm.admin_email" type="email" required class="input-field" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Username (opsional)</label>
-                <input v-model="createForm.admin_username" type="text" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <label class="form-label">Username (opsional)</label>
+                <input v-model="createForm.admin_username" type="text" class="input-field" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">PIN 6 Digit (opsional)</label>
-                <input v-model="createForm.admin_pin" type="text" maxlength="6" pattern="[0-9]{6}" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <label class="form-label">PIN 6 Digit (opsional)</label>
+                <input v-model="createForm.admin_pin" type="text" maxlength="6" pattern="[0-9]{6}" class="input-field" />
               </div>
             </div>
-            <p class="text-xs text-slate-400">Kosongkan password untuk digenerate otomatis (ditampilkan sekali setelah berhasil).</p>
           </div>
+        </div>
 
-          <div class="flex justify-end gap-3 mt-7">
-            <button
-              class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-              @click="closeCreateModal"
-            >
-              Batal
-            </button>
-            <button
-              :disabled="creating || !createForm.name || !createForm.code || !createForm.admin_name || !createForm.admin_email"
-              class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
-              @click="submitCreate"
-            >
-              {{ creating ? 'Membuat...' : 'Buat Organisasi' }}
-            </button>
-          </div>
+        <p class="text-xs text-slate-400">
+          Kosongkan password untuk digenerate otomatis (ditampilkan sekali setelah berhasil).
+        </p>
+      </template>
+
+      <template v-else>
+        <p class="text-sm text-slate-600">
+          Organisasi baru beserta superadmin pertamanya sudah aktif. Salin password di bawah sebelum menutup dialog —
+          <strong>password hanya ditampilkan sekali</strong>.
+        </p>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <div class="text-xs font-semibold uppercase text-slate-500">Password Superadmin</div>
+          <div class="mt-1 select-all font-mono text-lg font-bold text-slate-900">{{ createdPassword }}</div>
+        </div>
+      </template>
+
+      <template #footer>
+        <template v-if="createdPassword">
+          <button
+            type="button"
+            class="ml-auto rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
+            @click="closeCreateModal"
+          >
+            Selesai
+          </button>
         </template>
-
-        <!-- Sukses: tampilkan password sekali -->
         <template v-else>
-          <h2 class="text-lg font-bold text-emerald-700">Organisasi Berhasil Dibuat</h2>
-          <p class="text-sm text-slate-600 mt-2">
-            Organisasi baru beserta superadmin pertamanya sudah aktif. Salin password di bawah sebelum menutup dialog —
-            <strong>password hanya ditampilkan sekali</strong>.
-          </p>
-          <div class="mt-5 bg-slate-50 border border-slate-200 rounded-lg p-4">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Password Superadmin</div>
-            <div class="text-lg font-mono font-bold text-slate-900 mt-1 select-all">{{ createdPassword }}</div>
-          </div>
-          <div class="flex justify-end mt-7">
-            <button
-              class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition"
-              @click="closeCreateModal"
-            >
-              Selesai
-            </button>
-          </div>
+          <button
+            type="button"
+            class="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            @click="closeCreateModal"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            :disabled="creating || !createForm.name || !createForm.code || !createForm.admin_name || !createForm.admin_email"
+            class="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+          >
+            {{ creating ? 'Membuat...' : 'Buat Organisasi' }}
+          </button>
         </template>
-      </div>
-    </div>
+      </template>
+    </AppModal>
   </div>
 </template>

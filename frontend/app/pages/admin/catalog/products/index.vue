@@ -305,19 +305,19 @@
     <Teleport to="body">
       <div
         v-if="showProductModal"
-        class="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-slate-900/40 p-4 sm:p-6"
+        class="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-slate-900/50 p-4 backdrop-blur-sm sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-modal-title"
       >
-        <div class="flex max-h-full w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl">
-          <div class="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 sm:px-6">
+        <div class="flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5">
+          <div class="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
             <h2 id="product-modal-title" class="text-lg font-semibold text-slate-900">
               {{ editingProductId ? 'Edit Produk' : 'Tambah Produk' }}
             </h2>
             <button
               type="button"
-              class="-mr-1 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              class="-mr-1 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
               aria-label="Tutup"
               @click="closeProductModal"
             >
@@ -327,7 +327,7 @@
             </button>
           </div>
 
-          <div class="flex-1 overflow-y-auto px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+          <div class="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
             <CatalogProductForm
               :product-id="editingProductId"
               @saved="onProductSaved"

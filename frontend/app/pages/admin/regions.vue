@@ -150,46 +150,26 @@ onMounted(() => {
     </main>
 
     <!-- Modal Tambah / Edit Region -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50"
-      @click.self="showModal = false"
+    <AppModal
+      v-model="showModal"
+      :title="editingId ? 'Edit Region' : 'Tambah Region'"
+      subtitle="Kode region unik dalam organisasi."
+      max-width="md"
+      :saving="submitting"
+      @submit="submit"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7">
-        <h2 class="text-lg font-bold text-slate-900">{{ editingId ? 'Edit Region' : 'Tambah Region' }}</h2>
-        <p class="text-sm text-slate-500 mt-1 mb-6">Kode region unik dalam organisasi.</p>
-
-        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-          {{ errorMessage }}
-        </div>
-
-        <div class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Region *</label>
-            <input v-model="form.name" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kode *</label>
-            <input v-model="form.code" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-3 mt-7">
-          <button
-            class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-            @click="showModal = false"
-          >
-            Batal
-          </button>
-          <button
-            :disabled="submitting || !form.name || !form.code"
-            class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
-            @click="submit"
-          >
-            {{ submitting ? 'Menyimpan...' : 'Simpan' }}
-          </button>
-        </div>
+      <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage }}
       </div>
-    </div>
+
+      <div>
+        <label class="form-label">Nama Region *</label>
+        <input v-model="form.name" type="text" required class="input-field" />
+      </div>
+      <div>
+        <label class="form-label">Kode *</label>
+        <input v-model="form.code" type="text" required class="input-field font-mono uppercase" />
+      </div>
+    </AppModal>
   </div>
 </template>

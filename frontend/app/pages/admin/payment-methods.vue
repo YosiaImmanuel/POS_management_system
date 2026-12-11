@@ -200,61 +200,31 @@ onMounted(() => {
     </p>
 
     <!-- Modal tambah metode -->
-    <div
-      v-if="showAddModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50"
-      @click.self="showAddModal = false"
+    <AppModal
+      v-model="showAddModal"
+      title="Tambah Metode Pembayaran"
+      subtitle="Pilih tipe metode, lalu beri label tampilan untuk kasir."
+      max-width="md"
+      :saving="submitting"
+      @submit="submitAdd"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7">
-        <h2 class="text-lg font-bold text-slate-900">Tambah Metode Pembayaran</h2>
-        <p class="text-sm text-slate-500 mt-1 mb-6">
-          Pilih tipe metode, lalu beri label tampilan untuk kasir.
-        </p>
-
-        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-          {{ errorMessage }}
-        </div>
-
-        <div class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tipe Metode *</label>
-            <select
-              v-model="form.type"
-              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="" disabled>Pilih tipe...</option>
-              <option v-for="t in remainingTypes" :key="t.type" :value="t.type">
-                {{ TYPE_LABELS[t.type] || t.type }}
-              </option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Label Tampilan *</label>
-            <input
-              v-model="form.name"
-              type="text"
-              placeholder="Misal: GoPay, BCA EDC"
-              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-3 mt-7">
-          <button
-            class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-            @click="showAddModal = false"
-          >
-            Batal
-          </button>
-          <button
-            :disabled="submitting || !form.type || !form.name"
-            class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
-            @click="submitAdd"
-          >
-            {{ submitting ? 'Menyimpan...' : 'Simpan' }}
-          </button>
-        </div>
+      <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage }}
       </div>
-    </div>
+
+      <div>
+        <label class="form-label">Tipe Metode *</label>
+        <select v-model="form.type" required class="input-field">
+          <option value="" disabled>Pilih tipe...</option>
+          <option v-for="t in remainingTypes" :key="t.type" :value="t.type">
+            {{ TYPE_LABELS[t.type] || t.type }}
+          </option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Label Tampilan *</label>
+        <input v-model="form.name" type="text" required placeholder="Misal: GoPay, BCA EDC" class="input-field" />
+      </div>
+    </AppModal>
   </div>
 </template>

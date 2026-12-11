@@ -610,153 +610,123 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Modal Form Tambah / Edit Staf -->
-    <div v-if="showModal" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;">
-      <div style="background: white; padding: 24px; border-radius: 8px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;">
-        <h2 style="font-size: 18px; font-weight: bold; margin: 0 0 16px;">
-          {{ isEdit ? 'Edit Pengguna / Staf' : 'Tambah Pengguna / Staf Baru' }}
-        </h2>
-        <form @submit.prevent="handleSubmit">
-          <div style="margin-bottom: 12px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Nama Lengkap</label>
-            <input v-model="form.name" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
-          </div>
-
-          <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-            <div style="flex: 1;">
-              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Email</label>
-              <input v-model="form.email" type="email" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
-            </div>
-            <div style="flex: 1;">
-              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Username (opsional)</label>
-              <input v-model="form.username" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-            <div style="flex: 1;">
-              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">No. HP (opsional)</label>
-              <input v-model="form.phone" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
-            </div>
-            <div style="flex: 1;">
-              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
-                Password <span v-if="isEdit" style="color: #64748b; font-weight: 400;">(kosongkan jika tidak diubah)</span>
-              </label>
-              <input
-                v-model="form.password"
-                type="text"
-                :required="!isEdit"
-                :placeholder="isEdit ? 'Tidak diubah' : ''"
-                style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;"
-              />
-            </div>
-          </div>
-
-          <!-- [OOS-001] PIN opsional untuk semua role lewat checkbox. -->
-          <div style="margin-bottom: 12px;">
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; cursor: pointer;">
-              <input v-model="usePin" type="checkbox" style="width: 16px; height: 16px;" />
-              Tambahkan PIN
-              <span style="color: #64748b; font-weight: 400;">(opsional, 6 digit)</span>
-            </label>
-            <p v-if="isEdit && editingHadPin && !usePin" style="margin: 6px 0 0; font-size: 12px; color: #b45309;">
-              PIN lama akan dihapus saat disimpan.
-            </p>
-          </div>
-
-          <div v-if="usePin" style="margin-bottom: 12px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
-              PIN (6 digit) <span v-if="isEdit" style="color: #64748b; font-weight: 400;">(kosongkan jika tidak diubah)</span>
-            </label>
-            <input
-              v-model="form.pin"
-              maxlength="6"
-              :required="!isEdit || !editingHadPin"
-              :placeholder="isEdit ? 'Tidak diubah' : ''"
-              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;"
-            />
-          </div>
-
-          <div style="margin-bottom: 12px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Pilih Role</label>
-            <select
-              v-model="selectedRoleId"
-              @change="onRoleChange"
-              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
-            >
-              <option value="">— Pilih role —</option>
-              <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
-            </select>
-          </div>
-
-          <!-- [SCOPE-001] Field outlet hanya muncul untuk role yang terikat ke cabang tertentu. -->
-          <div v-if="showOutletScope" style="margin-bottom: 16px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
-              Tugaskan ke Outlet (Cabang) <span style="color: #dc2626;">*</span>
-            </label>
-            <select
-              v-model="selectedOutletId"
-              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
-            >
-              <option value="">— Pilih outlet —</option>
-              <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.name }}</option>
-            </select>
-            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">
-              Role ini terikat ke satu cabang — wajib dipilih minimal 1 outlet.
-            </div>
-          </div>
-
-          <!-- Pesan informatif untuk role org-wide yang tidak membutuhkan pilihan outlet. -->
-          <div
-            v-else-if="isOrgWideRole"
-            style="margin-bottom: 16px; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px 12px; border-radius: 6px;"
-          >
-            <span style="color: #15803d; font-size: 13px; font-weight: 500;">
-              <AppIcon name="check" class="w-4 h-4" /> Role ini tidak terikat cabang — otomatis punya akses ke semua cabang organisasi.
-            </span>
-          </div>
-
-          <div v-if="showBrandScope" style="margin-bottom: 16px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
-              Brand yang Dikelola *
-            </label>
-            <select
-              v-model="form.brand_ids"
-              multiple
-              size="4"
-              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
-            >
-              <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
-            </select>
-            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">
-              Brand Manager hanya dapat mengelola katalog brand yang dipilih.
-            </div>
-          </div>
-
-          <div v-if="showRegionScope" style="margin-bottom: 16px;">
-            <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">
-              Region yang Dikelola *
-            </label>
-            <select
-              v-model="form.region_ids"
-              multiple
-              size="4"
-              style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
-            >
-              <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
-            </select>
-            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">
-              Regional Manager hanya dapat mengelola outlet dan staf di region yang dipilih.
-            </div>
-          </div>
-
-          <div style="display: flex; justify-content: flex-end; gap: 8px;">
-            <button type="button" @click="showModal = false" style="background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Batal</button>
-            <button type="submit" :disabled="saving" style="background: #0d9488; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">
-              {{ saving ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Simpan') }}
-            </button>
-          </div>
-        </form>
+    <AppModal
+      v-model="showModal"
+      :title="isEdit ? 'Edit Pengguna / Staf' : 'Tambah Pengguna / Staf Baru'"
+      max-width="lg"
+      :saving="saving"
+      :submit-label="isEdit ? 'Simpan Perubahan' : 'Simpan'"
+      @submit="handleSubmit"
+    >
+      <div>
+        <label class="form-label">Nama Lengkap</label>
+        <input v-model="form.name" required class="input-field" />
       </div>
-    </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Email</label>
+          <input v-model="form.email" type="email" required class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">Username (opsional)</label>
+          <input v-model="form.username" class="input-field" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">No. HP (opsional)</label>
+          <input v-model="form.phone" class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">
+            Password <span v-if="isEdit" class="font-normal text-slate-500">(kosongkan jika tidak diubah)</span>
+          </label>
+          <input
+            v-model="form.password"
+            type="text"
+            :required="!isEdit"
+            :placeholder="isEdit ? 'Tidak diubah' : ''"
+            class="input-field"
+          />
+        </div>
+      </div>
+
+      <!-- [OOS-001] PIN opsional untuk semua role lewat checkbox. -->
+      <div>
+        <label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+          <input v-model="usePin" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+          Tambahkan PIN
+          <span class="font-normal text-slate-500">(opsional, 6 digit)</span>
+        </label>
+        <p v-if="isEdit && editingHadPin && !usePin" class="mt-1.5 text-xs text-amber-600">
+          PIN lama akan dihapus saat disimpan.
+        </p>
+      </div>
+
+      <div v-if="usePin">
+        <label class="form-label">
+          PIN (6 digit) <span v-if="isEdit" class="font-normal text-slate-500">(kosongkan jika tidak diubah)</span>
+        </label>
+        <input
+          v-model="form.pin"
+          maxlength="6"
+          :required="!isEdit || !editingHadPin"
+          :placeholder="isEdit ? 'Tidak diubah' : ''"
+          class="input-field"
+        />
+      </div>
+
+      <div>
+        <label class="form-label">Pilih Role</label>
+        <select v-model="selectedRoleId" class="input-field" @change="onRoleChange">
+          <option value="">— Pilih role —</option>
+          <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
+        </select>
+      </div>
+
+      <!-- [SCOPE-001] Field outlet hanya muncul untuk role yang terikat ke cabang tertentu. -->
+      <div v-if="showOutletScope">
+        <label class="form-label">Tugaskan ke Outlet (Cabang) <span class="text-rose-600">*</span></label>
+        <select v-model="selectedOutletId" class="input-field">
+          <option value="">— Pilih outlet —</option>
+          <option v-for="outlet in outlets" :key="outlet.id" :value="outlet.id">{{ outlet.name }}</option>
+        </select>
+        <div class="mt-1 text-[11px] text-slate-500">
+          Role ini terikat ke satu cabang — wajib dipilih minimal 1 outlet.
+        </div>
+      </div>
+
+      <!-- Pesan informatif untuk role org-wide yang tidak membutuhkan pilihan outlet. -->
+      <div
+        v-else-if="isOrgWideRole"
+        class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5"
+      >
+        <span class="flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+          <AppIcon name="check" class="h-4 w-4" /> Role ini tidak terikat cabang — otomatis punya akses ke semua cabang organisasi.
+        </span>
+      </div>
+
+      <div v-if="showBrandScope">
+        <label class="form-label">Brand yang Dikelola *</label>
+        <select v-model="form.brand_ids" multiple size="4" class="input-field">
+          <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
+        </select>
+        <div class="mt-1 text-[11px] text-slate-500">
+          Brand Manager hanya dapat mengelola katalog brand yang dipilih.
+        </div>
+      </div>
+
+      <div v-if="showRegionScope">
+        <label class="form-label">Region yang Dikelola *</label>
+        <select v-model="form.region_ids" multiple size="4" class="input-field">
+          <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
+        </select>
+        <div class="mt-1 text-[11px] text-slate-500">
+          Regional Manager hanya dapat mengelola outlet dan staf di region yang dipilih.
+        </div>
+      </div>
+    </AppModal>
   </div>
 </template>

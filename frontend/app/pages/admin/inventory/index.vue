@@ -520,149 +520,134 @@
     </div>
 
     <!-- ─── Modal Penyesuaian Stok ──────────────────────────────────────── -->
-    <div v-if="showAdjust" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-        <h2 class="text-lg font-bold text-slate-900 mb-1">Penyesuaian Stok</h2>
-        <p class="text-xs text-slate-500 mb-4">Gunakan nilai negatif untuk mengurangi stok. Wajib mencantumkan alasan.</p>
-        <form @submit.prevent="submitAdjust" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Gudang *</label>
-            <select v-model="adjustForm.warehouse_id" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
-              <option value="">Pilih gudang</option>
-              <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Produk *</label>
-            <select v-model="adjustForm.product_id" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
-              <option value="">Pilih produk</option>
-              <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} ({{ p.sku }})</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Perubahan Qty *</label>
-            <input v-model.number="adjustForm.quantity_change" type="number" step="0.001" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="Contoh: -2 atau 5" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan *</label>
-            <input v-model="adjustForm.notes" type="text" required maxlength="255" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="Contoh: stok rusak / koreksi hitung" />
-          </div>
-          <div class="flex gap-3 pt-2">
-            <button type="button" @click="showAdjust = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50">
-              {{ saving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
+    <AppModal
+      v-model="showAdjust"
+      title="Penyesuaian Stok"
+      subtitle="Gunakan nilai negatif untuk mengurangi stok. Wajib mencantumkan alasan."
+      max-width="md"
+      :saving="saving"
+      @submit="submitAdjust"
+    >
+      <div>
+        <label class="form-label">Gudang *</label>
+        <select v-model="adjustForm.warehouse_id" required class="input-field">
+          <option value="">Pilih gudang</option>
+          <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+        </select>
       </div>
-    </div>
+      <div>
+        <label class="form-label">Produk *</label>
+        <select v-model="adjustForm.product_id" required class="input-field">
+          <option value="">Pilih produk</option>
+          <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} ({{ p.sku }})</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Perubahan Qty *</label>
+        <input v-model.number="adjustForm.quantity_change" type="number" step="0.001" required class="input-field" placeholder="Contoh: -2 atau 5" />
+      </div>
+      <div>
+        <label class="form-label">Alasan *</label>
+        <input v-model="adjustForm.notes" type="text" required maxlength="255" class="input-field" placeholder="Contoh: stok rusak / koreksi hitung" />
+      </div>
+    </AppModal>
 
     <!-- ─── Modal Buat Opname ───────────────────────────────────────────── -->
-    <div v-if="showOpname" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
-        <h2 class="text-lg font-bold text-slate-900 mb-1">Buat Stock Opname</h2>
-        <p class="text-xs text-slate-500 mb-4">Full count menghitung seluruh stok gudang. Cycle count hanya produk yang dipilih.</p>
-        <form @submit.prevent="submitOpname" class="space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Gudang *</label>
-              <select v-model="opnameForm.warehouse_id" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
-                <option value="">Pilih gudang</option>
-                <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
-              <input v-model="opnameForm.scheduled_date" type="date" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe Opname *</label>
-            <select v-model="opnameForm.type" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
-              <option value="FULL">Full Count</option>
-              <option value="CYCLE">Cycle Count</option>
-            </select>
-          </div>
-          <div v-if="opnameForm.type === 'FULL'">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Produk (opsional)</label>
-            <select v-model="opnameForm.category_id" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
-              <option value="">Semua kategori</option>
-              <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-            </select>
-            <p class="text-[11px] text-slate-400 mt-1">
-              Produk di luar kategori tetap dihitung bila masih punya stok di gudang ini.
-            </p>
-          </div>
-          <div v-if="opnameForm.type === 'CYCLE'">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Produk yang dihitung *</label>
-            <div class="max-h-44 overflow-y-auto border border-slate-200 rounded-xl p-2 space-y-1">
-              <label v-for="p in products" :key="p.id" class="flex items-center gap-2 text-sm px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
-                <input v-model="opnameForm.product_ids" type="checkbox" :value="p.id" class="w-4 h-4 rounded text-blue-600" />
-                <span>{{ p.name }}</span>
-                <span class="text-[11px] text-slate-400 font-mono ml-auto">{{ p.sku }}</span>
-              </label>
-              <p v-if="!products.length" class="text-xs text-slate-400 p-2">Belum ada produk.</p>
-            </div>
-          </div>
-          <div class="flex gap-3 pt-2">
-            <button type="button" @click="showOpname = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50">
-              {{ saving ? 'Membuat...' : 'Buat Opname' }}
-            </button>
-          </div>
-        </form>
+    <AppModal
+      v-model="showOpname"
+      title="Buat Stock Opname"
+      subtitle="Full count menghitung seluruh stok gudang. Cycle count hanya produk yang dipilih."
+      max-width="lg"
+      :saving="saving"
+      submit-label="Buat Opname"
+      @submit="submitOpname"
+    >
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Gudang *</label>
+          <select v-model="opnameForm.warehouse_id" required class="input-field">
+            <option value="">Pilih gudang</option>
+            <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Tanggal *</label>
+          <input v-model="opnameForm.scheduled_date" type="date" required class="input-field" />
+        </div>
       </div>
-    </div>
+      <div>
+        <label class="form-label">Tipe Opname *</label>
+        <select v-model="opnameForm.type" class="input-field">
+          <option value="FULL">Full Count</option>
+          <option value="CYCLE">Cycle Count</option>
+        </select>
+      </div>
+      <div v-if="opnameForm.type === 'FULL'">
+        <label class="form-label">Kategori Produk (opsional)</label>
+        <select v-model="opnameForm.category_id" class="input-field">
+          <option value="">Semua kategori</option>
+          <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+        </select>
+        <p class="mt-1 text-[11px] text-slate-400">
+          Produk di luar kategori tetap dihitung bila masih punya stok di gudang ini.
+        </p>
+      </div>
+      <div v-if="opnameForm.type === 'CYCLE'">
+        <label class="form-label">Produk yang dihitung *</label>
+        <div class="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
+          <label v-for="p in products" :key="p.id" class="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-slate-50">
+            <input v-model="opnameForm.product_ids" type="checkbox" :value="p.id" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+            <span>{{ p.name }}</span>
+            <span class="ml-auto font-mono text-[11px] text-slate-400">{{ p.sku }}</span>
+          </label>
+          <p v-if="!products.length" class="p-2 text-xs text-slate-400">Belum ada produk.</p>
+        </div>
+      </div>
+    </AppModal>
 
     <!-- ─── Modal Terima Transfer ───────────────────────────────────────── -->
-    <div v-if="showReceive" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6">
-        <h2 class="text-lg font-bold text-slate-900 mb-1">Penerimaan Transfer</h2>
-        <p class="text-xs text-slate-500 mb-4">
-          {{ receiveTarget?.transfer_number }} · {{ receiveTarget?.from_warehouse?.name }} → {{ receiveTarget?.to_warehouse?.name }}
-        </p>
-
-        <div class="border border-slate-200 rounded-xl overflow-hidden mb-3">
-          <table class="w-full text-sm">
-            <thead class="bg-slate-50">
-              <tr>
-                <th class="text-left px-3 py-2 text-xs font-semibold text-slate-500">Produk</th>
-                <th class="text-right px-3 py-2 text-xs font-semibold text-slate-500">Dikirim</th>
-                <th class="text-center px-3 py-2 text-xs font-semibold text-slate-500">Diterima</th>
-                <th class="text-left px-3 py-2 text-xs font-semibold text-slate-500">Alasan Selisih</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <tr v-for="item in receiveItems" :key="item.id">
-                <td class="px-3 py-2 font-medium text-slate-800">
-                  {{ item.product?.name }}
-                  <div v-if="item.variant" class="text-[11px] text-slate-400">{{ item.variant.variant_name }}</div>
-                </td>
-                <td class="px-3 py-2 text-right font-semibold">{{ item.quantity_shipped }}</td>
-                <td class="px-3 py-2 text-center">
-                  <input v-model.number="item.quantity_received" type="number" step="0.001" min="0" :max="item.quantity_shipped" class="w-24 border border-slate-200 rounded-lg px-2 py-1 text-center font-bold" />
-                </td>
-                <td class="px-3 py-2">
-                  <input v-model="item.reason" type="text" placeholder="Opsional" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="mb-4">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Penerimaan</label>
-          <textarea v-model="receiveNotes" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm resize-none" placeholder="Kondisi barang, selisih, atau keterangan lain..."></textarea>
-        </div>
-
-        <div class="flex gap-3">
-          <button type="button" @click="showReceive = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
-          <button type="button" @click="submitReceive" :disabled="saving" class="flex-1 py-2.5 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 disabled:opacity-50">
-            {{ saving ? 'Menyimpan...' : 'Konfirmasi Penerimaan' }}
-          </button>
-        </div>
+    <AppModal
+      v-model="showReceive"
+      title="Penerimaan Transfer"
+      :subtitle="receiveTarget ? `${receiveTarget.transfer_number} · ${receiveTarget.from_warehouse?.name} → ${receiveTarget.to_warehouse?.name}` : undefined"
+      max-width="2xl"
+      :saving="saving"
+      submit-label="Konfirmasi Penerimaan"
+      @submit="submitReceive"
+    >
+      <div class="overflow-hidden rounded-lg border border-slate-200">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-3 py-2 text-left text-xs font-semibold text-slate-500">Produk</th>
+              <th class="px-3 py-2 text-right text-xs font-semibold text-slate-500">Dikirim</th>
+              <th class="px-3 py-2 text-center text-xs font-semibold text-slate-500">Diterima</th>
+              <th class="px-3 py-2 text-left text-xs font-semibold text-slate-500">Alasan Selisih</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr v-for="item in receiveItems" :key="item.id">
+              <td class="px-3 py-2 font-medium text-slate-800">
+                {{ item.product?.name }}
+                <div v-if="item.variant" class="text-[11px] text-slate-400">{{ item.variant.variant_name }}</div>
+              </td>
+              <td class="px-3 py-2 text-right font-semibold">{{ item.quantity_shipped }}</td>
+              <td class="px-3 py-2 text-center">
+                <input v-model.number="item.quantity_received" type="number" step="0.001" min="0" :max="item.quantity_shipped" class="w-24 rounded-lg border border-slate-200 px-2 py-1 text-center font-bold focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20" />
+              </td>
+              <td class="px-3 py-2">
+                <input v-model="item.reason" type="text" placeholder="Opsional" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </div>
+
+      <div>
+        <label class="form-label">Catatan Penerimaan</label>
+        <textarea v-model="receiveNotes" rows="2" class="input-field resize-none" placeholder="Kondisi barang, selisih, atau keterangan lain..."></textarea>
+      </div>
+    </AppModal>
   </div>
 </template>
 

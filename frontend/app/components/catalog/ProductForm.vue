@@ -316,7 +316,7 @@ async function save() {
       <div class="sm:col-span-2">
         <label class="form-label">Gambar Produk (opsional)</label>
         <div class="flex items-center gap-4">
-          <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+          <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
             <img v-if="form.image_url" :src="form.image_url" alt="Preview" class="h-full w-full object-cover" />
             <AppIcon v-else name="tag" class="h-7 w-7 text-slate-300" />
           </div>
@@ -325,7 +325,7 @@ async function save() {
               type="file"
               accept="image/jpeg,image/png,image/jpg,image/webp"
               :disabled="uploadingImage"
-              class="block w-full cursor-pointer text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700 hover:file:bg-teal-100"
+              class="block w-full cursor-pointer text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700 hover:file:bg-teal-100"
               @change="handleImageUpload"
             />
             <p class="text-xs text-slate-400">
@@ -355,15 +355,15 @@ async function save() {
 
       <div class="flex flex-wrap items-center gap-x-6 gap-y-2 sm:col-span-2">
         <label class="flex cursor-pointer items-center gap-2">
-          <input v-model="form.is_track_stock" type="checkbox" class="h-4 w-4 rounded text-blue-600" />
+          <input v-model="form.is_track_stock" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
           <span class="text-sm text-slate-700">Lacak Stok</span>
         </label>
         <label class="flex cursor-pointer items-center gap-2">
-          <input v-model="form.tax_included" type="checkbox" class="h-4 w-4 rounded text-blue-600" />
+          <input v-model="form.tax_included" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
           <span class="text-sm text-slate-700">Harga sudah include pajak</span>
         </label>
         <label class="flex cursor-pointer items-center gap-2">
-          <input v-model="form.is_active" type="checkbox" class="h-4 w-4 rounded text-blue-600" />
+          <input v-model="form.is_active" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
           <span class="text-sm text-slate-700">Aktif</span>
         </label>
       </div>
@@ -379,9 +379,9 @@ async function save() {
         <label
           v-for="row in outletAvailability"
           :key="row.outlet_id"
-          class="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 p-2.5 transition-colors hover:bg-slate-50"
+          class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2.5 transition-colors hover:bg-slate-50"
         >
-          <input v-model="row.is_available" type="checkbox" class="h-4 w-4 rounded text-blue-600" />
+          <input v-model="row.is_available" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
           <div class="min-w-0">
             <div class="truncate text-sm font-medium text-slate-800">{{ row.outlet_name }}</div>
             <div class="text-xs" :class="row.is_available ? 'text-slate-400' : 'font-semibold text-amber-600'">
@@ -406,7 +406,7 @@ async function save() {
         <div
           v-for="row in outletPrices"
           :key="row.outlet_id"
-          class="rounded-md border border-slate-200 p-2.5 transition-colors hover:bg-slate-50"
+          class="rounded-lg border border-slate-200 p-2.5 transition-colors hover:bg-slate-50"
         >
           <div class="flex flex-wrap items-center gap-3">
             <div class="min-w-0 flex-1">
@@ -418,7 +418,7 @@ async function save() {
                 <input
                   v-model="row.is_available"
                   type="checkbox"
-                  class="h-4 w-4 rounded text-blue-600"
+                  class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
                   @change="saveOutletPrice(row)"
                 />
                 Tersedia
@@ -428,12 +428,12 @@ async function save() {
                 type="number"
                 min="0"
                 :placeholder="formatCurrency(row.base_price)"
-                class="w-36 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                class="w-36 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
               />
               <button
                 type="button"
                 :disabled="row.saving"
-                class="rounded-md bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+                class="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
                 @click="saveOutletPrice(row)"
               >
                 {{ row.saving ? '...' : 'Simpan' }}
@@ -460,9 +460,9 @@ async function save() {
         <label
           v-for="group in modifierGroups"
           :key="group.id"
-          class="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 p-2.5 transition-colors hover:bg-slate-50"
+          class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2.5 transition-colors hover:bg-slate-50"
         >
-          <input v-model="form.modifier_group_ids" type="checkbox" :value="group.id" class="h-4 w-4 rounded text-blue-600" />
+          <input v-model="form.modifier_group_ids" type="checkbox" :value="group.id" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
           <div>
             <div class="text-sm font-medium text-slate-800">{{ group.name }}</div>
             <div class="text-xs text-slate-400">{{ group.options?.length ?? 0 }} opsi</div>
@@ -471,14 +471,14 @@ async function save() {
       </div>
     </div>
 
-    <div v-if="error" class="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+    <div v-if="error" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
       {{ error }}
     </div>
 
     <div class="grid grid-cols-2 gap-3 pt-1">
       <button
         type="button"
-        class="rounded-md border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+        class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
         @click="emit('cancel')"
       >
         Batal
@@ -486,7 +486,7 @@ async function save() {
       <button
         type="submit"
         :disabled="saving"
-        class="rounded-md bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+        class="rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
       >
         {{ saving ? 'Menyimpan...' : isEdit ? 'Simpan Perubahan' : 'Simpan Produk' }}
       </button>
@@ -499,6 +499,6 @@ async function save() {
   @apply mb-1.5 block text-sm font-medium text-slate-700;
 }
 .input-field {
-  @apply w-full rounded-md border border-slate-200 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400;
+  @apply w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20;
 }
 </style>

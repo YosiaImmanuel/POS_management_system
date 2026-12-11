@@ -105,54 +105,49 @@
     </div>
 
     <!-- Modal -->
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
-        <h2 class="text-xl font-bold text-slate-800 mb-5">{{ editTarget ? 'Edit Pelanggan' : 'Tambah Pelanggan' }}</h2>
-        <form @submit.prevent="saveCustomer" class="space-y-4">
-          <div class="grid grid-cols-2 gap-3">
-            <div class="col-span-2">
-              <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap *</label>
-              <input v-model="form.name" type="text" required class="input-field" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">No. Telepon *</label>
-              <input v-model="form.phone" type="tel" required class="input-field" placeholder="08xx..." />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
-              <input v-model="form.email" type="email" class="input-field" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Jenis Kelamin</label>
-              <select v-model="form.gender" class="input-field">
-                <option value="">Tidak disebutkan</option>
-                <option value="MALE">Laki-laki</option>
-                <option value="FEMALE">Perempuan</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Tanggal Lahir</label>
-              <input v-model="form.birth_date" type="date" class="input-field" />
-            </div>
-            <div class="col-span-2">
-              <label class="block text-sm font-medium text-slate-700 mb-1">Alamat</label>
-              <textarea v-model="form.address" rows="2" class="input-field resize-none"></textarea>
-            </div>
-            <div class="col-span-2 flex items-center gap-2">
-              <input v-model="form.consent_data_privacy" type="checkbox" id="consent" class="w-4 h-4 rounded text-blue-600" />
-              <label for="consent" class="text-sm text-slate-700 cursor-pointer">Pelanggan setuju penggunaan data pribadi (UU PDP)</label>
-            </div>
-          </div>
-          <div v-if="formError" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{{ formError }}</div>
-          <div class="flex gap-3 pt-2">
-            <button type="button" @click="showModal = false" class="flex-1 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Batal</button>
-            <button type="submit" :disabled="saving" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-50 transition-colors">
-              {{ saving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
+    <AppModal
+      v-model="showModal"
+      :title="editTarget ? 'Edit Pelanggan' : 'Tambah Pelanggan'"
+      max-width="lg"
+      :saving="saving"
+      @submit="saveCustomer"
+    >
+      <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2">
+          <label class="form-label">Nama Lengkap *</label>
+          <input v-model="form.name" type="text" required class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">No. Telepon *</label>
+          <input v-model="form.phone" type="tel" required class="input-field" placeholder="08xx..." />
+        </div>
+        <div>
+          <label class="form-label">Email</label>
+          <input v-model="form.email" type="email" class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">Jenis Kelamin</label>
+          <select v-model="form.gender" class="input-field">
+            <option value="">Tidak disebutkan</option>
+            <option value="MALE">Laki-laki</option>
+            <option value="FEMALE">Perempuan</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Tanggal Lahir</label>
+          <input v-model="form.birth_date" type="date" class="input-field" />
+        </div>
+        <div class="col-span-2">
+          <label class="form-label">Alamat</label>
+          <textarea v-model="form.address" rows="2" class="input-field resize-none"></textarea>
+        </div>
+        <div class="col-span-2 flex items-center gap-2">
+          <input v-model="form.consent_data_privacy" type="checkbox" id="consent" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+          <label for="consent" class="cursor-pointer text-sm text-slate-700">Pelanggan setuju penggunaan data pribadi (UU PDP)</label>
+        </div>
       </div>
-    </div>
+      <div v-if="formError" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ formError }}</div>
+    </AppModal>
   </div>
 </template>
 
@@ -220,7 +215,3 @@ async function deleteCustomer(c: any) {
 
 onMounted(fetchCustomers)
 </script>
-
-<style scoped>
-.input-field { @apply w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400; }
-</style>

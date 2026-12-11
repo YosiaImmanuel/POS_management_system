@@ -266,171 +266,138 @@ onMounted(() => {
     </main>
 
     <!-- Modal Tambah Outlet -->
-    <div
-      v-if="showCreateModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
-      @click.self="showCreateModal = false"
+    <AppModal
+      v-model="showCreateModal"
+      title="Tambah Outlet Baru"
+      subtitle="Outlet baru berstatus DRAFT. Pilih brand & region yang sudah terdaftar."
+      max-width="md"
+      :saving="submitting"
+      submit-label="Simpan (DRAFT)"
+      @submit="submitCreate"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 my-8">
-        <h2 class="text-lg font-bold text-slate-900">Tambah Outlet Baru</h2>
-        <p class="text-sm text-slate-500 mt-1 mb-6">
-          Outlet baru berstatus DRAFT. Pilih brand & region yang sudah terdaftar.
-        </p>
-
-        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-          {{ errorMessage }}
-        </div>
-
-        <form class="space-y-4" @submit.prevent="submitCreate">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Template Konfigurasi (opsional)</label>
-            <select
-              v-model="form.configuration_template_id"
-              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              @change="applyTemplate"
-            >
-              <option value="">— Tanpa template (isi manual) —</option>
-              <option v-for="tpl in templates.filter((t) => t.is_active)" :key="tpl.id" :value="tpl.id">
-                {{ tpl.name }} ({{ tpl.code }})
-              </option>
-            </select>
-            <p class="text-xs text-slate-400 mt-1">Pilih template untuk mengisi otomatis pajak, service charge, timezone, dan currency.</p>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Brand *</label>
-              <select v-model="form.brand_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="" disabled>Pilih brand...</option>
-                <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Region *</label>
-              <select v-model="form.region_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="" disabled>Pilih region...</option>
-                <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kode Outlet (Unik) *</label>
-            <input v-model="form.code" type="text" required placeholder="Misal: NB-BDG-01" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Outlet *</label>
-            <input v-model="form.name" type="text" required placeholder="Misal: Cabang Sudirman" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Alamat</label>
-            <textarea v-model="form.address" rows="2" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tarif Pajak (%)</label>
-              <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Service Charge (%)</label>
-              <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-3 pt-2">
-            <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showCreateModal = false">
-              Batal
-            </button>
-            <button type="submit" :disabled="submitting" class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition">
-              {{ submitting ? 'Menyimpan...' : 'Simpan (DRAFT)' }}
-            </button>
-          </div>
-        </form>
+      <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage }}
       </div>
-    </div>
+
+      <div>
+        <label class="form-label">Template Konfigurasi (opsional)</label>
+        <select v-model="form.configuration_template_id" class="input-field" @change="applyTemplate">
+          <option value="">— Tanpa template (isi manual) —</option>
+          <option v-for="tpl in templates.filter((t) => t.is_active)" :key="tpl.id" :value="tpl.id">
+            {{ tpl.name }} ({{ tpl.code }})
+          </option>
+        </select>
+        <p class="mt-1 text-xs text-slate-400">Pilih template untuk mengisi otomatis pajak, service charge, timezone, dan currency.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Brand *</label>
+          <select v-model="form.brand_id" required class="input-field">
+            <option value="" disabled>Pilih brand...</option>
+            <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Region *</label>
+          <select v-model="form.region_id" required class="input-field">
+            <option value="" disabled>Pilih region...</option>
+            <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Kode Outlet (Unik) *</label>
+        <input v-model="form.code" type="text" required placeholder="Misal: NB-BDG-01" class="input-field font-mono" />
+      </div>
+      <div>
+        <label class="form-label">Nama Outlet *</label>
+        <input v-model="form.name" type="text" required placeholder="Misal: Cabang Sudirman" class="input-field" />
+      </div>
+      <div>
+        <label class="form-label">Alamat</label>
+        <textarea v-model="form.address" rows="2" class="input-field resize-none"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Tarif Pajak (%)</label>
+          <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">Service Charge (%)</label>
+          <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="input-field" />
+        </div>
+      </div>
+    </AppModal>
 
     <!-- Modal Edit Outlet -->
-    <div
-      v-if="showEditModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
-      @click.self="showEditModal = false"
+    <AppModal
+      v-model="showEditModal"
+      title="Edit Outlet"
+      subtitle="Perbarui data outlet yang sudah ada."
+      max-width="md"
+      :saving="submitting"
+      submit-label="Simpan Perubahan"
+      @submit="submitEdit"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 my-8">
-        <h2 class="text-lg font-bold text-slate-900">Edit Outlet</h2>
-        <p class="text-sm text-slate-500 mt-1 mb-6">Perbarui data outlet yang sudah ada.</p>
-
-        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-          {{ errorMessage }}
-        </div>
-
-        <form class="space-y-4" @submit.prevent="submitEdit">
-          <label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
-            <input v-model="form.prevent_negative_stock" type="checkbox" class="mt-0.5 w-4 h-4" />
-            <span>
-              <span class="block text-sm font-semibold text-slate-700">Cegah stok minus</span>
-              <span class="block text-xs text-slate-500">
-                Transaksi ditolak bila stok tidak mencukupi. Matikan hanya bila outlet memang mengizinkan stok minus.
-              </span>
-            </span>
-          </label>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Template Konfigurasi</label>
-            <select
-              v-model="form.configuration_template_id"
-              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">— Tanpa template (Hybrid) —</option>
-              <option v-for="tpl in templates.filter((t) => t.is_active)" :key="tpl.id" :value="tpl.id">
-                {{ tpl.name }} ({{ tpl.code }}) — {{ businessTypeLabel(tpl.config?.business_type) }}
-              </option>
-            </select>
-            <p class="text-xs text-slate-400 mt-1">
-              Menentukan profil operasional outlet (modul F&amp;B / Retail). Pajak &amp; service charge tidak diubah otomatis.
-            </p>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Brand *</label>
-              <select v-model="form.brand_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="" disabled>Pilih brand...</option>
-                <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Region *</label>
-              <select v-model="form.region_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="" disabled>Pilih region...</option>
-                <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Outlet *</label>
-            <input v-model="form.name" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Alamat</label>
-            <textarea v-model="form.address" rows="2" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tarif Pajak (%)</label>
-              <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Service Charge (%)</label>
-              <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-3 pt-2">
-            <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showEditModal = false">
-              Batal
-            </button>
-            <button type="submit" :disabled="submitting" class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition">
-              {{ submitting ? 'Menyimpan...' : 'Simpan Perubahan' }}
-            </button>
-          </div>
-        </form>
+      <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage }}
       </div>
-    </div>
+
+      <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <input v-model="form.prevent_negative_stock" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+        <span>
+          <span class="block text-sm font-semibold text-slate-700">Cegah stok minus</span>
+          <span class="block text-xs text-slate-500">
+            Transaksi ditolak bila stok tidak mencukupi. Matikan hanya bila outlet memang mengizinkan stok minus.
+          </span>
+        </span>
+      </label>
+      <div>
+        <label class="form-label">Template Konfigurasi</label>
+        <select v-model="form.configuration_template_id" class="input-field">
+          <option value="">— Tanpa template (Hybrid) —</option>
+          <option v-for="tpl in templates.filter((t) => t.is_active)" :key="tpl.id" :value="tpl.id">
+            {{ tpl.name }} ({{ tpl.code }}) — {{ businessTypeLabel(tpl.config?.business_type) }}
+          </option>
+        </select>
+        <p class="mt-1 text-xs text-slate-400">
+          Menentukan profil operasional outlet (modul F&amp;B / Retail). Pajak &amp; service charge tidak diubah otomatis.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Brand *</label>
+          <select v-model="form.brand_id" required class="input-field">
+            <option value="" disabled>Pilih brand...</option>
+            <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Region *</label>
+          <select v-model="form.region_id" required class="input-field">
+            <option value="" disabled>Pilih region...</option>
+            <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Nama Outlet *</label>
+        <input v-model="form.name" type="text" required class="input-field" />
+      </div>
+      <div>
+        <label class="form-label">Alamat</label>
+        <textarea v-model="form.address" rows="2" class="input-field resize-none"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Tarif Pajak (%)</label>
+          <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">Service Charge (%)</label>
+          <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="input-field" />
+        </div>
+      </div>
+    </AppModal>
   </div>
 </template>

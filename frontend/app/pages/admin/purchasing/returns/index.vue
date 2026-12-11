@@ -339,92 +339,98 @@ onMounted(async () => {
     </main>
 
     <!-- Form retur baru -->
-    <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
-        <h2 class="font-black text-slate-900 mb-4">Retur ke Pemasok</h2>
-
-        <div class="grid grid-cols-2 gap-3 text-sm mb-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Surat Jalan (GRN) *</label>
-            <select
-              v-model.number="form.goods_receipt_id"
-              class="w-full border border-slate-200 rounded-lg px-3 py-2"
-              @change="pickReceipt"
-            >
-              <option :value="null" disabled>Pilih surat jalan</option>
-              <option v-for="r in receipts" :key="r.id" :value="r.id">
-                {{ r.grn_number }} · {{ r.purchase_order?.supplier?.name }} · {{ r.purchase_order?.po_number }}
-              </option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Alasan Retur</label>
-            <input v-model="form.reason" type="text" placeholder="Barang rusak / mendekati kedaluwarsa" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-          </div>
+    <AppModal
+      v-model="showForm"
+      title="Retur ke Pemasok"
+      max-width="3xl"
+      :saving="saving"
+      @submit="createReturn"
+    >
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Surat Jalan (GRN) *</label>
+          <select v-model.number="form.goods_receipt_id" class="input-field" @change="pickReceipt">
+            <option :value="null" disabled>Pilih surat jalan</option>
+            <option v-for="r in receipts" :key="r.id" :value="r.id">
+              {{ r.grn_number }} · {{ r.purchase_order?.supplier?.name }} · {{ r.purchase_order?.po_number }}
+            </option>
+          </select>
         </div>
-
-        <div v-if="loadingLines" class="py-6 text-center text-xs text-slate-400">Memuat item surat jalan...</div>
-
-        <div v-else-if="form.lines.length" class="space-y-2">
-          <div class="grid grid-cols-12 gap-2 text-[10px] font-semibold text-slate-400 px-1">
-            <span class="col-span-5">Produk</span>
-            <span class="col-span-2 text-right">Diterima</span>
-            <span class="col-span-2 text-right">Sudah Retur</span>
-            <span class="col-span-1 text-right">Sisa</span>
-            <span class="col-span-2 text-right">Qty Retur</span>
-          </div>
-          <div
-            v-for="line in form.lines"
-            :key="`${line.product_id}-${line.variant_id ?? 0}`"
-            class="grid grid-cols-12 gap-2 items-center bg-slate-50 rounded-xl px-2 py-2"
-          >
-            <div class="col-span-5">
-              <p class="text-xs font-bold text-slate-700">
-                {{ line.product_name }}<span v-if="line.variant_name"> · {{ line.variant_name }}</span>
-              </p>
-              <p class="text-[10px] text-slate-400">{{ formatCurrency(line.unit_cost) }} / {{ line.unit || 'unit' }}</p>
-            </div>
-            <span class="col-span-2 text-right text-xs text-slate-500">{{ line.quantity_accepted }}</span>
-            <span class="col-span-2 text-right text-xs text-slate-500">{{ line.quantity_returned }}</span>
-            <span class="col-span-1 text-right text-xs font-bold text-slate-700">{{ line.quantity_returnable }}</span>
-            <input
-              v-model.number="line.quantity"
-              type="number"
-              min="0"
-              :max="line.quantity_returnable"
-              step="0.001"
-              :disabled="line.quantity_returnable <= 0"
-              class="col-span-2 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-right disabled:bg-slate-100"
-            >
-          </div>
-        </div>
-
-        <div v-else-if="form.goods_receipt_id" class="py-6 text-center text-xs text-slate-400">
-          Semua barang pada surat jalan ini sudah diretur.
-        </div>
-
-        <div class="mt-4 flex items-end justify-between gap-3">
-          <div class="flex-1">
-            <div v-if="needsApproval" class="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-700 font-semibold">
-              Nilai retur melewati ambang {{ formatCurrency(threshold) }} — perlu persetujuan Brand Manager / Finance Head
-              sebelum barang dikirim.
-            </div>
-          </div>
-          <div class="text-right">
-            <span class="block text-xs font-bold text-slate-600">Total Retur</span>
-            <span class="font-black text-blue-600">{{ formatCurrency(formTotal) }}</span>
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-2 mt-5">
-          <button class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer" @click="showForm = false">Batal</button>
-          <button
-            :disabled="saving || !form.goods_receipt_id"
-            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
-            @click="createReturn"
-          >{{ saving ? 'Menyimpan...' : 'Catat Retur' }}</button>
+        <div>
+          <label class="form-label">Alasan Retur</label>
+          <input v-model="form.reason" type="text" placeholder="Barang rusak / mendekati kedaluwarsa" class="input-field">
         </div>
       </div>
-    </div>
+
+      <div v-if="loadingLines" class="py-6 text-center text-xs text-slate-400">Memuat item surat jalan...</div>
+
+      <div v-else-if="form.lines.length" class="space-y-2">
+        <div class="grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold text-slate-400">
+          <span class="col-span-5">Produk</span>
+          <span class="col-span-2 text-right">Diterima</span>
+          <span class="col-span-2 text-right">Sudah Retur</span>
+          <span class="col-span-1 text-right">Sisa</span>
+          <span class="col-span-2 text-right">Qty Retur</span>
+        </div>
+        <div
+          v-for="line in form.lines"
+          :key="`${line.product_id}-${line.variant_id ?? 0}`"
+          class="grid grid-cols-12 items-center gap-2 rounded-lg bg-slate-50 px-2 py-2"
+        >
+          <div class="col-span-5">
+            <p class="text-xs font-bold text-slate-700">
+              {{ line.product_name }}<span v-if="line.variant_name"> · {{ line.variant_name }}</span>
+            </p>
+            <p class="text-[10px] text-slate-400">{{ formatCurrency(line.unit_cost) }} / {{ line.unit || 'unit' }}</p>
+          </div>
+          <span class="col-span-2 text-right text-xs text-slate-500">{{ line.quantity_accepted }}</span>
+          <span class="col-span-2 text-right text-xs text-slate-500">{{ line.quantity_returned }}</span>
+          <span class="col-span-1 text-right text-xs font-bold text-slate-700">{{ line.quantity_returnable }}</span>
+          <input
+            v-model.number="line.quantity"
+            type="number"
+            min="0"
+            :max="line.quantity_returnable"
+            step="0.001"
+            :disabled="line.quantity_returnable <= 0"
+            class="input-field col-span-2 text-right disabled:bg-slate-100"
+          >
+        </div>
+      </div>
+
+      <div v-else-if="form.goods_receipt_id" class="py-6 text-center text-xs text-slate-400">
+        Semua barang pada surat jalan ini sudah diretur.
+      </div>
+
+      <div class="flex items-end justify-between gap-3">
+        <div class="flex-1">
+          <div v-if="needsApproval" class="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-semibold text-amber-700">
+            Nilai retur melewati ambang {{ formatCurrency(threshold) }} — perlu persetujuan Brand Manager / Finance Head
+            sebelum barang dikirim.
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="form-label">Total Retur</span>
+          <span class="font-semibold text-teal-600">{{ formatCurrency(formTotal) }}</span>
+        </div>
+      </div>
+
+      <template #footer>
+        <button
+          type="button"
+          class="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+          @click="showForm = false"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          :disabled="saving || !form.goods_receipt_id"
+          class="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+        >
+          {{ saving ? 'Menyimpan...' : 'Catat Retur' }}
+        </button>
+      </template>
+    </AppModal>
   </div>
 </template>

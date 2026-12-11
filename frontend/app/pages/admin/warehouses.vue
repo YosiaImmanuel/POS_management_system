@@ -205,65 +205,43 @@ onMounted(() => {
     </main>
 
     <!-- Modal Tambah / Edit Gudang -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50"
-      @click.self="showModal = false"
+    <AppModal
+      v-model="showModal"
+      :title="editingId ? 'Edit Gudang' : 'Tambah Gudang'"
+      subtitle="Store storage terikat outlet tertentu; central warehouse / kitchen bersifat lintas outlet."
+      max-width="md"
+      :saving="submitting"
+      @submit="submit"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7">
-        <h2 class="text-lg font-bold text-slate-900">{{ editingId ? 'Edit Gudang' : 'Tambah Gudang' }}</h2>
-        <p class="text-sm text-slate-500 mt-1 mb-6">
-          Store storage terikat outlet tertentu; central warehouse / kitchen bersifat lintas outlet.
-        </p>
+      <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage }}
+      </div>
 
-        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-          {{ errorMessage }}
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Kode *</label>
+          <input v-model="form.code" type="text" required class="input-field font-mono uppercase" />
         </div>
-
-        <div class="space-y-4">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kode *</label>
-              <input v-model="form.code" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tipe *</label>
-              <select v-model="form.type" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option v-for="[key, label] in typeOptions" :key="key" :value="key">{{ label }}</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Gudang *</label>
-            <input v-model="form.name" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Terikat Outlet (khusus Store Storage)</label>
-            <select v-model="form.outlet_id" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option v-if="isHq" value="">— Pusat (tanpa outlet) —</option>
-              <option v-for="outlet in outlets" :key="outlet.id" :value="String(outlet.id)">
-                {{ outlet.name }} ({{ outlet.code }})
-              </option>
-            </select>
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-3 mt-7">
-          <button
-            class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-            @click="showModal = false"
-          >
-            Batal
-          </button>
-          <button
-            :disabled="submitting || !form.code || !form.name"
-            class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
-            @click="submit"
-          >
-            {{ submitting ? 'Menyimpan...' : 'Simpan' }}
-          </button>
+        <div>
+          <label class="form-label">Tipe *</label>
+          <select v-model="form.type" class="input-field">
+            <option v-for="[key, label] in typeOptions" :key="key" :value="key">{{ label }}</option>
+          </select>
         </div>
       </div>
-    </div>
+      <div>
+        <label class="form-label">Nama Gudang *</label>
+        <input v-model="form.name" type="text" required class="input-field" />
+      </div>
+      <div>
+        <label class="form-label">Terikat Outlet (khusus Store Storage)</label>
+        <select v-model="form.outlet_id" class="input-field">
+          <option v-if="isHq" value="">— Pusat (tanpa outlet) —</option>
+          <option v-for="outlet in outlets" :key="outlet.id" :value="String(outlet.id)">
+            {{ outlet.name }} ({{ outlet.code }})
+          </option>
+        </select>
+      </div>
+    </AppModal>
   </div>
 </template>

@@ -247,80 +247,67 @@ onMounted(() => {
     </main>
 
     <!-- Modal Tambah / Edit Template -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
-      @click.self="showModal = false"
+    <AppModal
+      v-model="showModal"
+      :title="editingId ? 'Edit Template' : 'Tambah Template'"
+      subtitle="Nilai di sini menjadi default outlet baru yang memakai template ini."
+      max-width="md"
+      :saving="submitting"
+      @submit="submit"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 my-8">
-        <h2 class="text-lg font-bold text-slate-900">{{ editingId ? 'Edit Template' : 'Tambah Template' }}</h2>
-        <p class="text-sm text-slate-500 mt-1 mb-6">
-          Nilai di sini menjadi default outlet baru yang memakai template ini.
-        </p>
-
-        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-          {{ errorMessage }}
-        </div>
-
-        <form class="space-y-4" @submit.prevent="submit">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Template *</label>
-              <input v-model="form.name" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kode *</label>
-              <input v-model="form.code" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Deskripsi</label>
-            <textarea v-model="form.description" rows="2" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tipe Operasional *</label>
-            <select v-model="form.business_type" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option v-for="opt in businessTypeOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }} — {{ opt.hint }}
-              </option>
-            </select>
-            <p class="mt-1.5 text-[11px] text-slate-500">
-              Menentukan modul yang tampil untuk outlet pemakai template ini. Outlet tanpa template dianggap Hybrid.
-            </p>
-          </div>
-
-          <div class="text-xs font-bold text-slate-400 uppercase tracking-wide pt-2 border-t border-slate-100">Konfigurasi Default</div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tarif Pajak (%)</label>
-              <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Service Charge (%)</label>
-              <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Timezone</label>
-              <input v-model="form.timezone" type="text" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mata Uang</label>
-              <input v-model="form.currency" type="text" maxlength="3" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-3 pt-2">
-            <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showModal = false">
-              Batal
-            </button>
-            <button type="submit" :disabled="submitting || !form.name || !form.code" class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition">
-              {{ submitting ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
+      <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage }}
       </div>
-    </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Nama Template *</label>
+          <input v-model="form.name" type="text" required class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">Kode *</label>
+          <input v-model="form.code" type="text" required class="input-field font-mono uppercase" />
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Deskripsi</label>
+        <textarea v-model="form.description" rows="2" class="input-field resize-none"></textarea>
+      </div>
+      <div>
+        <label class="form-label">Tipe Operasional *</label>
+        <select v-model="form.business_type" class="input-field">
+          <option v-for="opt in businessTypeOptions" :key="opt.value" :value="opt.value">
+            {{ opt.label }} — {{ opt.hint }}
+          </option>
+        </select>
+        <p class="mt-1.5 text-[11px] text-slate-500">
+          Menentukan modul yang tampil untuk outlet pemakai template ini. Outlet tanpa template dianggap Hybrid.
+        </p>
+      </div>
+
+      <div class="border-t border-slate-100 pt-4">
+        <h3 class="mb-3 text-sm font-semibold text-slate-900">Konfigurasi Default</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Tarif Pajak (%)</label>
+            <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="input-field" />
+          </div>
+          <div>
+            <label class="form-label">Service Charge (%)</label>
+            <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="input-field" />
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Timezone</label>
+          <input v-model="form.timezone" type="text" class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">Mata Uang</label>
+          <input v-model="form.currency" type="text" maxlength="3" class="input-field font-mono uppercase" />
+        </div>
+      </div>
+    </AppModal>
   </div>
 </template>

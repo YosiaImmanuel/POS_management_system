@@ -203,125 +203,86 @@
     </div>
 
     <!-- Modal -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-slate-900/40 p-4 sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modifier-modal-title"
+    <AppModal
+      v-model="showModal"
+      :title="editTarget ? 'Edit Modifier Group' : 'Tambah Modifier Group'"
+      max-width="lg"
+      :saving="saving"
+      @submit="saveGroup"
     >
-      <div class="flex max-h-full w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
-        <div class="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 sm:px-6">
-          <h2 id="modifier-modal-title" class="text-lg font-semibold text-slate-900">
-            {{ editTarget ? 'Edit' : 'Tambah' }} Modifier Group
-          </h2>
-          <button
-            type="button"
-            class="-mr-1 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Tutup"
-            @click="showModal = false"
-          >
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
+      <div v-if="!brandScoped">
+        <label class="form-label">Brand</label>
+        <FormSelect v-model="form.brand_id" :options="brandSelectOptions" />
+      </div>
+
+      <div>
+        <label class="form-label">Nama Group *</label>
+        <input
+          v-model="form.name"
+          type="text"
+          required
+          class="input-field"
+          placeholder="Contoh: Level Pedas"
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="form-label">Min Pilihan</label>
+          <input v-model.number="form.min_selection" type="number" min="0" class="input-field" />
         </div>
-
-        <div class="flex-1 overflow-y-auto px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
-          <form @submit.prevent="saveGroup" class="space-y-4">
-            <div v-if="!brandScoped">
-              <label class="form-label">Brand</label>
-              <FormSelect v-model="form.brand_id" :options="brandSelectOptions" />
-            </div>
-
-            <div>
-              <label class="form-label">Nama Group *</label>
-              <input
-                v-model="form.name"
-                type="text"
-                required
-                class="input-field"
-                placeholder="Contoh: Level Pedas"
-              />
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="form-label">Min Pilihan</label>
-                <input v-model.number="form.min_selection" type="number" min="0" class="input-field" />
-              </div>
-              <div>
-                <label class="form-label">Max Pilihan *</label>
-                <input v-model.number="form.max_selection" type="number" min="1" required class="input-field" />
-              </div>
-            </div>
-
-            <label class="flex cursor-pointer items-center gap-2">
-              <input v-model="form.is_required" type="checkbox" class="h-4 w-4 rounded text-blue-600" />
-              <span class="text-sm text-slate-700">Wajib dipilih</span>
-            </label>
-
-            <div class="border-t border-slate-100 pt-4">
-              <div class="mb-3 flex items-center justify-between">
-                <h3 class="text-sm font-semibold text-slate-900">Opsi</h3>
-                <button
-                  type="button"
-                  class="text-sm font-semibold text-teal-600 transition-colors hover:text-teal-700"
-                  @click="addOption"
-                >
-                  + Tambah Opsi
-                </button>
-              </div>
-              <div v-for="(opt, i) in form.options" :key="i" class="mb-2 flex items-center gap-2">
-                <input
-                  v-model="opt.name"
-                  type="text"
-                  placeholder="Nama opsi"
-                  required
-                  class="min-w-0 flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                />
-                <input
-                  v-model.number="opt.additional_price"
-                  type="number"
-                  min="0"
-                  placeholder="+ Harga"
-                  class="w-28 shrink-0 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                />
-                <button
-                  type="button"
-                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-lg leading-none text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-                  aria-label="Hapus opsi"
-                  @click="removeOption(i)"
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-
-            <div v-if="formError" class="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-              {{ formError }}
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 pt-1">
-              <button
-                type="button"
-                class="rounded-md border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                @click="showModal = false"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                :disabled="saving"
-                class="rounded-md bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
-              >
-                {{ saving ? 'Menyimpan...' : 'Simpan' }}
-              </button>
-            </div>
-          </form>
+        <div>
+          <label class="form-label">Max Pilihan *</label>
+          <input v-model.number="form.max_selection" type="number" min="1" required class="input-field" />
         </div>
       </div>
-    </div>
+
+      <label class="flex cursor-pointer items-center gap-2">
+        <input v-model="form.is_required" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+        <span class="text-sm text-slate-700">Wajib dipilih</span>
+      </label>
+
+      <div class="border-t border-slate-100 pt-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-slate-900">Opsi</h3>
+          <button
+            type="button"
+            class="text-sm font-semibold text-teal-600 transition-colors hover:text-teal-700"
+            @click="addOption"
+          >
+            + Tambah Opsi
+          </button>
+        </div>
+        <div v-for="(opt, i) in form.options" :key="i" class="mb-2 flex items-center gap-2">
+          <input
+            v-model="opt.name"
+            type="text"
+            placeholder="Nama opsi"
+            required
+            class="input-field min-w-0 flex-1"
+          />
+          <input
+            v-model.number="opt.additional_price"
+            type="number"
+            min="0"
+            placeholder="+ Harga"
+            class="w-28 shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+          />
+          <button
+            type="button"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg leading-none text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+            aria-label="Hapus opsi"
+            @click="removeOption(i)"
+          >
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div v-if="formError" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        {{ formError }}
+      </div>
+    </AppModal>
   </div>
 </template>
 
@@ -457,12 +418,3 @@ onMounted(() => {
   fetchBrands()
 })
 </script>
-
-<style scoped>
-.form-label {
-  @apply mb-1.5 block text-sm font-medium text-slate-700;
-}
-.input-field {
-  @apply w-full rounded-md border border-slate-200 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400;
-}
-</style>

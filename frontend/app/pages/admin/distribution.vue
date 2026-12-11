@@ -203,80 +203,66 @@ onMounted(() => {
     </main>
 
     <!-- Modal Publish -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
-      @click.self="showModal = false"
+    <AppModal
+      v-model="showModal"
+      title="Publish Konfigurasi"
+      subtitle="Pilih jenis konfigurasi, kelompok outlet target, lalu publish."
+      max-width="md"
+      :saving="submitting"
+      submit-label="Publish"
+      @submit="submitPublish"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 my-8">
-        <h2 class="text-lg font-bold text-slate-900">Publish Konfigurasi</h2>
-        <p class="text-sm text-slate-500 mt-1 mb-6">
-          Pilih jenis konfigurasi, kelompok outlet target, lalu publish.
-        </p>
-
-        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-          {{ errorMessage }}
-        </div>
-
-        <form class="space-y-4" @submit.prevent="submitPublish">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jenis Konfigurasi *</label>
-            <select v-model="form.config_type" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="TAX_SERVICE">Pajak & Service Charge</option>
-              <option value="CATALOG">Katalog Produk & Harga</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kelompok Outlet Target *</label>
-            <select v-model="form.outlet_group_id" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="" disabled>Pilih kelompok...</option>
-              <option v-for="g in groups" :key="g.id" :value="g.id">
-                {{ g.name }} ({{ g.outlets_count }} outlet)
-              </option>
-            </select>
-          </div>
-
-          <!-- Payload TAX_SERVICE -->
-          <template v-if="form.config_type === 'TAX_SERVICE'">
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tarif Pajak (%)</label>
-                <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Service Charge (%)</label>
-                <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-            </div>
-          </template>
-
-          <!-- Payload CATALOG -->
-          <template v-else>
-            <label class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200 cursor-pointer">
-              <input v-model="form.reset_custom_price" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-              <div>
-                <div class="text-sm font-semibold text-slate-800">Reset harga kustom ke harga master</div>
-                <div class="text-xs text-slate-500">Semua custom_price di outlet target dikosongkan.</div>
-              </div>
-            </label>
-          </template>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Catatan (opsional)</label>
-            <textarea v-model="form.notes" rows="2" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-          </div>
-
-          <div class="flex justify-end gap-3 pt-2">
-            <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showModal = false">
-              Batal
-            </button>
-            <button type="submit" :disabled="submitting || !form.outlet_group_id" class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition">
-              {{ submitting ? 'Mendistribusikan...' : 'Publish' }}
-            </button>
-          </div>
-        </form>
+      <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage }}
       </div>
-    </div>
+
+      <div>
+        <label class="form-label">Jenis Konfigurasi *</label>
+        <select v-model="form.config_type" class="input-field">
+          <option value="TAX_SERVICE">Pajak & Service Charge</option>
+          <option value="CATALOG">Katalog Produk & Harga</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label">Kelompok Outlet Target *</label>
+        <select v-model="form.outlet_group_id" required class="input-field">
+          <option value="" disabled>Pilih kelompok...</option>
+          <option v-for="g in groups" :key="g.id" :value="g.id">
+            {{ g.name }} ({{ g.outlets_count }} outlet)
+          </option>
+        </select>
+      </div>
+
+      <!-- Payload TAX_SERVICE -->
+      <template v-if="form.config_type === 'TAX_SERVICE'">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Tarif Pajak (%)</label>
+            <input v-model.number="form.tax_rate" type="number" step="0.5" min="0" max="100" class="input-field" />
+          </div>
+          <div>
+            <label class="form-label">Service Charge (%)</label>
+            <input v-model.number="form.service_charge_rate" type="number" step="0.5" min="0" max="100" class="input-field" />
+          </div>
+        </div>
+      </template>
+
+      <!-- Payload CATALOG -->
+      <template v-else>
+        <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <input v-model="form.reset_custom_price" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Reset harga kustom ke harga master</div>
+            <div class="text-xs text-slate-500">Semua custom_price di outlet target dikosongkan.</div>
+          </div>
+        </label>
+      </template>
+
+      <div>
+        <label class="form-label">Catatan (opsional)</label>
+        <textarea v-model="form.notes" rows="2" class="input-field resize-none"></textarea>
+      </div>
+    </AppModal>
   </div>
 </template>

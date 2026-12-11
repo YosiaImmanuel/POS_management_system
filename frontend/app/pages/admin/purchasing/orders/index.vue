@@ -208,67 +208,77 @@ onMounted(async () => {
     </main>
 
     <!-- Create PO modal -->
-    <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
-        <h2 class="font-black text-slate-900 mb-4">Purchase Order Baru</h2>
-
-        <div class="grid grid-cols-3 gap-3 text-sm mb-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Supplier *</label>
-            <select v-model.number="form.supplier_id" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-              <option :value="null" disabled>Pilih supplier</option>
-              <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Gudang Tujuan *</label>
-            <select v-model.number="form.warehouse_id" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-              <option :value="null" disabled>Pilih gudang</option>
-              <option v-for="w in poWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Est. Tanggal Datang</label>
-            <input v-model="form.expected_delivery_date" type="date" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-          </div>
+    <AppModal
+      v-model="showForm"
+      title="Purchase Order Baru"
+      max-width="2xl"
+      :saving="saving"
+      @submit="createOrder"
+    >
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="form-label">Supplier *</label>
+          <select v-model.number="form.supplier_id" class="input-field">
+            <option :value="null" disabled>Pilih supplier</option>
+            <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
         </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-slate-600">Item Pesanan *</label>
-            <button class="text-xs font-bold text-teal-600 hover:underline cursor-pointer" @click="addItem">+ Baris</button>
-          </div>
-          <div v-for="(item, idx) in form.items" :key="idx" class="grid grid-cols-12 gap-2 items-center">
-            <select v-model.number="item.product_id" class="col-span-6 border border-slate-200 rounded-lg px-3 py-2 text-sm">
-              <option :value="null" disabled>Pilih produk</option>
-              <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} (stok: {{ p.is_track_stock ? 'ya' : 'tidak' }})</option>
-            </select>
-            <input v-model.number="item.quantity_ordered" type="number" min="0.001" step="0.001" placeholder="Qty" class="col-span-2 border border-slate-200 rounded-lg px-3 py-2 text-sm">
-            <input v-model.number="item.unit_cost" type="number" min="0" placeholder="Harga modal" class="col-span-3 border border-slate-200 rounded-lg px-3 py-2 text-sm">
-            <button v-if="form.items.length > 1" class="col-span-1 text-rose-500 hover:text-rose-700 font-bold cursor-pointer" @click="removeItem(idx)"></button>
-          </div>
+        <div>
+          <label class="form-label">Gudang Tujuan *</label>
+          <select v-model.number="form.warehouse_id" class="input-field">
+            <option :value="null" disabled>Pilih gudang</option>
+            <option v-for="w in poWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+          </select>
         </div>
-
-        <div class="mt-3 flex justify-between text-sm">
-          <label class="flex-1 mr-3">
-            <span class="block text-xs font-bold text-slate-600 mb-1">Catatan</span>
-            <input v-model="form.notes" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-          </label>
-          <div class="text-right">
-            <span class="block text-xs font-bold text-slate-600">Total</span>
-            <span class="font-black text-blue-600">{{ formatCurrency(formTotal) }}</span>
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-2 mt-5">
-          <button class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer" @click="showForm = false">Batal</button>
-          <button
-            :disabled="saving || !form.supplier_id || !form.warehouse_id"
-            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
-            @click="createOrder"
-          >{{ saving ? 'Menyimpan...' : 'Buat PO' }}</button>
+        <div>
+          <label class="form-label">Est. Tanggal Datang</label>
+          <input v-model="form.expected_delivery_date" type="date" class="input-field">
         </div>
       </div>
-    </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-medium text-slate-700">Item Pesanan *</label>
+          <button type="button" class="text-sm font-semibold text-teal-600 transition-colors hover:text-teal-700" @click="addItem">+ Baris</button>
+        </div>
+        <div v-for="(item, idx) in form.items" :key="idx" class="grid grid-cols-12 items-center gap-2">
+          <select v-model.number="item.product_id" class="input-field col-span-6">
+            <option :value="null" disabled>Pilih produk</option>
+            <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} (stok: {{ p.is_track_stock ? 'ya' : 'tidak' }})</option>
+          </select>
+          <input v-model.number="item.quantity_ordered" type="number" min="0.001" step="0.001" placeholder="Qty" class="input-field col-span-2">
+          <input v-model.number="item.unit_cost" type="number" min="0" placeholder="Harga modal" class="input-field col-span-3">
+          <button v-if="form.items.length > 1" type="button" class="col-span-1 font-bold text-rose-500 hover:text-rose-700" aria-label="Hapus baris" @click="removeItem(idx)">✕</button>
+        </div>
+      </div>
+
+      <div class="flex justify-between text-sm">
+        <label class="mr-3 flex-1">
+          <span class="form-label">Catatan</span>
+          <input v-model="form.notes" type="text" class="input-field">
+        </label>
+        <div class="text-right">
+          <span class="form-label">Total</span>
+          <span class="font-semibold text-teal-600">{{ formatCurrency(formTotal) }}</span>
+        </div>
+      </div>
+
+      <template #footer>
+        <button
+          type="button"
+          class="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+          @click="showForm = false"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          :disabled="saving || !form.supplier_id || !form.warehouse_id"
+          class="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+        >
+          {{ saving ? 'Menyimpan...' : 'Buat PO' }}
+        </button>
+      </template>
+    </AppModal>
   </div>
 </template>

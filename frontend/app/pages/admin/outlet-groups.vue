@@ -191,70 +191,55 @@ onMounted(() => {
     </main>
 
     <!-- Modal Tambah / Edit Kelompok -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
-      @click.self="showModal = false"
+    <AppModal
+      v-model="showModal"
+      :title="editingId ? 'Edit Kelompok Outlet' : 'Tambah Kelompok Outlet'"
+      subtitle="Pilih outlet yang menjadi member kelompok ini."
+      max-width="md"
+      :saving="submitting"
+      @submit="submit"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 my-8">
-        <h2 class="text-lg font-bold text-slate-900">{{ editingId ? 'Edit Kelompok Outlet' : 'Tambah Kelompok Outlet' }}</h2>
-        <p class="text-sm text-slate-500 mt-1 mb-6">
-          Pilih outlet yang menjadi member kelompok ini.
-        </p>
-
-        <div v-if="errorMessage" class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-          {{ errorMessage }}
-        </div>
-
-        <form class="space-y-4" @submit.prevent="submit">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Kelompok *</label>
-              <input v-model="form.name" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kode *</label>
-              <input v-model="form.code" type="text" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Deskripsi</label>
-            <textarea v-model="form.description" rows="2" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Member Outlet</label>
-            <div v-if="outlets.length === 0" class="text-xs text-slate-400 py-2">Belum ada outlet.</div>
-            <div v-else class="max-h-48 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
-              <label
-                v-for="outlet in outlets"
-                :key="outlet.id"
-                class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  :checked="form.outlet_ids.includes(outlet.id)"
-                  class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                  @change="toggleOutlet(outlet.id)"
-                />
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-semibold text-slate-800 truncate">{{ outlet.name }}</div>
-                  <div class="text-xs text-slate-400 font-mono">{{ outlet.code }}</div>
-                </div>
-              </label>
-            </div>
-            <p class="text-xs text-slate-400 mt-1">{{ form.outlet_ids.length }} outlet terpilih.</p>
-          </div>
-
-          <div class="flex justify-end gap-3 pt-2">
-            <button type="button" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" @click="showModal = false">
-              Batal
-            </button>
-            <button type="submit" :disabled="submitting || !form.name || !form.code" class="px-5 py-2.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition">
-              {{ submitting ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
+      <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage }}
       </div>
-    </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Nama Kelompok *</label>
+          <input v-model="form.name" type="text" required class="input-field" />
+        </div>
+        <div>
+          <label class="form-label">Kode *</label>
+          <input v-model="form.code" type="text" required class="input-field font-mono uppercase" />
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Deskripsi</label>
+        <textarea v-model="form.description" rows="2" class="input-field resize-none"></textarea>
+      </div>
+      <div>
+        <label class="form-label">Member Outlet</label>
+        <div v-if="outlets.length === 0" class="py-2 text-xs text-slate-400">Belum ada outlet.</div>
+        <div v-else class="max-h-48 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+          <label
+            v-for="outlet in outlets"
+            :key="outlet.id"
+            class="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-slate-50"
+          >
+            <input
+              type="checkbox"
+              :checked="form.outlet_ids.includes(outlet.id)"
+              class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              @change="toggleOutlet(outlet.id)"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-semibold text-slate-800">{{ outlet.name }}</div>
+              <div class="font-mono text-xs text-slate-400">{{ outlet.code }}</div>
+            </div>
+          </label>
+        </div>
+        <p class="mt-1 text-xs text-slate-400">{{ form.outlet_ids.length }} outlet terpilih.</p>
+      </div>
+    </AppModal>
   </div>
 </template>

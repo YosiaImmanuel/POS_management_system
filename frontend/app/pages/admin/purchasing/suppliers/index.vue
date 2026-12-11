@@ -169,54 +169,47 @@ onMounted(load)
     </main>
 
     <!-- Form modal -->
-    <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
-        <h2 class="font-black text-slate-900 mb-4">{{ editingId ? 'Edit Supplier' : 'Supplier Baru' }}</h2>
-
-        <div class="grid grid-cols-2 gap-3 text-sm">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Kode *</label>
-            <input v-model="form.code" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Nama *</label>
-            <input v-model="form.name" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">PIC</label>
-            <input v-model="form.contact_person" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Telepon</label>
-            <input v-model="form.phone" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Email</label>
-            <input v-model="form.email" type="email" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">NPWP</label>
-            <input v-model="form.tax_number" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Termin Pembayaran (hari)</label>
-            <input v-model.number="form.payment_term_days" type="number" min="0" max="365" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-          </div>
-          <label class="flex items-end gap-2 pb-2 text-xs font-bold text-slate-600 cursor-pointer">
-            <input v-model="form.is_active" type="checkbox" class="h-4 w-4 accent-blue-600">
-            Aktif
-          </label>
+    <AppModal
+      v-model="showForm"
+      :title="editingId ? 'Edit Supplier' : 'Supplier Baru'"
+      max-width="lg"
+      :saving="saving"
+      @submit="save"
+    >
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Kode *</label>
+          <input v-model="form.code" type="text" required class="input-field">
         </div>
-
-        <div class="flex justify-end gap-2 mt-5">
-          <button class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer" @click="showForm = false">Batal</button>
-          <button
-            :disabled="saving || !form.code || !form.name"
-            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-bold rounded-xl cursor-pointer"
-            @click="save"
-          >{{ saving ? 'Menyimpan...' : 'Simpan' }}</button>
+        <div>
+          <label class="form-label">Nama *</label>
+          <input v-model="form.name" type="text" required class="input-field">
         </div>
+        <div>
+          <label class="form-label">PIC</label>
+          <input v-model="form.contact_person" type="text" class="input-field">
+        </div>
+        <div>
+          <label class="form-label">Telepon</label>
+          <input v-model="form.phone" type="text" class="input-field">
+        </div>
+        <div>
+          <label class="form-label">Email</label>
+          <input v-model="form.email" type="email" class="input-field">
+        </div>
+        <div>
+          <label class="form-label">NPWP</label>
+          <input v-model="form.tax_number" type="text" class="input-field">
+        </div>
+        <div>
+          <label class="form-label">Termin Pembayaran (hari)</label>
+          <input v-model.number="form.payment_term_days" type="number" min="0" max="365" class="input-field">
+        </div>
+        <label class="flex cursor-pointer items-end gap-2 pb-2 text-sm text-slate-700">
+          <input v-model="form.is_active" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+          Aktif
+        </label>
       </div>
-    </div>
+    </AppModal>
   </div>
 </template>
