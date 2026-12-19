@@ -108,6 +108,22 @@ const statusLabel: Record<string, string> = {
   REJECTED: 'Ditolak Pemasok',
 }
 
+// Filter status memakai dropdown panel, bukan <select>, agar seragam dengan toolbar Katalog Produk.
+const statusOptions = computed(() => [
+  { value: '', label: 'Semua Status' },
+  ...Object.keys(statusBadge).map((st) => ({ value: st, label: statusLabel[st] ?? st })),
+])
+const statusFilterLabel = computed(
+  () => statusOptions.value.find((opt) => opt.value === statusFilter.value)?.label ?? 'Semua Status',
+)
+const openStatusPanel = ref(false)
+const selectStatus = (value: string) => {
+  statusFilter.value = value
+  openStatusPanel.value = false
+  load()
+}
+const closePanels = () => { openStatusPanel.value = false }
+
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v || 0)
 
@@ -246,8 +262,13 @@ function shipHint(item: PurchaseReturn): string {
 }
 
 onMounted(async () => {
+  document.addEventListener('click', closePanels)
   await load()
   if (can('purchasing:manage')) await loadReceipts()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closePanels)
 })
 </script>
 
@@ -256,15 +277,52 @@ onMounted(async () => {
     <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Retur Pembelian</h1>
       <div class="flex items-center gap-3">
-        <select v-model="statusFilter" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white" @change="load">
-          <option value="">Semua Status</option>
-          <option v-for="(cls, st) in statusBadge" :key="st" :value="st">{{ statusLabel[st] }}</option>
-        </select>
+        <div class="relative" @click.stop>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
+            @click="openStatusPanel = !openStatusPanel"
+          >
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M12 21a9 9 0 100-18 9 9 0 000 18z" />
+            </svg>
+            {{ statusFilterLabel }}
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            v-if="openStatusPanel"
+            class="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30"
+          >
+            <button
+              v-for="opt in statusOptions"
+              :key="opt.value"
+              type="button"
+              class="w-full px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-slate-50 transition"
+              :class="statusFilter === opt.value ? 'text-teal-700 font-semibold' : 'text-slate-600'"
+              @click="selectStatus(opt.value)"
+            >
+              {{ opt.label }}
+              <svg v-if="statusFilter === opt.value" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
         <button
           v-if="can('purchasing:manage')"
-          class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
           @click="openForm"
-        >+ Retur Baru</button>
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+          </svg>
+          Retur Baru
+        </button>
       </div>
     </header>
 
