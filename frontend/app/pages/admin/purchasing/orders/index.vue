@@ -2,7 +2,7 @@
 definePageMeta({ layout: 'default' })
 
 const { $api } = useNuxtApp()
-const { can, user } = useAuth()
+const { can } = useAuth()
 useHead({ title: 'Purchase Orders - Purchasing' })
 
 interface PoItem {
@@ -122,15 +122,6 @@ async function createOrder() {
   }
 }
 
-async function act(po: PurchaseOrder, action: 'submit' | 'approve' | 'cancel') {
-  try {
-    await $api(`/purchasing/orders/${po.id}/${action}`, { method: 'POST' })
-    await load()
-  } catch (e: any) {
-    error.value = e?.data?.message || `Gagal ${action} PO.`
-  }
-}
-
 const statusBadge: Record<string, string> = {
   DRAFT: 'bg-slate-100 text-slate-600',
   SUBMITTED: 'bg-amber-50 text-amber-600',
@@ -140,10 +131,19 @@ const statusBadge: Record<string, string> = {
   CANCELLED: 'bg-rose-50 text-rose-600',
 }
 
+const statusLabel: Record<string, string> = {
+  DRAFT: 'Draft',
+  SUBMITTED: 'Diajukan',
+  APPROVED: 'Disetujui',
+  PARTIALLY_RECEIVED: 'Sebagian',
+  FULLY_RECEIVED: 'Diterima',
+  CANCELLED: 'Batal',
+}
+
 // Filter status memakai dropdown panel, bukan <select>, agar seragam dengan toolbar Katalog Produk.
 const statusOptions = computed(() => [
   { value: '', label: 'Semua Status' },
-  ...Object.keys(statusBadge).map((st) => ({ value: st, label: st })),
+  ...Object.keys(statusBadge).map((st) => ({ value: st, label: statusLabel[st] ?? st })),
 ])
 const statusFilterLabel = computed(
   () => statusOptions.value.find((opt) => opt.value === statusFilter.value)?.label ?? 'Semua Status',
@@ -158,6 +158,9 @@ const closePanels = () => { openStatusPanel.value = false }
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v || 0)
+
+const formatDate = (v?: string | null) =>
+  v ? new Date(v).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'
 
 onMounted(async () => {
   document.addEventListener('click', closePanels)
@@ -227,49 +230,51 @@ onBeforeUnmount(() => {
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 space-y-4">
       <div v-if="error" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">{{ error }}</div>
-      <div v-if="loading" class="py-10 text-center text-sm text-slate-400">Memuat purchase order...</div>
-
-      <div v-else-if="!orders.length" class="bg-white rounded-2xl p-10 text-center text-slate-400 text-sm">
-        Belum ada purchase order.
-      </div>
-
-      <div v-for="po in orders" :key="po.id" class="bg-white rounded-2xl shadow-sm p-5">
-        <div class="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-black text-slate-900">{{ po.po_number }}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="statusBadge[po.status]">{{ po.status }}</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">
-              {{ po.supplier?.name }} · {{ po.warehouse?.name }} · Tgl order {{ po.order_date }}
-              <span v-if="po.expected_delivery_date"> · Est. datang {{ po.expected_delivery_date }}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="font-black text-blue-600">{{ formatCurrency(po.total_amount) }}</span>
-            <button v-if="po.status === 'DRAFT' && can('purchasing:manage')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 cursor-pointer" @click="act(po, 'submit')">Ajukan</button>
-            <button
-              v-if="po.status === 'SUBMITTED' && can('purchasing:approve') && po.created_by !== user?.id"
-               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 cursor-pointer" @click="act(po, 'approve')">Setujui</button>
-            <button v-if="['DRAFT','SUBMITTED'].includes(po.status) && can('purchasing:manage')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 cursor-pointer" @click="act(po, 'cancel')">Batal</button>
-            <!-- Penerimaan hanya untuk PO yang sudah disetujui (FR-PUR-04). -->
-            <NuxtLink
-              v-if="can('purchasing:receive') && ['APPROVED', 'PARTIALLY_RECEIVED'].includes(po.status)"
-              :to="`/admin/purchasing/receiving/${po.id}`"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 cursor-pointer"
-            >Terima Barang</NuxtLink>
-          </div>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat purchase order...</div>
+        <div v-else-if="!orders.length" class="px-6 py-12 text-center text-sm text-slate-400">
+          Belum ada purchase order.
         </div>
-
-        <div class="mt-3 flex flex-wrap gap-2">
-          <span
-            v-for="item in po.items"
-            :key="item.id"
-            class="text-[11px] font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-600"
-          >
-            {{ item.product?.name }} · {{ item.quantity_ordered }}x
-          </span>
-        </div>
+        <table v-else class="w-full text-sm text-left">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
+            <tr>
+              <th class="px-6 py-3.5 font-semibold">No. PO</th>
+              <th class="px-6 py-3.5 font-semibold">Supplier</th>
+              <th class="px-6 py-3.5 font-semibold">Gudang</th>
+              <th class="px-6 py-3.5 font-semibold">Tgl Order</th>
+              <th class="px-6 py-3.5 font-semibold">Item</th>
+              <th class="px-6 py-3.5 font-semibold text-right">Total</th>
+              <th class="px-6 py-3.5 font-semibold text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr v-for="po in orders" :key="po.id" class="hover:bg-slate-50/70">
+              <td class="px-6 py-4 font-mono font-bold text-slate-900">{{ po.po_number }}</td>
+              <td class="px-6 py-4 font-semibold text-slate-900">{{ po.supplier?.name ?? '-' }}</td>
+              <td class="px-6 py-4 text-slate-600">{{ po.warehouse?.name ?? '-' }}</td>
+              <td class="px-6 py-4 text-slate-600">
+                <div>{{ formatDate(po.order_date) }}</div>
+                <div v-if="po.expected_delivery_date" class="text-xs text-slate-400">Est. datang {{ formatDate(po.expected_delivery_date) }}</div>
+              </td>
+              <td class="px-6 py-4">
+                <div class="flex flex-wrap gap-x-3 gap-y-1">
+                  <span
+                    v-for="item in po.items"
+                    :key="item.id"
+                    class="text-[11px] font-semibold text-slate-600"
+                  >
+                    {{ item.product?.name }} · {{ item.quantity_ordered }}x
+                  </span>
+                  <span v-if="!po.items?.length" class="text-xs text-slate-400">—</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-right font-semibold text-slate-800 whitespace-nowrap">{{ formatCurrency(po.total_amount) }}</td>
+              <td class="px-6 py-4 text-center">
+                <span class="inline-block whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full" :class="statusBadge[po.status]">{{ statusLabel[po.status] || po.status }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </main>
 

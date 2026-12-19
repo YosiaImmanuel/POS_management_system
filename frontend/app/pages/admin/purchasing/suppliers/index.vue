@@ -89,84 +89,107 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
-    <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
       <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Suppliers</h1>
-      <button
-        v-if="can('purchasing:manage')"
-        class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
-        @click="openCreate"
-      >+ Supplier Baru</button>
-    </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8">
-      <div v-if="error" class="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">{{ error }}</div>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="relative flex-1 sm:flex-none sm:w-64">
+          <svg
+            class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+          </svg>
+          <input
+            v-model="search"
+            type="search"
+            placeholder="Cari nama atau kode supplier..."
+            class="w-full pl-9 pr-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+            @keyup.enter="load"
+          />
+        </div>
 
-      <div class="mb-4">
-        <input
-          v-model="search"
-          type="text"
-          placeholder="Cari nama atau kode supplier..."
-          class="w-full max-w-md bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-          @keyup.enter="load"
+        <button
+          v-if="can('purchasing:manage')"
+          type="button"
+          class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
+          @click="openCreate"
         >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+          </svg>
+          Supplier Baru
+        </button>
+      </div>
+    </div>
+
+    <div v-if="error" class="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">{{ error }}</div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100">
+      <div v-if="loading" class="flex items-center justify-center h-48">
+        <div class="animate-spin w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full"></div>
       </div>
 
-      <div v-if="loading" class="py-10 text-center text-sm text-slate-400">Memuat supplier...</div>
-
-      <div v-else class="bg-white rounded-2xl shadow-sm overflow-hidden">
-        <table class="w-full text-sm">
-          <thead class="bg-slate-50 text-slate-500 text-xs">
-            <tr>
-              <th class="px-4 py-3 text-left">Kode</th>
-              <th class="px-4 py-3 text-left">Nama</th>
-              <th class="px-4 py-3 text-left">Kontak</th>
-              <th class="px-4 py-3 text-center">Termin (hari)</th>
-              <th class="px-4 py-3 text-center">Status</th>
-              <th v-if="can('purchasing:manage')" class="px-4 py-3 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            <tr v-if="!suppliers.length">
-              <td colspan="6" class="px-4 py-10 text-center text-slate-400">Belum ada supplier terdaftar.</td>
-            </tr>
-            <tr v-for="s in suppliers" :key="s.id" class="hover:bg-slate-50">
-              <td class="px-4 py-3 font-mono font-bold text-slate-700">{{ s.code }}</td>
-              <td class="px-4 py-3 font-bold text-slate-900">{{ s.name }}</td>
-              <td class="px-4 py-3 text-slate-600">
-                <div>{{ s.contact_person || '-' }}</div>
-                <div class="text-xs text-slate-400">{{ s.phone || s.email || '' }}</div>
-              </td>
-              <td class="px-4 py-3 text-center text-slate-700">{{ s.payment_term_days }}</td>
-              <td class="px-4 py-3 text-center">
-                <span
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                  :class="s.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'"
-                >{{ s.is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
-              </td>
-              <td v-if="can('purchasing:manage')" class="px-4 py-3 text-right">
-                <TableActions>
-                  <button
-                    type="button"
-                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
-                    @click="openEdit(s)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
-                    @click="toggleActive(s)"
-                  >
-                    {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                  </button>
-                </TableActions>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </main>
+      <table v-else class="w-full">
+        <thead class="bg-slate-50 border-b border-slate-100">
+          <tr>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide rounded-tl-2xl">Kode</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Nama</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Kontak</th>
+            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Termin (hari)</th>
+            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Status</th>
+            <th v-if="can('purchasing:manage')" class="text-right px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide rounded-tr-2xl">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-50">
+          <tr v-for="s in suppliers" :key="s.id" class="hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 font-mono font-bold text-slate-900">{{ s.code }}</td>
+            <td class="px-6 py-4 font-semibold text-slate-900">{{ s.name }}</td>
+            <td class="px-6 py-4 text-slate-600">
+              <div>{{ s.contact_person || '-' }}</div>
+              <div class="text-xs text-slate-400">{{ s.phone || s.email || '' }}</div>
+            </td>
+            <td class="px-6 py-4 text-center text-slate-700">{{ s.payment_term_days }}</td>
+            <td class="px-6 py-4 text-center">
+              <span
+                class="text-xs px-2 py-1 rounded-full font-medium"
+                :class="s.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+              >{{ s.is_active ? 'Aktif' : 'Nonaktif' }}</span>
+            </td>
+            <td v-if="can('purchasing:manage')" class="px-6 py-4 text-right">
+              <TableActions>
+                <button
+                  type="button"
+                  class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                  @click="openEdit(s)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                  @click="toggleActive(s)"
+                >
+                  {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                </button>
+              </TableActions>
+            </td>
+          </tr>
+          <tr v-if="suppliers.length === 0">
+            <td :colspan="can('purchasing:manage') ? 6 : 5" class="px-6 py-12 text-center text-slate-400">
+              <div class="text-4xl mb-2"><AppIcon name="store" class="w-5 h-5" /></div>
+              <div>Belum ada supplier</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <!-- Form modal -->
     <AppModal

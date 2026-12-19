@@ -15,7 +15,7 @@
           @click="$emit('close')"
           class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition cursor-pointer"
         >
-          
+          <AppIcon name="x" class="w-4 h-4" />
         </button>
       </div>
 
@@ -25,7 +25,7 @@
           type="button"
           @click="switchMode('active')"
           class="px-3 py-2 rounded-t-lg text-xs font-bold transition cursor-pointer"
-          :class="mode === 'active' ? 'bg-teal-50 text-teal-700 border-b-2 border-teal-600' : 'text-slate-500 hover:text-slate-700'"
+          :class="mode === 'active' ? 'bg-white text-slate-900 border-b-2 border-teal-600' : 'text-slate-500 hover:text-slate-700'"
         >
           <AppIcon name="receipt" class="w-4 h-4" /> Pesanan Aktif
         </button>
@@ -33,7 +33,7 @@
           type="button"
           @click="switchMode('history')"
           class="px-3 py-2 rounded-t-lg text-xs font-bold transition cursor-pointer"
-          :class="mode === 'history' ? 'bg-rose-50 text-rose-700 border-b-2 border-rose-600' : 'text-slate-500 hover:text-slate-700'"
+          :class="mode === 'history' ? 'bg-white text-slate-900 border-b-2 border-teal-600' : 'text-slate-500 hover:text-slate-700'"
         >
           ↩️ Riwayat Lunas (Refund)
         </button>
@@ -47,13 +47,13 @@
             v-model="historySearch"
             type="text"
             placeholder="Cari no. order / no. HP / nama pelanggan..."
-            class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
+            class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-300"
             @keyup.enter="loadHistory()"
           />
           <button
             type="button"
             @click="loadHistory()"
-            class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition cursor-pointer"
           >Cari</button>
         </div>
 
@@ -79,7 +79,7 @@
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{{ order.order_type }}</span>
                 <span
                   v-if="order.table_identifier"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-600"
+                  class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"
                 >Meja {{ order.table_identifier }}</span>
               </div>
               <div class="text-xs text-slate-500 mt-1">
@@ -94,7 +94,7 @@
             <button
               type="button"
               @click="$emit('pay', order)"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white transition cursor-pointer"
               title="Proses pembayaran tagihan ini"
             >
               <AppIcon name="credit-card" class="w-5 h-5" /> Bayar Tagihan
@@ -103,7 +103,7 @@
               type="button"
               :disabled="activeItems(order).length <= 1"
               @click="$emit('split', order)"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-700 disabled:opacity-40 text-white transition cursor-pointer"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
               :title="activeItems(order).length <= 1 ? 'Minimal 2 item untuk split bill' : 'Pecah sebagian item ke tagihan baru'"
             >
                Split Bill
@@ -111,7 +111,7 @@
             <button
               type="button"
               @click="toggleItemVoid(order.id)"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-600 hover:bg-rose-50 border border-rose-200 transition cursor-pointer"
               title="Batalkan satu atau beberapa item saja"
             >
                Void Item
@@ -119,7 +119,7 @@
             <button
               type="button"
               @click="toggleVoid(order.id)"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-600 hover:bg-rose-50 border border-rose-200 transition cursor-pointer"
             >
               <AppIcon name="trash" class="w-4 h-4" /> Void
             </button>
@@ -142,7 +142,7 @@
                     class="h-3.5 w-3.5 accent-rose-600"
                   >
                   <span class="font-bold text-slate-800 truncate">{{ item.product?.name ?? 'Produk #' + item.product_id }}</span>
-                  <span v-if="item.notes" class="text-amber-600 italic truncate"> {{ item.notes }}</span>
+                  <span v-if="item.notes" class="text-slate-500 italic truncate"> {{ item.notes }}</span>
                 </label>
                 <span class="font-extrabold text-slate-700 shrink-0">{{ item.quantity }}x</span>
               </div>
@@ -223,7 +223,7 @@
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-extrabold text-slate-900 text-sm">{{ order.order_number }}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600">LUNAS</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-600">LUNAS</span>
                   <span v-if="order.customer" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{{ order.customer.name }}</span>
                 </div>
                 <div class="text-xs text-slate-500 mt-1">{{ formatTime(order.transaction_time || order.created_at) }}</div>
@@ -246,7 +246,7 @@
                   >REFUNDED</span>
                   <span
                     v-else-if="payment.refunded_amount > 0"
-                    class="ml-2 text-[10px] font-bold text-amber-600"
+                    class="ml-2 text-[10px] font-bold text-slate-500"
                   >sisa refund {{ formatCurrency(paymentRefundable(payment)) }}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -255,7 +255,7 @@
                     type="button"
                     :disabled="paymentRefundable(payment) <= 0"
                     @click="openRefundForm(order, payment)"
-                    class="px-2 py-1 rounded-md text-[10px] font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                    class="px-2 py-1 rounded-md text-[10px] font-bold bg-white text-rose-600 hover:bg-rose-50 border border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                   >
                     Refund
                   </button>
@@ -268,7 +268,7 @@
               <button
                 type="button"
                 @click="$emit('receipt', order)"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
               >
                 <AppIcon name="receipt" class="w-4 h-4" /> Lihat Struk
               </button>

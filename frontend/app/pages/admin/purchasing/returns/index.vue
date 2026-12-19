@@ -102,10 +102,10 @@ const statusBadge: Record<string, string> = {
 }
 
 const statusLabel: Record<string, string> = {
-  PENDING: 'Menunggu Dikirim',
-  SHIPPED: 'Barang Dikirim',
-  REFUNDED: 'Dana Diterima',
-  REJECTED: 'Ditolak Pemasok',
+  PENDING: 'Menunggu',
+  SHIPPED: 'Dikirim',
+  REFUNDED: 'Selesai',
+  REJECTED: 'Ditolak',
 }
 
 // Filter status memakai dropdown panel, bukan <select>, agar seragam dengan toolbar Katalog Produk.
@@ -261,6 +261,12 @@ function shipHint(item: PurchaseReturn): string {
   return 'Membutuhkan purchasing:approve (Brand Manager / Finance Head)'
 }
 
+function hasActions(item: PurchaseReturn): boolean {
+  return item.status === 'PENDING' || (item.status === 'SHIPPED' && can('purchasing:manage'))
+}
+
+const hasAnyActions = computed(() => returns.value.some((item) => hasActions(item)))
+
 onMounted(async () => {
   document.addEventListener('click', closePanels)
   await load()
@@ -330,77 +336,108 @@ onBeforeUnmount(() => {
       <div v-if="error" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">{{ error }}</div>
       <div v-if="notice" class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-sm">{{ notice }}</div>
 
-      <div class="bg-white rounded-2xl p-4 text-xs text-slate-500">
-        Retur dengan nilai <span class="font-bold text-slate-700">{{ formatCurrency(threshold) }}</span> ke atas wajib
-        disetujui Brand Manager / Finance Head sebelum barang dikirim (PRD-14 FR-PUR-09, PRD-16 BRU-17).
-      </div>
-
-      <div v-if="loading" class="py-10 text-center text-sm text-slate-400">Memuat retur pembelian...</div>
-
-      <div v-else-if="!returns.length" class="bg-white rounded-2xl p-10 text-center text-slate-400 text-sm">
-        Belum ada retur supplier.
-      </div>
-
-      <div v-for="item in returns" :key="item.id" class="bg-white rounded-2xl shadow-sm p-5">
-        <div class="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-black text-slate-900">{{ item.return_number }}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="statusBadge[item.status]">
-                {{ statusLabel[item.status] || item.status }}
-              </span>
-              <span
-                v-if="item.requires_approval && !item.approved_by"
-                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700"
-              >Perlu Persetujuan</span>
-              <span
-                v-else-if="item.approved_by"
-                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700"
-              >Disetujui {{ item.approver?.name }}</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">
-              {{ item.supplier?.name }} ·
-              {{ item.goods_receipt?.grn_number || 'tanpa surat jalan' }}
-              <span v-if="item.goods_receipt?.delivery_order_number"> · SJ {{ item.goods_receipt.delivery_order_number }}</span>
-              <span v-if="item.goods_receipt?.purchase_order?.outlet?.name"> · {{ item.goods_receipt.purchase_order.outlet.name }}</span>
-            </p>
-            <p v-if="item.reason" class="text-xs text-slate-400 mt-1">Alasan: {{ item.reason }}</p>
-            <p class="text-[11px] text-slate-400 mt-1">
-              Dibuat {{ item.creator?.name }}
-              <span v-if="item.approved_at"> · disetujui {{ formatDate(item.approved_at) }}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-black text-blue-600">{{ formatCurrency(item.total_amount) }}</span>
-            <button
-              v-if="item.status === 'PENDING'"
-              :disabled="!canShip(item)"
-              :title="shipHint(item)"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              @click="act(item, 'SHIPPED')"
-            >{{ item.requires_approval ? 'Setujui & Kirim' : 'Kirim Barang' }}</button>
-            <button
-              v-if="item.status === 'SHIPPED' && can('purchasing:manage')"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
-              @click="act(item, 'REFUNDED')"
-            >Dana Diterima</button>
-            <button
-              v-if="['PENDING', 'SHIPPED'].includes(item.status) && can('purchasing:manage')"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 cursor-pointer"
-              @click="act(item, 'REJECTED')"
-            >Tolak</button>
-          </div>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div v-if="loading" class="px-6 py-12 text-center text-sm text-slate-400">Memuat retur pembelian...</div>
+        <div v-else-if="!returns.length" class="px-6 py-12 text-center text-sm text-slate-400">
+          Belum ada retur supplier.
         </div>
-
-        <div class="mt-3 flex flex-wrap gap-2">
-          <span
-            v-for="line in item.items"
-            :key="line.id"
-            class="text-[11px] font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-600"
-          >
-            {{ line.product?.name }} · {{ line.quantity }}x {{ formatCurrency(line.unit_cost) }}
-          </span>
-        </div>
+        <table v-else class="w-full text-sm text-left">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs tracking-wide text-slate-500">
+            <tr>
+              <th class="px-6 py-3.5 font-semibold">No. Retur</th>
+              <th class="px-6 py-3.5 font-semibold">Supplier</th>
+              <th class="px-6 py-3.5 font-semibold">Surat Jalan</th>
+              <th class="px-6 py-3.5 font-semibold">Alasan</th>
+              <th class="px-6 py-3.5 font-semibold">Item</th>
+              <th class="px-6 py-3.5 font-semibold text-right">Total</th>
+              <th class="px-6 py-3.5 font-semibold text-center">Status</th>
+              <th v-if="hasAnyActions" class="px-6 py-3.5 font-semibold text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr v-for="item in returns" :key="item.id" class="hover:bg-slate-50/70">
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono font-bold text-slate-900">{{ item.return_number }}</span>
+                  <span
+                    v-if="item.requires_approval && !item.approved_by"
+                    class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 whitespace-nowrap"
+                  >Perlu Persetujuan</span>
+                  <span
+                    v-else-if="item.approved_by"
+                    class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap"
+                  >Disetujui {{ item.approver?.name }}</span>
+                </div>
+                <div class="text-xs text-slate-400">
+                  Dibuat {{ item.creator?.name }}
+                  <span v-if="item.approved_at"> · disetujui {{ formatDate(item.approved_at) }}</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 font-semibold text-slate-900">{{ item.supplier?.name ?? '-' }}</td>
+              <td class="px-6 py-4 text-slate-600">
+                <div>{{ item.goods_receipt?.grn_number || 'tanpa surat jalan' }}</div>
+                <div
+                  v-if="item.goods_receipt?.delivery_order_number || item.goods_receipt?.purchase_order?.outlet?.name"
+                  class="text-xs text-slate-400"
+                >
+                  <span v-if="item.goods_receipt?.delivery_order_number">SJ {{ item.goods_receipt.delivery_order_number }}</span>
+                  <span v-if="item.goods_receipt?.delivery_order_number && item.goods_receipt?.purchase_order?.outlet?.name"> · </span>
+                  <span v-if="item.goods_receipt?.purchase_order?.outlet?.name">{{ item.goods_receipt.purchase_order.outlet.name }}</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-slate-600">{{ item.reason || '—' }}</td>
+              <td class="px-6 py-4">
+                <div class="flex flex-wrap gap-x-3 gap-y-1">
+                  <span
+                    v-for="line in item.items"
+                    :key="line.id"
+                    class="text-[11px] font-semibold text-slate-600"
+                  >
+                    {{ line.product?.name }} · {{ line.quantity }}x {{ formatCurrency(line.unit_cost) }}
+                  </span>
+                  <span v-if="!item.items.length" class="text-xs text-slate-400">—</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-right font-semibold text-slate-800 whitespace-nowrap">{{ formatCurrency(item.total_amount) }}</td>
+              <td class="px-6 py-4 text-center">
+                <span class="inline-block whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full" :class="statusBadge[item.status]">
+                  {{ statusLabel[item.status] || item.status }}
+                </span>
+              </td>
+              <td v-if="hasAnyActions" class="px-6 py-4 text-right">
+                <TableActions v-if="hasActions(item)">
+                  <button
+                    v-if="item.status === 'PENDING'"
+                    type="button"
+                    :disabled="!canShip(item)"
+                    :title="shipHint(item)"
+                    class="w-full px-3 py-2 text-left text-sm text-teal-700 hover:bg-teal-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                    @click="act(item, 'SHIPPED')"
+                  >
+                    {{ item.requires_approval ? 'Setujui & Kirim' : 'Kirim Barang' }}
+                  </button>
+                  <button
+                    v-if="item.status === 'SHIPPED' && can('purchasing:manage')"
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-emerald-700 hover:bg-emerald-50 transition"
+                    @click="act(item, 'REFUNDED')"
+                  >
+                    Dana Diterima
+                  </button>
+                  <button
+                    v-if="['PENDING', 'SHIPPED'].includes(item.status) && can('purchasing:manage')"
+                    type="button"
+                    class="w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 transition"
+                    @click="act(item, 'REJECTED')"
+                  >
+                    Tolak
+                  </button>
+                </TableActions>
+                <span v-else class="text-xs text-slate-300">—</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </main>
 
