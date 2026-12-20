@@ -39,7 +39,7 @@ const routeRules: RouteRule[] = [
   { prefix: '/admin/reports/staff', permission: 'report:view_sales', redirect: '/' },
   { prefix: '/admin/reports/inventory', permission: ['inventory:view', 'report:view_financial'], redirect: '/' },
   { prefix: '/admin/reports/financial', permission: 'report:view_financial', redirect: '/' },
-  { prefix: '/admin/reports/exceptions', permission: 'report:view_financial', redirect: '/' },
+  { prefix: '/admin/reports/exceptions', permission: 'report:view_audit', redirect: '/' },
   { prefix: '/admin/retail', permission: 'retail:view', businessType: 'RETAIL', redirect: '/' },
   // Operasional
   // [OOS-001] Role KDS_DISPLAY read-only — lihat docs/OUT_OF_SCOPE.md.
@@ -194,6 +194,32 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // Store Manager bersifat outlet-scoped (hanya 1 outlet), jadi halaman daftar
   // Outlet & Cabang tidak relevan dan ditutup walau punya izin outlet:view.
   if (roles.includes('STORE_MANAGER') && (to.path === '/admin/outlets' || to.path.startsWith('/admin/outlets/'))) {
+    return navigateTo('/')
+  }
+
+  // Finance Head tidak diberi menu Kelola Organisasi & Audit/Exception; tutup juga URL-nya.
+  if (roles.includes('FINANCE_HEAD') && [
+    '/admin/organizations',
+    '/admin/brands',
+    '/admin/regions',
+    '/admin/outlets',
+    '/admin/outlet-groups',
+    '/admin/reports/exceptions',
+  ].some((prefix) => to.path === prefix || to.path.startsWith(`${prefix}/`))) {
+    return navigateTo('/')
+  }
+
+  // Auditor mengikuti PRD/FRD: menu master/admin yang tidak mencantumkan Internal Audit ditutup.
+  if (roles.includes('AUDITOR') && [
+    '/admin/catalog',
+    '/admin/customers',
+    '/admin/organizations',
+    '/admin/brands',
+    '/admin/regions',
+    '/admin/outlets',
+    '/admin/outlet-groups',
+    '/admin/users',
+  ].some((prefix) => to.path === prefix || to.path.startsWith(`${prefix}/`))) {
     return navigateTo('/')
   }
 

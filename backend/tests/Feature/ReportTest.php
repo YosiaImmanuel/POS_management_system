@@ -38,6 +38,7 @@ class ReportTest extends TestCase
     private string $storeManagerToken;
     private string $cashierToken;
     private string $financeHeadToken;
+    private string $auditorToken;
 
     protected function setUp(): void
     {
@@ -88,6 +89,7 @@ class ReportTest extends TestCase
         $this->storeManagerToken = $this->createTokenFor('STORE_MANAGER', 'manager@rpt.test', $this->outlet);
         $this->cashierToken = $this->createTokenFor('CASHIER', 'kasir@rpt.test', $this->outlet);
         $this->financeHeadToken = $this->createTokenFor('FINANCE_HEAD', 'finance@rpt.test');
+        $this->auditorToken = $this->createTokenFor('AUDITOR', 'auditor@rpt.test');
 
         // Create sample product and order
         $category = Category::create([
@@ -281,13 +283,21 @@ class ReportTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_finance_head_can_access_payment_and_exception_reports(): void
+    public function test_finance_head_can_access_payment_report_but_not_exception_report(): void
     {
         $this->getJson('/api/v1/reports/payments', $this->authHeaders($this->financeHeadToken))
             ->assertStatus(200);
 
+        // FRD-10 SC-RPT-10: audit & exception hanya untuk Internal Audit.
         $this->getJson('/api/v1/reports/exceptions', $this->authHeaders($this->financeHeadToken))
-            ->assertStatus(200);
+            ->assertStatus(403);
+    }
+
+    public function test_auditor_can_access_exception_report(): void
+    {
+        $this->getJson('/api/v1/reports/exceptions', $this->authHeaders($this->auditorToken))
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
     }
 
     public function test_finance_head_can_access_inventory_report(): void
@@ -354,6 +364,19 @@ class ReportTest extends TestCase
 
         $res->assertStatus(200);
         $this->assertStringContainsString('Laba Kotor (Gross Profit)', $res->streamedContent());
+    }
+
+    public function test_finance_head_cannot_export_exception_report(): void
+    {
+        $this->get('/api/v1/reports/export?type=exceptions', $this->authHeaders($this->financeHeadToken))
+            ->assertStatus(403)
+            ->assertJsonPath('error_code', 'FORBIDDEN');
+    }
+
+    public function test_auditor_can_export_exception_report(): void
+    {
+        $this->get('/api/v1/reports/export?type=exceptions', $this->authHeaders($this->auditorToken))
+            ->assertStatus(200);
     }
 
     public function test_product_export_hides_cost_and_margin_for_sales_only_user(): void
@@ -564,9 +587,7 @@ class ReportTest extends TestCase
 
     public function test_auditor_can_access_inventory_report(): void
     {
-        $token = $this->createTokenFor('AUDITOR', 'auditor@rpt.test');
-
-        $this->getJson('/api/v1/reports/inventory', $this->authHeaders($token))
+        $this->getJson('/api/v1/reports/inventory', $this->authHeaders($this->auditorToken))
             ->assertStatus(200);
     }
 

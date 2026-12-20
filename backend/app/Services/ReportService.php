@@ -37,7 +37,7 @@ class ReportService
         'staff'      => ['report:view_sales'],
         'inventory'  => ['inventory:view', 'report:view_financial'],
         'financial'  => ['report:view_financial'],
-        'exceptions' => ['report:view_financial'],
+        'exceptions' => ['report:view_audit'],
     ];
 
     /** Tipe laporan yang boleh diekspor. */

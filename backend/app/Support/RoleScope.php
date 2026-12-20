@@ -38,6 +38,13 @@ class RoleScope
         'KDS_DISPLAY',
     ];
 
+    /** Role operasional yang hanya relevan untuk outlet F&B. */
+    private const FNB_ONLY_ROLES = [
+        'KITCHEN_STAFF',
+        'WAITER',
+        'KDS_DISPLAY',
+    ];
+
     /** ID role yang boleh diberikan aktor (global + role organisasinya). */
     public static function assignableRoleIds(User $actor): array
     {
@@ -51,10 +58,26 @@ class RoleScope
         }
 
         if ($actor->hasRole('STORE_MANAGER')) {
-            return $query->whereIn('name', self::OUTLET_MANAGER_ASSIGNABLE)->pluck('id')->all();
+            $roleNames = self::OUTLET_MANAGER_ASSIGNABLE;
+
+            // Outlet RETAIL tidak memakai role operasional F&B.
+            if (self::actorBusinessType($actor) === 'RETAIL') {
+                $roleNames = array_values(array_diff($roleNames, self::FNB_ONLY_ROLES));
+            }
+
+            return $query->whereIn('name', $roleNames)->pluck('id')->all();
         }
 
         return [];
+    }
+
+    /**
+     * Tipe operasional outlet aktif aktor. Outlet tanpa template / tanpa tipe
+     * dianggap HYBRID agar perilaku lama tetap sama.
+     */
+    private static function actorBusinessType(User $actor): string
+    {
+        return $actor->current_outlet?->business_type ?? 'HYBRID';
     }
 
     /** Nama role yang boleh diberikan aktor. */

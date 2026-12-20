@@ -392,10 +392,10 @@ Route::prefix('v1')->group(function () {
                 ->middleware(CheckUserPermission::class . ':inventory:view,report:view_financial');
             Route::get('/financial', [ReportController::class, 'financial'])
                 ->middleware(CheckUserPermission::class . ':report:view_financial');
-            // Audit & exception report untuk Internal Audit/Finance (FRD-10 SC-RPT-10).
+            // Audit & exception report khusus Internal Audit (FRD-10 SC-RPT-10).
             // Role penjualan (report:view_sales) tidak boleh melihat refund/void/selisih kas.
             Route::get('/exceptions', [ReportController::class, 'exceptions'])
-                ->middleware(CheckUserPermission::class . ':report:view_financial');
+                ->middleware(CheckUserPermission::class . ':report:view_audit');
             Route::get('/export', [ReportController::class, 'export'])
                 ->middleware(CheckUserPermission::class . ':report:export');
         });

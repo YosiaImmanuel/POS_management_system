@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Brand;
+use App\Models\ConfigurationTemplate;
 use App\Models\Organization;
 use App\Models\Outlet;
 use App\Models\OutletOverride;
@@ -30,6 +31,8 @@ class StaffManagementScopeTest extends TestCase
 
     private Brand $brand;
 
+    private Region $region;
+
     private Outlet $outletA;
 
     private Outlet $outletB;
@@ -56,14 +59,14 @@ class StaffManagementScopeTest extends TestCase
 
         $this->brand = Brand::create(['organization_id' => $this->org->id, 'name' => 'Brand SCP', 'code' => 'BSCP', 'is_active' => true]);
         $brand = $this->brand;
-        $region = Region::create(['organization_id' => $this->org->id, 'name' => 'JKT', 'code' => 'RSCP']);
+        $this->region = Region::create(['organization_id' => $this->org->id, 'name' => 'JKT', 'code' => 'RSCP']);
 
         $this->outletA = Outlet::create([
-            'organization_id' => $this->org->id, 'brand_id' => $brand->id, 'region_id' => $region->id,
+            'organization_id' => $this->org->id, 'brand_id' => $brand->id, 'region_id' => $this->region->id,
             'code' => 'SCP-01', 'name' => 'Outlet A', 'status' => 'ACTIVE',
         ]);
         $this->outletB = Outlet::create([
-            'organization_id' => $this->org->id, 'brand_id' => $brand->id, 'region_id' => $region->id,
+            'organization_id' => $this->org->id, 'brand_id' => $brand->id, 'region_id' => $this->region->id,
             'code' => 'SCP-02', 'name' => 'Outlet B', 'status' => 'ACTIVE',
         ]);
 
@@ -141,6 +144,64 @@ class StaffManagementScopeTest extends TestCase
         )->pluck('name')->sort()->values()->all();
 
         $this->assertSame(['CASHIER', 'KDS_DISPLAY', 'KITCHEN_STAFF', 'WAITER'], $names);
+    }
+
+    public function test_retail_store_manager_cannot_list_or_assign_fnb_roles(): void
+    {
+        $retailOutlet = $this->makeOutletWithBusinessType('RETAIL', 'SCP-RTL');
+        $token = $this->makeAndLogin('STORE_MANAGER', 'sm.retail@scope.test', [$retailOutlet]);
+
+        $names = collect(
+            $this->getJson('/api/v1/roles', $this->bearer($token))
+                ->assertSuccessful()
+                ->json('data')
+        )->pluck('name')->sort()->values()->all();
+
+        $this->assertSame(['CASHIER'], $names);
+
+        foreach (['KITCHEN_STAFF', 'WAITER', 'KDS_DISPLAY'] as $roleName) {
+            $email = strtolower($roleName).'.retail@scope.test';
+
+            $this->postJson('/api/v1/users', [
+                'name' => "Staf {$roleName}",
+                'email' => $email,
+                'password' => 'password123',
+                'role_ids' => [$this->roleId($roleName)],
+                'outlet_ids' => [$retailOutlet->id],
+            ], $this->bearer($token))->assertStatus(422);
+
+            $this->assertDatabaseMissing('users', ['email' => $email]);
+        }
+
+        $this->postJson('/api/v1/users', [
+            'name' => 'Kasir Retail',
+            'email' => 'kasir.retail@scope.test',
+            'password' => 'password123',
+            'role_ids' => [$this->roleId('CASHIER')],
+            'outlet_ids' => [$retailOutlet->id],
+        ], $this->bearer($token))->assertCreated();
+    }
+
+    public function test_fnb_store_manager_can_still_list_and_assign_fnb_roles(): void
+    {
+        $fnbOutlet = $this->makeOutletWithBusinessType('FNB', 'SCP-FNB');
+        $token = $this->makeAndLogin('STORE_MANAGER', 'sm.fnb@scope.test', [$fnbOutlet]);
+
+        $names = collect(
+            $this->getJson('/api/v1/roles', $this->bearer($token))
+                ->assertSuccessful()
+                ->json('data')
+        )->pluck('name')->sort()->values()->all();
+
+        $this->assertSame(['CASHIER', 'KDS_DISPLAY', 'KITCHEN_STAFF', 'WAITER'], $names);
+
+        $this->postJson('/api/v1/users', [
+            'name' => 'Pelayan Baru',
+            'email' => 'waiter.fnb@scope.test',
+            'password' => 'password123',
+            'role_ids' => [$this->roleId('WAITER')],
+            'outlet_ids' => [$fnbOutlet->id],
+        ], $this->bearer($token))->assertCreated();
     }
 
     public function test_role_list_excludes_platform_admin(): void
@@ -318,6 +379,27 @@ class StaffManagementScopeTest extends TestCase
     private function roleId(string $name): int
     {
         return Role::where('name', $name)->firstOrFail()->id;
+    }
+
+    private function makeOutletWithBusinessType(string $businessType, string $code): Outlet
+    {
+        $template = ConfigurationTemplate::create([
+            'organization_id' => $this->org->id,
+            'name' => "Tpl {$code}",
+            'code' => "TPL-{$code}",
+            'config' => ['business_type' => $businessType],
+            'is_active' => true,
+        ]);
+
+        return Outlet::create([
+            'organization_id' => $this->org->id,
+            'brand_id' => $this->brand->id,
+            'region_id' => $this->region->id,
+            'configuration_template_id' => $template->id,
+            'code' => $code,
+            'name' => "Outlet {$code}",
+            'status' => 'ACTIVE',
+        ]);
     }
 
     private function makeUser(string $roleName, string $email, array $outlets): User

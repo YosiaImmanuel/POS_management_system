@@ -30,6 +30,7 @@ interface NavGroup {
   title: string
   icon: string
   items: NavItem[]
+  hiddenForRoles?: string[]
 }
 
 // Menu dikelompokkan berdasarkan alur operasional bisnis (F&B / Retail / Superadmin)
@@ -81,7 +82,7 @@ const navGroups: NavGroup[] = [
     title: 'Katalog & Menu',
     icon: 'catalog',
     items: [
-      { name: 'Produk & Menu', to: '/admin/catalog/products', permission: 'product:view' },
+      { name: 'Produk & Menu', to: '/admin/catalog/products', permission: 'product:view', hiddenForRoles: ['AUDITOR'] },
       { name: 'Kategori Menu', to: '/admin/catalog/categories', permission: 'category:manage' },
       { name: 'Modifier & Topping', to: '/admin/catalog/modifiers', permission: 'category:manage', businessType: 'FNB' },
       { name: 'Resep & BOM', to: '/admin/fnb/recipes', permission: 'fnb:manage_recipes', businessType: 'FNB' },
@@ -106,7 +107,7 @@ const navGroups: NavGroup[] = [
     title: 'Pelanggan (CRM)',
     icon: 'crm',
     items: [
-      { name: 'Data Pelanggan', to: '/admin/customers', permission: 'customer:view' },
+      { name: 'Data Pelanggan', to: '/admin/customers', permission: 'customer:view', hiddenForRoles: ['AUDITOR'] },
     ],
   },
   {
@@ -120,13 +121,14 @@ const navGroups: NavGroup[] = [
       { name: 'Performa Kasir & Staf', to: '/admin/reports/staff', permission: 'report:view_sales' },
       { name: 'Valuasi Stok & Opname', to: '/admin/reports/inventory', permission: ['inventory:view', 'report:view_financial'] },
       { name: 'Finansial & Laba Kotor', to: '/admin/reports/financial', permission: 'report:view_financial' },
-      { name: 'Audit & Exception', to: '/admin/reports/exceptions', permission: 'report:view_financial' },
+      { name: 'Audit & Exception', to: '/admin/reports/exceptions', permission: 'report:view_audit', hiddenForRoles: ['FINANCE_HEAD'] },
     ],
   },
   {
     id: 'organization',
     title: 'Kelola Organisasi',
     icon: 'organization',
+    hiddenForRoles: ['FINANCE_HEAD', 'AUDITOR'],
     items: [
       { name: 'Profil Organisasi', to: '/admin/organizations', permission: 'org:view' },
       { name: 'Brand', to: '/admin/brands', permission: 'org:view' },
@@ -155,7 +157,7 @@ const navGroups: NavGroup[] = [
     title: 'Akses & Perangkat',
     icon: 'security',
     items: [
-      { name: 'Staf & Hak Akses', to: '/admin/users', permission: 'user:view' },
+      { name: 'Staf & Hak Akses', to: '/admin/users', permission: 'user:view', hiddenForRoles: ['AUDITOR'] },
       { name: 'Perangkat Register', to: '/admin/devices', permission: 'device:view' },
     ],
   },
@@ -182,6 +184,7 @@ const hasAnyPermission = (permission: string | string[]) => {
 // Filter menu ketat sesuai role, permission, dan profil bisnis outlet aktif
 const visibleNavGroups = computed(() =>
   navGroups
+    .filter((group) => !group.hiddenForRoles?.some((role) => currentRoles.value.includes(role)))
     .map((group) => ({
       ...group,
       items: group.items.filter(

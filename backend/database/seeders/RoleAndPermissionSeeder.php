@@ -84,6 +84,7 @@ class RoleAndPermissionSeeder extends Seeder
             // Reports & Dashboard
             ['name' => 'report:view_sales', 'group_name' => 'report', 'description' => 'Melihat laporan penjualan dan analitik'],
             ['name' => 'report:view_financial', 'group_name' => 'report', 'description' => 'Melihat laporan finansial & rekonsiliasi'],
+            ['name' => 'report:view_audit', 'group_name' => 'report', 'description' => 'Melihat laporan audit & exception (Internal Audit)'],
             ['name' => 'report:export', 'group_name' => 'report', 'description' => 'Mengunduh ekspor data ke Excel/CSV/PDF'],
 
             // Device Management
@@ -219,7 +220,7 @@ class RoleAndPermissionSeeder extends Seeder
                 'is_system_role' => false,
                 'permissions' => [
                     'org:view', 'outlet:view', 'user:view', 'product:view', 'customer:view',
-                    'inventory:view', 'report:view_sales', 'report:view_financial', 'report:export',
+                    'inventory:view', 'report:view_sales', 'report:view_financial', 'report:view_audit', 'report:export',
                 ],
             ],
         ];
