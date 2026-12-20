@@ -250,10 +250,10 @@ const statusFilter = ref('ALL')
 const page = ref(1)
 const perPage = 10
 
-// Panel yang sedang terbuka: 'filter' atau id user (menu titik tiga).
-const openPanel = ref<'filter' | number | null>(null)
-const togglePanel = (panel: 'filter' | number) => {
-  openPanel.value = openPanel.value === panel ? null : panel
+// Panel filter yang sedang terbuka.
+const openPanel = ref<'filter' | null>(null)
+const togglePanel = () => {
+  openPanel.value = openPanel.value === 'filter' ? null : 'filter'
 }
 const closePanels = () => {
   openPanel.value = null
@@ -341,12 +341,6 @@ const resetTableFilters = () => {
   search.value = ''
 }
 
-const rowMenuAction = async (userItem: any, action: 'edit' | 'toggle') => {
-  closePanels()
-  if (action === 'edit') openEdit(userItem)
-  else await toggleStatus(userItem)
-}
-
 onMounted(() => {
   document.addEventListener('click', closePanels)
   fetchData()
@@ -359,220 +353,187 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-      <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Pengguna, Role & Akses</h1>
-      <button
-        v-if="can('user:create')"
-        type="button"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
-        @click="openCreate"
-      >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight mb-4">Pengguna, Role & Akses</h1>
+
+    <!-- Toolbar: pencarian di kiri, filter + aksi di kanan (di luar border tabel) -->
+    <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-5">
+      <div class="relative w-full lg:max-w-xs">
+        <svg
+          class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
         </svg>
-        Tambah Staf Baru
-      </button>
-    </div>
+        <input
+          v-model="search"
+          type="search"
+          placeholder="Cari nama, email, role, outlet..."
+          class="w-full pl-9 pr-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+      </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
-      <!-- Toolbar: pencarian, filter, urutan -->
-      <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
-        <div class="relative w-full lg:max-w-xs">
-          <svg
-            class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
+      <div class="flex items-center gap-2 lg:ml-auto">
+        <!-- Filter -->
+        <div class="relative" @click.stop>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 border border-slate-200 rounded-lg text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition"
+            @click="togglePanel()"
           >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
-          </svg>
-          <input
-            v-model="search"
-            type="search"
-            placeholder="Cari nama, email, role, outlet..."
-            class="w-full pl-9 pr-3 py-2.5 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
-        </div>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4" />
+            </svg>
+            Filter
+            <span
+              v-if="activeFilterCount"
+              class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-teal-600 text-white text-[10px] font-bold"
+            >
+              {{ activeFilterCount }}
+            </span>
+          </button>
 
-        <div class="flex items-center gap-2 lg:ml-auto">
-          <!-- Filter -->
-          <div class="relative" @click.stop>
+          <div
+            v-if="openPanel === 'filter'"
+            class="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg p-3 z-30"
+          >
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Role</label>
+            <select
+              v-model="roleFilter"
+              class="w-full mb-3 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+            >
+              <option value="ALL">Semua role</option>
+              <option v-for="role in roles" :key="role.id" :value="role.name">{{ role.name }}</option>
+            </select>
+
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
+            <select
+              v-model="statusFilter"
+              class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+            >
+              <option value="ALL">Semua status</option>
+              <option value="ACTIVE">Aktif</option>
+              <option value="SUSPENDED">Nonaktif</option>
+            </select>
+
             <button
               type="button"
-              class="inline-flex items-center gap-2 px-3.5 py-2.5 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition"
-              @click="togglePanel('filter')"
+              class="mt-3 w-full text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg py-2 transition"
+              @click="resetTableFilters(); closePanels()"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4" />
-              </svg>
-              Filter
-              <span
-                v-if="activeFilterCount"
-                class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-teal-600 text-white text-[10px] font-bold"
-              >
-                {{ activeFilterCount }}
-              </span>
+              Reset filter
             </button>
-
-            <div
-              v-if="openPanel === 'filter'"
-              class="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg p-3 z-30"
-            >
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Role</label>
-              <select
-                v-model="roleFilter"
-                class="w-full mb-3 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
-              >
-                <option value="ALL">Semua role</option>
-                <option v-for="role in roles" :key="role.id" :value="role.name">{{ role.name }}</option>
-              </select>
-
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
-              <select
-                v-model="statusFilter"
-                class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
-              >
-                <option value="ALL">Semua status</option>
-                <option value="ACTIVE">Aktif</option>
-                <option value="SUSPENDED">Nonaktif</option>
-              </select>
-
-              <button
-                type="button"
-                class="mt-3 w-full text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg py-2 transition"
-                @click="resetTableFilters(); closePanels()"
-              >
-                Reset filter
-              </button>
-            </div>
           </div>
-
         </div>
+
+        <button
+          v-if="can('user:create')"
+          type="button"
+          class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
+          @click="openCreate"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+          </svg>
+          Tambah Staf Baru
+        </button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100">
+      <div v-if="loading" class="flex items-center justify-center h-48">
+        <div class="animate-spin w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full"></div>
       </div>
 
-      <div class="rounded-xl border border-slate-200">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
-            <tr>
-              <th class="hidden sm:table-cell px-4 py-3.5 font-semibold w-12 sm:rounded-tl-xl">#</th>
-              <th class="px-4 py-3.5 font-semibold rounded-tl-xl sm:rounded-tl-none">Nama & Email</th>
-              <th class="px-4 py-3.5 font-semibold">Role</th>
-              <th class="hidden lg:table-cell px-4 py-3.5 font-semibold">Outlet Scope</th>
-              <th class="hidden xl:table-cell px-4 py-3.5 font-semibold">PIN Kasir</th>
-              <th class="px-4 py-3.5 font-semibold">Status</th>
-              <th class="px-4 py-3.5 font-semibold text-right rounded-tr-xl">Aksi</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-200 [&>tr:last-child>td:first-child]:rounded-bl-xl [&>tr:last-child>td:last-child]:rounded-br-xl">
-            <tr v-if="loading">
-              <td colspan="7" class="px-4 py-10 text-center text-slate-400">Memuat data pengguna...</td>
-            </tr>
-            <tr v-else-if="pagedUsers.length === 0">
-              <td colspan="7" class="px-4 py-10 text-center text-slate-500">
-                {{ users.length === 0 ? 'Belum ada staf terdaftar.' : 'Tidak ada staf yang cocok dengan pencarian atau filter.' }}
-              </td>
-            </tr>
-            <tr
-              v-for="(userItem, index) in pagedUsers"
-              :key="userItem.id"
-              class="hover:bg-slate-50/70 transition-colors"
-            >
-              <td class="hidden sm:table-cell px-4 py-3 text-xs font-semibold text-slate-400">
-                {{ pad((page - 1) * perPage + index + 1) }}
-              </td>
-              <td class="px-4 py-3">
-                <div class="font-semibold text-slate-900 truncate">{{ userItem.name }}</div>
-                <div class="text-xs text-slate-500 truncate">{{ userItem.email }}</div>
-              </td>
-              <td class="px-4 py-3.5 text-slate-700">
-                {{ (userItem.roles || []).map((r: any) => r.name).join(', ') || '—' }}
-              </td>
-              <td class="hidden lg:table-cell px-4 py-3 text-xs text-slate-600">
-                <template v-if="userItem.roles?.some((r: any) => r.name === 'SUPERADMIN_HQ')">Semua Cabang (HQ)</template>
-                <template v-else-if="userItem.outlets?.length">
-                  {{ userItem.outlets.map((o: any) => o.name).join(', ') }}
-                </template>
-                <template v-else-if="userItem.regions?.length">Semua outlet di region</template>
-                <span v-else class="text-rose-600">Belum di-assign</span>
-                <div v-if="userItem.regions?.length" class="text-[11px] text-teal-700 mt-0.5">
-                  Region: {{ userItem.regions.map((r: any) => r.name).join(', ') }}
-                </div>
-                <div v-if="userItem.brands?.length" class="text-[11px] text-indigo-600 mt-0.5">
-                  Brand: {{ userItem.brands.map((b: any) => b.name).join(', ') }}
-                </div>
-              </td>
-              <td class="hidden xl:table-cell px-4 py-3 text-xs">
-                <span v-if="userItem.has_pin" class="font-semibold text-emerald-700">Sudah diatur</span>
-                <span v-else-if="usesPin(userItem)" class="font-semibold text-amber-600">Belum diatur</span>
-                <span v-else class="text-slate-400">Tidak dipakai</span>
-              </td>
-              <td class="px-4 py-3">
-                <span
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
-                  :class="userItem.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'"
+      <table v-else class="w-full">
+        <thead class="bg-slate-50 border-b border-slate-100">
+          <tr>
+            <th class="hidden sm:table-cell text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide w-12 sm:rounded-tl-2xl">#</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide rounded-tl-2xl sm:rounded-tl-none">Nama & Email</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Role</th>
+            <th class="hidden lg:table-cell text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Outlet Scope</th>
+            <th class="hidden xl:table-cell text-left px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">PIN Kasir</th>
+            <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide">Status</th>
+            <th class="text-right px-6 py-3 text-xs font-semibold text-slate-500 tracking-wide rounded-tr-2xl">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-50">
+          <tr
+            v-for="(userItem, index) in pagedUsers"
+            :key="userItem.id"
+            class="hover:bg-slate-50 transition-colors"
+          >
+            <td class="hidden sm:table-cell px-6 py-4 text-xs font-semibold text-slate-400">
+              {{ pad((page - 1) * perPage + index + 1) }}
+            </td>
+            <td class="px-6 py-4">
+              <div class="font-medium text-slate-900 truncate">{{ userItem.name }}</div>
+              <div class="text-xs text-slate-400 truncate">{{ userItem.email }}</div>
+            </td>
+            <td class="px-6 py-4 text-slate-600">
+              {{ (userItem.roles || []).map((r: any) => r.name).join(', ') || '—' }}
+            </td>
+            <td class="hidden lg:table-cell px-6 py-4 text-xs text-slate-600">
+              <template v-if="userItem.roles?.some((r: any) => r.name === 'SUPERADMIN_HQ')">Semua Cabang (HQ)</template>
+              <template v-else-if="userItem.outlets?.length">
+                {{ userItem.outlets.map((o: any) => o.name).join(', ') }}
+              </template>
+              <template v-else-if="userItem.regions?.length">Semua outlet di region</template>
+              <span v-else class="text-rose-600">Belum di-assign</span>
+              <div v-if="userItem.regions?.length" class="text-[11px] text-teal-700 mt-0.5">
+                Region: {{ userItem.regions.map((r: any) => r.name).join(', ') }}
+              </div>
+              <div v-if="userItem.brands?.length" class="text-[11px] text-indigo-600 mt-0.5">
+                Brand: {{ userItem.brands.map((b: any) => b.name).join(', ') }}
+              </div>
+            </td>
+            <td class="hidden xl:table-cell px-6 py-4 text-xs">
+              <span v-if="userItem.has_pin" class="font-semibold text-emerald-700">Sudah diatur</span>
+              <span v-else-if="usesPin(userItem)" class="font-semibold text-amber-600">Belum diatur</span>
+              <span v-else class="text-slate-400">Tidak dipakai</span>
+            </td>
+            <td class="px-6 py-4 text-center">
+              <span
+                class="text-xs px-2 py-1 rounded-full font-medium"
+                :class="userItem.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+              >{{ statusLabel(userItem.status) }}</span>
+            </td>
+            <td class="px-6 py-4 text-right">
+              <TableActions v-if="can('user:update')">
+                <button
+                  type="button"
+                  class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                  @click="openEdit(userItem)"
                 >
-                  <span
-                    class="w-1.5 h-1.5 rounded-full"
-                    :class="userItem.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-rose-500'"
-                  />
-                  {{ statusLabel(userItem.status) }}
-                </span>
-              </td>
-              <td class="px-4 py-3 text-right">
-                <div class="relative inline-block" @click.stop>
-                  <button
-                    v-if="can('user:update')"
-                    type="button"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
-                    :aria-expanded="openPanel === userItem.id"
-                    aria-label="Aksi"
-                    @click="togglePanel(userItem.id)"
-                  >
-                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                      <circle cx="4" cy="10" r="1.6" />
-                      <circle cx="10" cy="10" r="1.6" />
-                      <circle cx="16" cy="10" r="1.6" />
-                    </svg>
-                  </button>
-                  <span v-else class="text-xs text-slate-300">—</span>
-
-                  <div
-                    v-if="openPanel === userItem.id"
-                    class="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30 text-left"
-                  >
-                    <button
-                      type="button"
-                      class="w-full px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition"
-                      @click="rowMenuAction(userItem, 'edit')"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4v16h16v-7M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
-                      Edit staf
-                    </button>
-                    <button
-                      type="button"
-                      class="w-full px-3 py-2 text-sm hover:bg-slate-50 flex items-center gap-2 transition"
-                      :class="userItem.status === 'ACTIVE' ? 'text-rose-600' : 'text-emerald-600'"
-                      @click="rowMenuAction(userItem, 'toggle')"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9M6.6 6.6a8 8 0 1010.8 0" />
-                      </svg>
-                      {{ userItem.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan' }}
-                    </button>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                  Edit staf
+                </button>
+                <button
+                  type="button"
+                  class="w-full px-3 py-2 text-left text-sm transition"
+                  :class="userItem.status === 'ACTIVE' ? 'text-rose-600 hover:bg-rose-50' : 'text-emerald-600 hover:bg-emerald-50'"
+                  @click="toggleStatus(userItem)"
+                >
+                  {{ userItem.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan' }}
+                </button>
+              </TableActions>
+              <span v-else class="text-xs text-slate-300">—</span>
+            </td>
+          </tr>
+          <tr v-if="pagedUsers.length === 0">
+            <td colspan="7" class="px-6 py-12 text-center text-slate-400">
+              <div class="text-4xl mb-2"><AppIcon name="users" class="w-5 h-5" /></div>
+              <div>{{ users.length === 0 ? 'Belum ada staf terdaftar' : 'Tidak ada staf yang cocok dengan pencarian atau filter' }}</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       <!-- Paginasi (10 baris per halaman) -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 mt-2 border-t border-slate-100">
+      <div v-if="totalPages > 1" class="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p class="text-xs text-slate-500">
           <span class="font-semibold text-slate-700">{{ pad(page) }}</span> dari {{ pad(totalPages) }} halaman
         </p>

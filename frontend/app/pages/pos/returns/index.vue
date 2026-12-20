@@ -4,6 +4,11 @@ useHead({ title: 'Retur / Tukar Barang - POS' })
 
 const { $api } = useNuxtApp()
 const router = useRouter()
+const { user } = useAuth()
+
+// Store Manager membuka halaman ini dari sidebar backoffice, bukan alur kasir.
+const isStoreManager = computed(() => user.value?.roles.includes('STORE_MANAGER') ?? false)
+const backTarget = computed(() => (isStoreManager.value ? '/' : '/pos'))
 
 interface ReturnableItem {
   order_item_id: number
@@ -207,10 +212,11 @@ onMounted(loadRecent)
     <header class="sticky top-0 z-30 border-b border-slate-200 bg-white">
       <div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <button
+          v-if="!isStoreManager"
           type="button"
           aria-label="Kembali ke kasir"
           class="-ml-2 flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl text-teal-600 transition hover:bg-teal-50 active:bg-teal-100"
-          @click="router.push('/pos')"
+          @click="router.push(backTarget)"
         >
           <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
@@ -251,9 +257,9 @@ onMounted(loadRecent)
           <button
             type="button"
             class="h-14 cursor-pointer rounded-xl bg-teal-600 text-base font-semibold text-white transition hover:bg-teal-700 active:bg-teal-800"
-            @click="router.push('/pos')"
+            @click="router.push(backTarget)"
           >
-            Kembali ke Kasir
+            {{ isStoreManager ? 'Kembali ke Dashboard' : 'Kembali ke Kasir' }}
           </button>
         </div>
       </div>

@@ -191,6 +191,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo('/')
   }
 
+  // Store Manager bersifat outlet-scoped (hanya 1 outlet), jadi halaman daftar
+  // Outlet & Cabang tidak relevan dan ditutup walau punya izin outlet:view.
+  if (roles.includes('STORE_MANAGER') && (to.path === '/admin/outlets' || to.path.startsWith('/admin/outlets/'))) {
+    return navigateTo('/')
+  }
+
   // 4. Proteksi route berbasis permission (selaras dengan RoleAndPermissionSeeder di backend).
   //    SUPERADMIN_HQ bebas akses. Role lain dicek lewat daftar permission dari API.
   if (roles.includes('SUPERADMIN_HQ')) {
@@ -237,5 +243,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (target !== '/') {
       return navigateTo(target)
     }
+  }
+
+  // 6. Store Manager membuka Retur / Tukar Barang dari sidebar backoffice,
+  //    jadi halaman ini memakai layout default (dengan sidebar) untuk role tersebut.
+  if (roles.includes('STORE_MANAGER') && (to.path === '/pos/returns' || to.path.startsWith('/pos/returns/'))) {
+    setPageLayout('default')
   }
 })

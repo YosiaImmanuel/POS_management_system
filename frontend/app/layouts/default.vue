@@ -52,7 +52,7 @@ const navGroups: NavGroup[] = [
         to: '/pos',
         permission: 'pos:access',
         highlight: true,
-        hiddenForRoles: ['SUPERADMIN_HQ'],
+        hiddenForRoles: ['SUPERADMIN_HQ', 'STORE_MANAGER'],
       },
     ],
   },
@@ -131,7 +131,8 @@ const navGroups: NavGroup[] = [
       { name: 'Profil Organisasi', to: '/admin/organizations', permission: 'org:view' },
       { name: 'Brand', to: '/admin/brands', permission: 'org:view' },
       { name: 'Region', to: '/admin/regions', permission: 'org:view' },
-      { name: 'Outlet & Cabang', to: '/admin/outlets', permission: 'outlet:view' },
+      // Store Manager outlet-scoped (hanya 1 outlet), tidak perlu halaman daftar outlet.
+      { name: 'Outlet & Cabang', to: '/admin/outlets', permission: 'outlet:view', hiddenForRoles: ['STORE_MANAGER'] },
       { name: 'Kelompok Outlet', to: '/admin/outlet-groups', permission: 'distribution:view' },
     ],
   },
@@ -586,7 +587,7 @@ watch(
           {{ user?.organization?.name || 'POS System' }}
         </div>
         <NuxtLink
-          v-if="can('pos:access')"
+          v-if="can('pos:access') && !currentRoles.includes('STORE_MANAGER')"
           to="/pos"
           class="text-xs bg-teal-600 text-white font-bold px-3 py-1.5 rounded-lg shadow-xs"
         >
